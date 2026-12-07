@@ -1,0 +1,21 @@
+{
+  "domain_type": "cross_space",
+  "protocol": "cross_space",
+  "direction": "espace_to_core",
+  "asset_type": "native",
+  "token_address": null,
+  "token_decimals": 18,
+  "amount_raw": "2000000000000000000",
+  "source_address": "espace:0xec2a4865b9aba217a4a4eb63b9f0a542e5d5e385",
+  "destination_address": "core:0x17b7097dcf203dcc43844a3e9b20ef34e95e3eb7",
+  "tx_hash": "0x43f7ce1f1a2f3cdccfe44af30dd635484feaa30287b26f57bde8924c679ebbd9",
+  "block_hash": "0xb80f7bda9d188b2feb6b4076a4f7cbc010cce7dbf8b413df623d4e49c22e4c47",
+  "epoch": "0x234abd4",
+  "event_identity": {
+    "contract": "cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv",
+    "name": "Withdraw",
+    "topic0": "0x31328e08abcc622b23d8be96d45b371b10e42989dafc8ac56c85b33bb3584b92",
+    "log_index": "0x0"
+  },
+  "status": "confirmed"
+}

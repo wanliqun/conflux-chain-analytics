@@ -1,0 +1,22 @@
+{
+  "domain_type": "cross_chain",
+  "protocol": "meson",
+  "source_chain": "conflux",
+  "source_space": "espace",
+  "destination_chain": "0x01f5",
+  "destination_space": "unknown",
+  "direction": "outbound",
+  "asset_type": "token",
+  "token_address": "espace:0xdd3d867db5ca13e5f055dd4484648fdddf3248eb",
+  "token_symbol": "PoD",
+  "token_decimals": 6,
+  "amount_raw": "20000000000",
+  "source_address": "espace:0xc4518c80bd4e7985e8e37b907671f14800f81743",
+  "destination_address": "chain:0x01f5:AefigZqLVieo8D3vZ7iyn9tvYQoAdiGoaTPDt5PcmNqm",
+  "tx_hash": "0xcba5c19ab81fc8d2f2f45dfb8d9c5905cb6294bbb080aadb7495f6e83d447834",
+  "block_number": "0x960af37",
+  "log_index": "0x1",
+  "protocol_transfer_id": "0x2d389be8640557cc69fa7abf2e61d57bf1d6490b1d1524d785f636307402cef9",
+  "status": "confirmed",
+  "metadata": {"in_token_index": 32, "out_token_index": 2, "event": "SwapExecuted"}
+}

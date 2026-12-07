@@ -1,0 +1,25 @@
+{
+  "domain_type": "cross_space",
+  "protocol": "cross_space",
+  "direction": "core_to_espace",
+  "asset_type": "native",
+  "token_address": null,
+  "token_decimals": 18,
+  "amount_raw": "1000000000000000000",
+  "source_address": "core:0x1386b4185a223ef49592233b69291bbe5a80c527",
+  "destination_address": "espace:0x0d2418c13e6d48beee26f2cf42d67dfe0b0613de",
+  "tx_hash": "0xd717a39e73897525787e5a65f6d990a80a009037c3e44fd834034e6f26fb0f69",
+  "block_hash": "0x06392a32658ea25825c93c4e561d354d377aa693b255de0deb11a89a0c5659fc",
+  "epoch": "0x234ce2e",
+  "event_identity": {
+    "contract": "cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv",
+    "name": "Call",
+    "topic0": "0x124d1efd3ac32fa6aadb7a06e066c113471e0411fb56a5079cedbc3cdf7796e4",
+    "log_index": "0x0"
+  },
+  "status": "confirmed",
+  "metadata": {
+    "call_event_sender_mapped_espace": "espace:0x12bf6283ccf8ad6ffa63f7da63edc217228d839a",
+    "mapping_evidence": "last160(keccak256(core:0x1386b4185a223ef49592233b69291bbe5a80c527))"
+  }
+}

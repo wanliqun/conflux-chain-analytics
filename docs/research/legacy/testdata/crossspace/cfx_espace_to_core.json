@@ -1,0 +1,42 @@
+{
+  "fixture_id": "crossspace-cfx-espace-to-core-001",
+  "source": {
+    "rpc": "https://main.confluxrpc.com",
+    "method": "cfx_getTransactionByHash",
+    "receipt_method": "cfx_getTransactionReceipt",
+    "retrieved_at": "2026-09-22"
+  },
+  "network": "conflux-mainnet",
+  "transaction": {
+    "hash": "0x43f7ce1f1a2f3cdccfe44af30dd635484feaa30287b26f57bde8924c679ebbd9",
+    "from": "cfx:aan5scn736ud5xcduvfd7g3a764sw1v806h1hzaaxx",
+    "to": "cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv",
+    "value_raw": "0",
+    "data": "0xc23ef0310000000000000000000000000000000000000000000000001bc16d674ec80000",
+    "block_hash": "0xb80f7bda9d188b2feb6b4076a4f7cbc010cce7dbf8b413df623d4e49c22e4c47",
+    "epoch": "0x234abd4",
+    "transaction_index": "0x0"
+  },
+  "receipt": {
+    "status": "0x0",
+    "outcome_status": "0x0",
+    "logs": [
+      {
+        "address": "cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv",
+        "log_index": "0x0",
+        "topics": [
+          "0x31328e08abcc622b23d8be96d45b371b10e42989dafc8ac56c85b33bb3584b92",
+          "0xec2a4865b9aba217a4a4eb63b9f0a542e5d5e385000000000000000000000000",
+          "0x00000000000000000000000017b7097dcf203dcc43844a3e9b20ef34e95e3eb7"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000001bc16d674ec800000000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ]
+  },
+  "canonical_event": {
+    "name": "Withdraw",
+    "topic0": "0x31328e08abcc622b23d8be96d45b371b10e42989dafc8ac56c85b33bb3584b92",
+    "contract": "cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv",
+    "success_evidence": "receipt.outcomeStatus=0x0"
+  }
+}
