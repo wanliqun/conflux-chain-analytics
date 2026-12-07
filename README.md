@@ -1,6 +1,6 @@
 # Conflux Chain Analytics
 
-Conflux Chain Analytics 是用 TypeScript 建设的独立链上数据索引与分析服务。2026 年 Q4 的目标是交付可上线的数据统计服务，并通过 HTTP API 和 OpenAPI 接入 Conflux MCP Hub。项目仓库为 `wanliqun/conflux-chain-analytics`。
+Conflux Chain Analytics 是用 TypeScript 建设的独立链上数据索引与分析服务，并通过 OpenAPI 接入 Conflux MCP Hub。
 
 ## 工程入口
 
