@@ -1,0 +1,48 @@
+{
+  "fixture_id": "crossspace-cfx-core-to-espace-001",
+  "source": {
+    "rpc": "https://main.confluxrpc.com",
+    "method": "cfx_getTransactionByHash",
+    "receipt_method": "cfx_getTransactionReceipt",
+    "retrieved_at": "2026-09-22"
+  },
+  "network": "conflux-mainnet",
+  "transaction": {
+    "hash": "0xd717a39e73897525787e5a65f6d990a80a009037c3e44fd834034e6f26fb0f69",
+    "from": "cfx:aak2rra2njvd77ezwjvx04kkds9fzagfe6ku8scz91",
+    "to": "cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv",
+    "value_raw": "1000000000000000000",
+    "data": "0xda8d5daf0d2418c13e6d48beee26f2cf42d67dfe0b0613de000000000000000000000000",
+    "block_hash": "0x06392a32658ea25825c93c4e561d354d377aa693b255de0deb11a89a0c5659fc",
+    "epoch": "0x234ce2e",
+    "transaction_index": "0x0"
+  },
+  "receipt": {
+    "status": "0x0",
+    "outcome_status": "0x0",
+    "logs": [
+      {
+        "address": "cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv",
+        "log_index": "0x0",
+        "topics": [
+          "0x124d1efd3ac32fa6aadb7a06e066c113471e0411fb56a5079cedbc3cdf7796e4",
+          "0x12bf6283ccf8ad6ffa63f7da63edc217228d839a000000000000000000000000",
+          "0x0d2418c13e6d48beee26f2cf42d67dfe0b0613de000000000000000000000000"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "address": "cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv",
+        "log_index": "0x1",
+        "topics": ["0xbc11eabb6efd378a0a489b58a574c6e0d0403060e8a8c7b8eab45db47900edfe"],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ]
+  },
+  "canonical_event": {
+    "name": "Call",
+    "topic0": "0x124d1efd3ac32fa6aadb7a06e066c113471e0411fb56a5079cedbc3cdf7796e4",
+    "contract": "cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv",
+    "success_evidence": "Outcome(bool)=true"
+  }
+}

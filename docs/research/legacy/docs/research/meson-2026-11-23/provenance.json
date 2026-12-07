@@ -1,0 +1,15 @@
+{
+  "retrieved_date": "2026-11-23",
+  "timezone": "Asia/Shanghai",
+  "source": "Stopped local Docker container conflux-mcp-demo-indexer-meson-1:/var/cache/conflux-indexer/meson-skipped.jsonl",
+  "source_sha256": "77e4f011ac5719bdf3317a6058553345a57519fb4ba5fec767271fc2e2183636",
+  "journal_rows": 214,
+  "unique_events": 73,
+  "journal_time_min": "2026-09-27T07:22:57.766944754Z",
+  "journal_time_max": "2026-09-30T13:54:52.150830422Z",
+  "deduplication_key": [
+    "transactionHash",
+    "logIndex"
+  ],
+  "scope": "Local historical audit only; no production database inspection"
+}

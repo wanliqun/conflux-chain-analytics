@@ -1,0 +1,45 @@
+{
+  "fixture_id": "crossspace-token-core-to-espace-001",
+  "source": {
+    "rpc": "https://main.confluxrpc.com",
+    "method": "cfx_getTransactionByHash",
+    "receipt_method": "cfx_getTransactionReceipt",
+    "retrieved_at": "2026-09-22",
+    "official_bridge_source": "https://github.com/Conflux-Chain/conflux-evm-bridge/tree/40c6935cdfbf85ba77c8ff11e70228bc9dd71e29"
+  },
+  "network": "conflux-mainnet",
+  "transaction": {
+    "hash": "0x7564694cfd30967fd1b238159169570f80c49a8effa8ccb66e5151aa104f9287",
+    "from": "cfx:aatdbpvgp6y2xnbt0mra7nwafasmekh782yx1f7fss",
+    "to": "cfx:acbwvzt8ckk50ju7z7aja5rmydyujcbmya60v9k3f4",
+    "value_raw": "0",
+    "data_prefix": "0x4601bb2d",
+    "block_hash": "0x7dcaab6b05de0c0f221d174bacbdd8c9bf46d4dec85e1c8a1e2b1d9ce186de60",
+    "epoch": "0x9605587",
+    "transaction_index": "0x1"
+  },
+  "receipt": {
+    "status": "0x0",
+    "outcome_status": "0x0",
+    "canonical_log_index": "0x6",
+    "logs": [
+      {
+        "address": "cfx:acfcrckktgx99scxwr6jtjx81yhm4ggsfatprwzb3x",
+        "log_index": "0x6",
+        "topics": [
+          "0x469bcb9134c524610c46c07ed7c3d823f14648f34d017b7c38374a972025ec88",
+          "0x0000000000000000000000008b8689c7f3014a4d86e4d1d0daaf74a47f5e0f27",
+          "0x0000000000000000000000008328d5fe1253bb221daf40806daaa0e904082aa0",
+          "0x0000000000000000000000002e1dd72b44ce10322aa738785037054ef06829a3"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000004563918244f40000"
+      }
+    ]
+  },
+  "canonical_event": {
+    "name": "CrossToEvm",
+    "topic0": "0x469bcb9134c524610c46c07ed7c3d823f14648f34d017b7c38374a972025ec88",
+    "contract": "cfx:acfcrckktgx99scxwr6jtjx81yhm4ggsfatprwzb3x",
+    "success_evidence": "receipt.outcomeStatus=0x0"
+  }
+}

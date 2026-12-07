@@ -1,0 +1,520 @@
+{
+  "scope": "Local historical skip-journal snapshot; not a full-history or current-production audit",
+  "verified_operations": 73,
+  "inbound_releases": 63,
+  "outbound_executions": 10,
+  "distinct_encodings": 72,
+  "rpc_responses_verified": 438,
+  "block_min": 73167793,
+  "block_max": 154589970,
+  "local_receivers_in_snapshot": 37,
+  "local_payers_in_snapshot": 4,
+  "groups": [
+    {
+      "direction": "inbound",
+      "token": "0x6963efed0ab40f6c3d7bda44a05dcf1437c44372",
+      "symbol": "USDC",
+      "decimals": 18,
+      "count": 6,
+      "encoded_gross": "69.960772",
+      "encoded_fee": "0.564566",
+      "local_erc20": "68.196206"
+    },
+    {
+      "direction": "inbound",
+      "token": "0xdd3d867db5ca13e5f055dd4484648fdddf3248eb",
+      "symbol": "PoD",
+      "decimals": 6,
+      "count": 28,
+      "encoded_gross": "368940.572899",
+      "encoded_fee": "4.6",
+      "local_erc20": "368935.972899"
+    },
+    {
+      "direction": "inbound",
+      "token": "0xfe97e85d13abd9c1c33384e796f10b73905637ce",
+      "symbol": "USDT",
+      "decimals": 18,
+      "count": 29,
+      "encoded_gross": "1901.930882",
+      "encoded_fee": "6.049369",
+      "local_erc20": "1844.881513"
+    },
+    {
+      "direction": "outbound",
+      "token": "0x6963efed0ab40f6c3d7bda44a05dcf1437c44372",
+      "symbol": "USDC",
+      "decimals": 18,
+      "count": 6,
+      "encoded_gross": "263.225",
+      "encoded_fee": "1.68",
+      "local_erc20": "263.225"
+    },
+    {
+      "direction": "outbound",
+      "token": "0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff",
+      "symbol": "USDT0",
+      "decimals": 6,
+      "count": 3,
+      "encoded_gross": "32.64",
+      "encoded_fee": "0.4602",
+      "local_erc20": "32.64"
+    },
+    {
+      "direction": "outbound",
+      "token": "0xfe97e85d13abd9c1c33384e796f10b73905637ce",
+      "symbol": "USDT",
+      "decimals": 18,
+      "count": 1,
+      "encoded_gross": "1020.387917",
+      "encoded_fee": "1.600582",
+      "local_erc20": "1020.387917"
+    }
+  ],
+  "block_end_implementations": [
+    {
+      "selector": "0x1145b3fe",
+      "implementation": "0x0fed0533cb32fff40c2d53e819a4c6f68d86c91b",
+      "count": 1
+    },
+    {
+      "selector": "0x1145b3fe",
+      "implementation": "0xce901f374f45a4d7e3a04bb4041d76b43837e31d",
+      "count": 62
+    },
+    {
+      "selector": "0x264849e7",
+      "implementation": "0x6bb2195a38d8d7ec9d30cb77557eb09a363beacf",
+      "count": 7
+    },
+    {
+      "selector": "0x264849e7",
+      "implementation": "0xb4e1a2f4622ae30e7b70b7bbc00467cde289b71b",
+      "count": 3
+    }
+  ],
+  "duplicate_encodings_with_distinct_payments": [
+    {
+      "encoded": "0x0100064fa4338000000000009addc58f00000293780065795ccb01f722232902",
+      "operations": [
+        {
+          "index": 1,
+          "tx": "0x262140a4df0182b8833bec5eef69e6a07fc527f1b6ff0ab74170c7676ee64f94",
+          "block": 85358615,
+          "local_address": "0xdf7106938c64d58583ca7a5b85c1c3fa8108dce0",
+          "token": "0xfe97e85d13abd9c1c33384e796f10b73905637ce",
+          "local_amount": "105.213851"
+        },
+        {
+          "index": 2,
+          "tx": "0x3cc63321a891a9ede94046b5b0b830a6d1aad92655e9412dea847bb862c82214",
+          "block": 85358650,
+          "local_address": "0xdf7106938c64d58583ca7a5b85c1c3fa8108dce0",
+          "token": "0xfe97e85d13abd9c1c33384e796f10b73905637ce",
+          "local_amount": "105.213851"
+        }
+      ]
+    }
+  ],
+  "native_transfers_verified": [
+    {
+      "index": 26,
+      "tx": "0x9813c1ae6dd53495fd0488683cec4e72d9a66051d13399d079fa08611575efd5",
+      "recipient": "0x5caf3ec914d77d250425d3e32d309bd329c1f130",
+      "cfx": "1"
+    },
+    {
+      "index": 34,
+      "tx": "0x6f3f1cba206dc77a5152ef3c1170df85bd1e54333f14f155352291aed2595319",
+      "recipient": "0xc1b081b0608cdc001024bdb8be9af4da65474092",
+      "cfx": "100"
+    },
+    {
+      "index": 47,
+      "tx": "0x107c779c2636bfdbe860183ce9be5ed1f101f197073dc2bd49095e048596e943",
+      "recipient": "0x6851e5b78a8e1e5ddd3c5c70005ff7ddde355ff9",
+      "cfx": "100"
+    }
+  ],
+  "native_cfx_total_for_three_traces": "201",
+  "sdk_1_16_5_fee_formula_cross_checks": [
+    {
+      "index": 0,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 1,
+      "encoded_fee": "0.168824",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 2,
+      "encoded_fee": "0.168824",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 3,
+      "encoded_fee": "0.048944",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 4,
+      "encoded_fee": "0.0713",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 5,
+      "encoded_fee": "0.1135",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 6,
+      "encoded_fee": "0.0838",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 7,
+      "encoded_fee": "0.043755",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 8,
+      "encoded_fee": "0.055",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 9,
+      "encoded_fee": "0.073258",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 10,
+      "encoded_fee": "0.043",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 11,
+      "encoded_fee": "0.061445",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 12,
+      "encoded_fee": "0.056817",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 13,
+      "encoded_fee": "0.116619",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 14,
+      "encoded_fee": "0.04165",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 15,
+      "encoded_fee": "0.085",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 16,
+      "encoded_fee": "0.0475",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 17,
+      "encoded_fee": "0.0655",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 18,
+      "encoded_fee": "0.04465",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 19,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 20,
+      "encoded_fee": "0.0994",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 21,
+      "encoded_fee": "0.048732",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 22,
+      "encoded_fee": "0.055",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 23,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 24,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 25,
+      "encoded_fee": "0.0525",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 26,
+      "encoded_fee": "0.091221",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0.2"
+    },
+    {
+      "index": 27,
+      "encoded_fee": "0.165",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 28,
+      "encoded_fee": "0.2685",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 29,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 30,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 31,
+      "encoded_fee": "0.02335",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 32,
+      "encoded_fee": "0.163801",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 33,
+      "encoded_fee": "1.13",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 34,
+      "encoded_fee": "0.10105",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "20"
+    },
+    {
+      "index": 35,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 36,
+      "encoded_fee": "0.6363",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 37,
+      "encoded_fee": "0.551695",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 38,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 39,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 40,
+      "encoded_fee": "1.208",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 41,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 42,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 43,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 44,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 45,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 46,
+      "encoded_fee": "0.21",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 47,
+      "encoded_fee": "0.21",
+      "sdk_service_fee": "0.5",
+      "sdk_amount_for_native": "20"
+    },
+    {
+      "index": 48,
+      "encoded_fee": "0.21",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 49,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 50,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 51,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 52,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 53,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 54,
+      "encoded_fee": "0",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 55,
+      "encoded_fee": "0.2",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 56,
+      "encoded_fee": "0.2",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 57,
+      "encoded_fee": "0.2",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 58,
+      "encoded_fee": "1.2",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 59,
+      "encoded_fee": "0.2",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 60,
+      "encoded_fee": "1.2",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 61,
+      "encoded_fee": "0.2",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    },
+    {
+      "index": 62,
+      "encoded_fee": "1.2",
+      "sdk_service_fee": "0",
+      "sdk_amount_for_native": "0"
+    }
+  ]
+}

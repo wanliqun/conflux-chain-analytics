@@ -1,0 +1,21 @@
+{
+  "domain_type": "cross_space",
+  "protocol": "cross_space",
+  "direction": "core_to_espace",
+  "asset_type": "token",
+  "token_address": "core:0x8b8689c7f3014a4d86e4d1d0daaf74a47f5e0f27",
+  "token_decimals": 18,
+  "amount_raw": "5000000000000000000",
+  "source_address": "core:0x8328d5fe1253bb221daf40806daaa0e904082aa0",
+  "destination_address": "espace:0x2e1dd72b44ce10322aa738785037054ef06829a3",
+  "tx_hash": "0x7564694cfd30967fd1b238159169570f80c49a8effa8ccb66e5151aa104f9287",
+  "block_hash": "0x7dcaab6b05de0c0f221d174bacbdd8c9bf46d4dec85e1c8a1e2b1d9ce186de60",
+  "epoch": "0x9605587",
+  "event_identity": {
+    "contract": "cfx:acfcrckktgx99scxwr6jtjx81yhm4ggsfatprwzb3x",
+    "name": "CrossToEvm",
+    "topic0": "0x469bcb9134c524610c46c07ed7c3d823f14648f34d017b7c38374a972025ec88",
+    "log_index": "0x6"
+  },
+  "status": "confirmed"
+}

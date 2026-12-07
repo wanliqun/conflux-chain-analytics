@@ -1,0 +1,55 @@
+{
+  "fixture_id": "meson-inbound-001",
+  "source": {
+    "explorer_api": "https://explorer.meson.fi/api/v1/swap/0xf8c09aa7981be49f38083ef246583ebf564fd59766435772f5a000d6fa33a28b",
+    "rpc": "https://evm.confluxrpc.com",
+    "retrieved_at": "2026-09-22"
+  },
+  "network": "conflux-espace-mainnet",
+  "swap": {
+    "swap_id": "0xf8c09aa7981be49f38083ef246583ebf564fd59766435772f5a000d6fa33a28b",
+    "encoded": "0x01104c533c00c8000000000023cc31520000000000006ab250e801f720003c02",
+    "version": 1,
+    "amount_raw": "70000000000",
+    "fee_raw": "0",
+    "in_chain": "0x003c",
+    "in_token": 2,
+    "out_chain": "0x01f7",
+    "out_token": 32,
+    "initiator": "0xc4518c80bd4e7985e8e37b907671f14800f81743",
+    "from_to": ["0xc4518c80bd4e7985e8e37b907671f14800f81743", "0xc4518c80bd4e7985e8e37b907671f14800f81743"],
+    "created": "2026-09-22T08:27:35.000Z",
+    "executed": "2026-09-22T08:27:35.000Z",
+    "released": "2026-09-22T08:28:44.000Z",
+    "events": [
+      {"name": "EXECUTED", "hash": "0x913570a00cc2b9591739acf46f16493031b74ac3d5a2f182a394ca253d2a8adf"},
+      {"name": "RELEASED", "hash": "0xa23a5c73a4dbf1bb3523d9ed7e2a7046bf8a0554dc1a31f03ff336d3b0845a52"}
+    ]
+  },
+  "espace_transaction": {
+    "hash": "0xa23a5c73a4dbf1bb3523d9ed7e2a7046bf8a0554dc1a31f03ff336d3b0845a52",
+    "from": "0x666d6b8a44d226150ca9058beebafe0e3ac065a2",
+    "to": "0x25ab3efd52e6470681ce037cd546dc60726948d3",
+    "input": "0xab115fd801104c533c00c8000000000023cc31520000000000006ab250e801f720003c020498b44642707e2a6bf5144cffa67bdbf746028ef09c457ddc3652d867675a95ae4c646afb0af6c2ac02933989bc99dda811b195c5f6ae3b5ae34b50afc64ea7000000000000000000000000c4518c80bd4e7985e8e37b907671f14800f81743000000000000000000000000c4518c80bd4e7985e8e37b907671f14800f81743",
+    "block_hash": "0x290466d56cb3898477dcc77e8864cb968c21a5f5561339a0ec105adfa2bf54e9",
+    "block_number": "0x960b185",
+    "status": "0x1"
+  },
+  "receipt": {
+    "status": "0x1",
+    "logs": [
+      {
+        "address": "0xdd3d867db5ca13e5f055dd4484648fdddf3248eb",
+        "log_index": "0x1",
+        "topics": ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", "0x00000000000000000000000025ab3efd52e6470681ce037cd546dc60726948d3", "0x000000000000000000000000c4518c80bd4e7985e8e37b907671f14800f81743"],
+        "data": "0x000000000000000000000000000000000000000000000000000000104c533c00"
+      },
+      {
+        "address": "0x25ab3efd52e6470681ce037cd546dc60726948d3",
+        "log_index": "0x2",
+        "topics": ["0xfa628b578e095243f0544bfad9255f49d79d03a5bbf6c85875d05a215e247ad2", "0x01104c533c00c8000000000023cc31520000000000006ab250e801f720003c02"],
+        "data": "0x"
+      }
+    ]
+  }
+}
