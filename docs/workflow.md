@@ -170,7 +170,7 @@ Spec 定义验收条件；Plan 记录逐 Task 验证证据；迭代收尾记录�
 ## 10. 项目约定
 
 - 本项目采用 Evolutionary 模式。产品规划从 Blueprint 讨论开始，随决策确认逐步维护需求、架构和路线，通过研究来源、决策、实施记录与验证证据追溯具体变化。
-- 独立仓库使用 TypeScript，首期通过 HTTP API 和 OpenAPI 接入 Conflux MCP Hub。数据与服务边界见[已确认决策](decisions.md)。数据库、框架、ORM、部署拓扑及构建、测试、清理命令均待定。
+- 独立仓库使用 TypeScript。技术栈、运行拓扑与服务边界以 [Product Architecture](architecture.md) 为准。首期交付 HTTP API 和 OpenAPI，Conflux MCP Hub 接入由其负责人独立推进。构建、测试和清理命令随实现确定。[架构评审决策](decisions.md#product-architecture-集中评审)
 - 实施前说明假设和可验证的目标。存在影响结果的歧义时先讨论选项。多步工作给出简短步骤及对应检查，只改动满足当前目标所需的内容。
 - 2026-12-07 的授权仅覆盖本地工程初始化、历史资产接入与核验，至完成报告为止。创建本地任务分支、commit、push、创建 PR、merge、release 均未获授权。目标分支、合并策略和 CI 范围待确认。
 - 人工验收范围：在 Spec、Phase 或发布要求中明确。

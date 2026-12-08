@@ -6,7 +6,7 @@
 |---|---|---|
 | D01 | 项目建设 | 在独立仓库用 TypeScript 重新实现索引与分析服务。继承经过核实的业务语义、协议研究和统计口径，按新服务的需求设计实现。 |
 | D02 | 产品演进 | 采用 Evolutionary Spec-driven Development。Q4 有明确交付目标，长期的产品需求将逐步发现。随确认结果建立并更新 Blueprint、Requirements、Architecture、Roadmap 和阶段文档。 |
-| D03 | 服务与接口 | 统计规则和计算由 Analytics Service 负责，该层独立于服务协议。首期通过 HTTP API 和 OpenAPI 复用 Hub 现有接入机制，减少跨项目开发依赖。MCP、CLI 及共用适配机制留待实际需求出现时评估。[迁移时的方案与取舍](research/legacy/MIGRATION_MANIFEST.md) |
+| D03 | 服务与接口 | 统计规则和计算由 Analytics Service 负责，该层独立于服务协议。首期交付 HTTP API 和 OpenAPI，Conflux MCP Hub 为目标调用方。初始化方案设想复用 Hub 现有机制完成接入，当前交付责任与验收依据 A-04。MCP、CLI 及共用适配机制留待实际需求出现时评估。[迁移时的方案与取舍](research/legacy/MIGRATION_MANIFEST.md) · [A-04](#a-04-service-interface--delivery-boundary) |
 | D04 | 迁移阶段的结果验证 | 对同一批固定输入，比较固定版 Go、TypeScript 及独立链上证据。Go 参考版本为 `6677cb31e5c913da14d6a811b5ff795d80e939bd`。双实现可能沿用同一处解码或夹具错误，独立证据用来判断统计结果。长期验证原则见 [BP-05](blueprint.md#bp-05-quality-attributes)。[旧项目评估第 10 节](research/legacy/LEGACY_ASSESSMENT.md) |
 | D05 | 数据与发布 | 固定历史数据用于可重复回归验证。生产交付使用持续更新的数据。首版可以在全历史重建完成前发布，具体数据覆盖与验收条件在后续规划中确认。 |
 
@@ -121,7 +121,7 @@
 
 旧组内评审范围为 A0/A1 + B1–B4，A0/A1 已在旧 Go 的指定窗口通过隔离验收。候选评审比较了仅交付 Cross Space CFX、交付两域最小查询和同时迁移旧版完整分析三种范围。修订后的 B+ 采用三个交付层级，先用原生 CFX 尽早取得真实调用反馈，再完成两域的基础闭环和核心统计。[组内评审稿 v0.6](research/legacy/docs/Conflux_链上分析_组内评审稿_v0.6.md) · [旧项目评估 §6、§9](research/legacy/LEGACY_ASSESSMENT.md)
 
-Vertical Slice 用近期真实链上数据打通 Cross Space 双向 CFX 至 Hub 和 AI Client。MVP 提供 Cross Space 和 Meson 基础统计、持续同步、数据质量及真实调用。Q4 Delivery 完成两域核心统计、已核验的 USDT0 支持及目标环境发布验收。CS-02、CS-03、CC-02 的基础地址、Token 和趋势能力列入 Q4 P0。Meson 从一个已核验资产逐步扩展至其他已核验活跃资产。Q4 P0 可按能力独立交付。复杂排行、大额、集中度、分位数和完整历史分析延后。[交付范围与验收](requirements.md#q4-交付范围与验收)
+需求评审时，Vertical Slice 设定为用近期真实链上数据打通 Cross Space 双向 CFX 至 Hub 和 AI Client。架构评审后项目独立验收到真实 HTTP API，Hub 集成仍属于整体产品目标。MVP 提供 Cross Space 和 Meson 基础统计、持续同步、数据质量及真实调用。Q4 Delivery 完成两域核心统计、已核验的 USDT0 支持及目标环境发布验收。CS-02、CS-03、CC-02 的基础地址、Token 和趋势能力列入 Q4 P0。Meson 从一个已核验资产逐步扩展至其他已核验活跃资产。Q4 P0 可按能力独立交付。复杂排行、大额、集中度、分位数和完整历史分析延后。[交付范围与验收](requirements.md#q4-交付范围与验收) · [A-04](#a-04-service-interface--delivery-boundary)
 
 ## Q4-02 Data Coverage & Freshness
 
@@ -129,7 +129,7 @@ Vertical Slice 用近期真实链上数据打通 Cross Space 双向 CFX 至 Hub 
 
 候选稿曾将七个已闭合 UTC 日与每日更新时间绑定。旧固定快照可以复现统计规则，主网追赶、运行成本和 Hub 性能需要在目标环境实测。B+ 采用持续增量同步，以 7 天起步并逐步达到 Q4 最近 30 天的生产覆盖目标。日趋势按 UTC 日聚合。连续两个 UTC 日切用于验证数据更新和分桶，同步延迟目标及服务 SLA 根据实测确定。[D05](#已确认的项目决策) · [旧项目评估 §9–10](research/legacy/LEGACY_ASSESSMENT.md) · [迁移清单 §D](research/legacy/MIGRATION_MANIFEST.md#d-缺失未留存及恢复边界)
 
-影响是需要分别测量 7 天和 30 天的回填、RPC、同步及数据库写入成本与表现，保留固定回归、动态验收、独立对账和恢复回放证据。出现实质性交付风险时，带实测证据提交范围或时效调整供人工决定。[数据覆盖、时效与质量](requirements.md#数据覆盖时效与质量) · [服务接口与运行](requirements.md#服务接口与运行)
+分别测量 7 天和 30 天的回填、RPC、同步及数据库写入成本与表现，保留固定回归、动态验收、独立对账和恢复回放证据。架构评审后，本项目在 HTTP 边界测量查询表现。出现实质性交付风险时，带实测证据提交范围或时效调整供人工决定。[数据覆盖、时效与质量](requirements.md#数据覆盖时效与质量) · [服务接口与运行](requirements.md#服务接口与运行) · [A-04](#a-04-service-interface--delivery-boundary)
 
 ## Q4-03 Protocol Priority
 
@@ -138,3 +138,39 @@ Vertical Slice 用近期真实链上数据打通 Cross Space 双向 CFX 至 Hub 
 CrossSpaceCall、EVM Bridge 和 Meson 有可复用的业务语义及历史样本，列为 Q4 P0。旧计划已将 USDT0/OFT 列为优先研究对象，双向样本、资产单位和部署范围仍需验证。B+ 将 LayerZero USDT0 提升为受协议研究和数据质量条件约束的 Q4 P0，尽早验证部署、事件、身份、精度和方向。该研究可与 Meson 能力建设并行。[旧项目评估 §2、§4、§6](research/legacy/LEGACY_ASSESSMENT.md) · [指标开发计划 §3.4](research/legacy/docs/ANALYTICS_DEVELOPMENT_PLAN.md#34-新协议的当前状态)
 
 USDT0 缺少 Go 参考实现，验收采用已审核业务定义、固定真实样本和独立链上证据。ShuttleFlow 的桥接、领取与迁移依赖历史证据，暂列 P1，实际交付优先级待 TL 确认。发布范围以核验证据为准，交付期限服从数据正确性标准。[Cross Chain](requirements.md#cross-chain)
+
+## Product Architecture 集中评审
+
+用户于 2026-12-08 完成集中评审，确认 A-01 至 A-05 按以下修订形成正式基线。运行和协议证据按 Architecture 记录的影响范围验证。[Product Architecture](architecture.md)
+
+### A-01 Database & Technology Stack
+
+采用 TypeScript、Node.js 24 LTS、Fastify 5、PostgreSQL 与原生参数化 SQL。运行、构建、迁移和测试组件按 AD-01。本地以 PostgreSQL 17 为基线，生产主版本按目标环境确定。首期存储实现只面向 PostgreSQL。[AD-01](architecture.md#ad-01-technology-stack)
+
+旧 Go 在 MySQL 隔离环境验证过事务与恢复。沿用 MySQL 需处理 raw 字符串与应用层精确聚合。PostgreSQL 直接支持精确加总和一致快照，将验证集中于一个数据库实现。生产版本、会话能力、访问与备份恢复仍需实证。[Go 验收记录](research/legacy/docs/research/GO_REFERENCE_VALIDATION.md)
+
+### A-02 Data Source & Completion Evidence
+
+采用 Finalized-only Indexing。每轮从 Core `latest_finalized` 或 eSpace `finalized` 解析并冻结数值上界，使用 Confura 基础 `cfx_scanLogs`／`eth_scanLogs` 进行分页。目标版本实际契约和测试决定终止规则。保留 Checkpoint 原子提交、幂等、链位置身份校验、异常重扫和独立核验。首期恢复以 finalized 范围异常重扫为边界。`WithPivotAssumption`、Pivot Guard 和未最终确定数据的常规回滚框架留待实际需求出现后再评估。[AD-03](architecture.md#ad-03-indexing-architecture)
+
+冻结范围和基础扫描沿用旧索引的可恢复模式，减少常态同步的重组处理复杂度，独立枚举仍负责验证完整性。Go 参考版 `6677cb31e5c913da14d6a811b5ff795d80e939bd` 的 `DecodeScanLogs` 为单条日志构造假定成功的回执，`Decode` 未处理 `Outcome`，`successReceipt` 混用 Core `outcomeStatus` 和 EVM `status`。这些是代码路径上的问题，旧统计结果的实际影响待核验。[固定 Go 解码实现](https://github.com/wanliqun/conflux-mcp-demo/blob/6677cb31e5c913da14d6a811b5ff795d80e939bd/internal/protocol/crossspace/decoder.go#L33-L161)
+
+Phase 1 早期按目标协议源码、真实链上样本和可控测试确认规范日志与完成结果的关系。规范 `Call`／`Withdraw` 足以证明成功时直接索引。确有需要时才增加 Receipt 或 `Outcome` 处理，并按交易复用证据。`Outcome` 关联算法和正金额 `Create` 的口径影响以专项证据为依据。[CrossSpaceCall 完成证据专项](architecture.md#crossspacecall-完成证据专项)
+
+### A-03 Verification & Availability
+
+首次发布完整核验拟发布范围，初期人工复核独立结果，MVP 逐步自动核验。后续核验新增区间和受到修正的区间，沿用未变化区间的已有证据。事实修正和受影响的核验失效同事务提交。首期对账和范围登记按实际数据流实现，通用核验框架留待出现复用需求时评估。[AD-08](architecture.md#ad-08-verification-architecture)
+
+索引进度、解析与核验可各自推进。分范围核验控制重复对账成本，发布时用事实版本校验，避免旧结果覆盖修正后的事实。查询同时读取事实与核验状态，让调用方按指标判断可用范围。[AD-04](architecture.md#ad-04-data-model)
+
+### A-04 Service Interface & Delivery Boundary
+
+本项目交付 Analytics Service、只读 HTTP API、OpenAPI Schema、API 文档、调用示例和真实 HTTP 验收。接口负责表达业务语义、参数约束、错误与数据质量。Vertical Slice 独立验收从真实主网数据经过 Indexer、数据库和 Analytics Service，到实际 HTTP 响应。[AD-06](architecture.md#ad-06-service-interface) · [项目验收](requirements.md#q4-交付范围与验收)
+
+候选稿将 Hub 接入列为闭环前置条件，项目验收随 Hub 版本和交付进度耦合。本次按交付责任划定边界。Hub 保持为整体产品的目标调用方，Hub 负责人独立推进接入与相应验收。本项目以 HTTP 契约交接。该决定修订 D03 的接入分工，以及 Q4-01、Q4-02 涉及的项目验收路径，保留业务口径、质量和目标环境性能要求。[D03](#已确认的项目决策) · [Q4-01](#q4-01-functional-scope) · [Q4-02](#q4-02-data-coverage--freshness)
+
+### A-05 Deployment & Ownership
+
+采用单仓库、单镜像、双进程、单数据库和单活 Indexer。Indexer 用 PostgreSQL Advisory Lock 取得写入所有权，HTTP 使用只读数据库身份。服务可用性与数据新鲜度分别表达。[AD-07](architecture.md#ad-07-deployment--operations)
+
+双进程允许索引与查询独立启停。该方案增加一个运行单元，并要求写入方使用持锁的专用数据库会话。验证双启动、连接中断和重启恢复，核对已提交事实与断点以及 HTTP 查询表现。[AD-08](architecture.md#ad-08-verification-architecture)
