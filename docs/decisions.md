@@ -1,6 +1,6 @@
 # 已确认的项目决策
 
-以下选择由用户在 2026-12-07 初始化时确认。旧 Go 项目的研究支持后续讨论，具体指标进入新项目范围时再记录其来源、统计口径与验证依据。
+下表记录用户于 2026-12-07 初始化时确认的选择。具体指标及验收条件见 [Product Requirements](requirements.md)。
 
 | ID | 适用范围 | 已确认的选择与依据 |
 |---|---|---|
@@ -114,3 +114,27 @@
 
 - BP-05 曾将 Resolution 写为数据粒度。修订后，Coverage 描述覆盖范围及完整性，Resolution 描述事件解析及业务语义识别状态。日、周、月属于聚合粒度。[Quality Attributes](blueprint.md#bp-05-quality-attributes)
 - BP-06 的 AP-03 原表述未明确框架依赖和适配职责。修订后，Analytics Service 负责统计规则和计算，独立于具体服务协议及其框架。Interface 层负责协议适配。首期 OpenAPI 接入及按需扩展 MCP、CLI 的依据沿用 D03。[Architecture Principles](blueprint.md#bp-06-architecture-principles)
+
+## Q4-01 Functional Scope
+
+用户于 2026-12-08 完成需求评审，确认采用 B+。
+
+旧组内评审范围为 A0/A1 + B1–B4，A0/A1 已在旧 Go 的指定窗口通过隔离验收。候选评审比较了仅交付 Cross Space CFX、交付两域最小查询和同时迁移旧版完整分析三种范围。修订后的 B+ 采用三个交付层级，先用原生 CFX 尽早取得真实调用反馈，再完成两域的基础闭环和核心统计。[组内评审稿 v0.6](research/legacy/docs/Conflux_链上分析_组内评审稿_v0.6.md) · [旧项目评估 §6、§9](research/legacy/LEGACY_ASSESSMENT.md)
+
+Vertical Slice 用近期真实链上数据打通 Cross Space 双向 CFX 至 Hub 和 AI Client。MVP 提供 Cross Space 和 Meson 基础统计、持续同步、数据质量及真实调用。Q4 Delivery 完成两域核心统计、已核验的 USDT0 支持及目标环境发布验收。CS-02、CS-03、CC-02 的基础地址、Token 和趋势能力列入 Q4 P0。Meson 从一个已核验资产逐步扩展至其他已核验活跃资产。Q4 P0 可按能力独立交付。复杂排行、大额、集中度、分位数和完整历史分析延后。[交付范围与验收](requirements.md#q4-交付范围与验收)
+
+## Q4-02 Data Coverage & Freshness
+
+用户于 2026-12-08 完成需求评审，确认采用 B+。
+
+候选稿曾将七个已闭合 UTC 日与每日更新时间绑定。旧固定快照可以复现统计规则，主网追赶、运行成本和 Hub 性能需要在目标环境实测。B+ 采用持续增量同步，以 7 天起步并逐步达到 Q4 最近 30 天的生产覆盖目标。日趋势按 UTC 日聚合。连续两个 UTC 日切用于验证数据更新和分桶，同步延迟目标及服务 SLA 根据实测确定。[D05](#已确认的项目决策) · [旧项目评估 §9–10](research/legacy/LEGACY_ASSESSMENT.md) · [迁移清单 §D](research/legacy/MIGRATION_MANIFEST.md#d-缺失未留存及恢复边界)
+
+影响是需要分别测量 7 天和 30 天的回填、RPC、同步及数据库写入成本与表现，保留固定回归、动态验收、独立对账和恢复回放证据。出现实质性交付风险时，带实测证据提交范围或时效调整供人工决定。[数据覆盖、时效与质量](requirements.md#数据覆盖时效与质量) · [服务接口与运行](requirements.md#服务接口与运行)
+
+## Q4-03 Protocol Priority
+
+用户于 2026-12-08 完成需求评审，确认采用 B+。
+
+CrossSpaceCall、EVM Bridge 和 Meson 有可复用的业务语义及历史样本，列为 Q4 P0。旧计划已将 USDT0/OFT 列为优先研究对象，双向样本、资产单位和部署范围仍需验证。B+ 将 LayerZero USDT0 提升为受协议研究和数据质量条件约束的 Q4 P0，尽早验证部署、事件、身份、精度和方向。该研究可与 Meson 能力建设并行。[旧项目评估 §2、§4、§6](research/legacy/LEGACY_ASSESSMENT.md) · [指标开发计划 §3.4](research/legacy/docs/ANALYTICS_DEVELOPMENT_PLAN.md#34-新协议的当前状态)
+
+USDT0 缺少 Go 参考实现，验收采用已审核业务定义、固定真实样本和独立链上证据。ShuttleFlow 的桥接、领取与迁移依赖历史证据，暂列 P1，实际交付优先级待 TL 确认。发布范围以核验证据为准，交付期限服从数据正确性标准。[Cross Chain](requirements.md#cross-chain)
