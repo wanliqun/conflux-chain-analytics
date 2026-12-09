@@ -7,7 +7,7 @@
 ## 范围
 
 - 使用配置的 Confura Endpoint 和基础 `cfx_scanLogs`，固定 finalized 数值范围。
-- 严格解码 `Call`、`Withdraw`、`Create` 和自然返回的 `Outcome`。CS-01 只统计正金额 `Call` 与 `Withdraw`。
+- 严格解码 `Call` 与 `Withdraw`，正金额事件写入 CS-01。自然返回的 `Create` 与 `Outcome` 随原始日志保存。
 - Core Event Timestamp 使用 epoch Pivot Timestamp，原始 Physical Block Timestamp 继续保存。缺少 pivot 时按不同 epoch 补采并复用。
 - 持久化原始日志、业务事实、Checkpoint 和核验记录，为单活、幂等与恢复提供边界。
 

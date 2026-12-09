@@ -1,10 +1,10 @@
 # Iteration 03 · CFX Indexing Plan
 
-**2026-12-09 · I03-T01 完成** · [Spec](spec.md) · [Design](design.md)
+**2026-12-09 · I03-T01 修正待评审** · [Spec](spec.md) · [Design](design.md)
 
 | Task | 范围 | 验证与完成条件 |
 |---|---|---|
-| I03-T01 · Strict CFX Decoder | 规范 topic、ABI 解码、正金额筛选、Create 原始保留、严格负例。 | 已完成。容器 Node 24.23.0 构建和 5 项测试通过，提交 `c2b22ef`。固定主网 ABI 与本地证据规则已写入测试，主网独立对账仍属后续发布条件。 |
+| I03-T01 · Strict CFX Decoder | 规范 topic、ABI 解码、正金额筛选、Create 原始保留、严格负例。 | 待评审。回放 I01 主网及 dev 归档，核对双向金额、短 ABI、零值、同交易多次和原始日志留存。 |
 | I03-T02 · Finalized RPC and pivot time | Endpoint 配置、链身份、ScanLogs 分页、pivot 补采和时间边界。 | 固定 T04 页、空窗、cursor、finalized 上界、跨午夜和边界测试，记录实际补采次数。 |
 | I03-T03 · Persistence and atomic checkpoint | 事件、事实、核验、Checkpoint migration 和幂等约束。 | PostgreSQL 原子页、冲突、重放和恢复测试通过。 |
 | I03-T04 · Single-active indexer | advisory lock、页事务、故障恢复和受限重扫。 | 双实例、中断、锁失效和恢复结果与预期一致。 |
@@ -12,8 +12,8 @@
 
 ## I03-T01 执行计划
 
-1. 固定四个 topic 和 Core CrossSpace 地址，使用 bigint 解码金额。
-2. 严格检查 indexed bytes20、动态 ABI head/tail、Withdraw 长度和 Outcome 布局。
-3. 保留原始日志和 Create/Outcome 解码结果，正金额 Call/Withdraw 产生统计候选。
-4. 用单元测试覆盖成功、零值、非目标地址、未知 topic、短载荷和非零 padding。
-5. 运行 `npm test`，记录提交和下一任务依赖。
+1. 严格校验 `Call` 和 `Withdraw` 的 indexed 参数与 ABI 载荷，使用 bigint 返回正金额事实。
+2. 原始日志中的 `Create` 和 `Outcome` 跳过业务解析。
+3. 回放 I01 归档及 ABI 变异用例，使用 Node 24 Docker 构建和测试。
+
+Node 24.23.0 的 Docker 构建通过，6 项测试全部通过，其中 4 项复用 I01 证据和 ABI 变异。本机 Node 26、未安装依赖及 npm DNS 不属于交付环境。

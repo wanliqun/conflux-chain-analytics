@@ -1,5 +1,13 @@
 export const CROSS_SPACE_ADDRESS = '0x0888000000000000000000000000000000000006';
 
+export const CROSS_SPACE_CORE_ADDRESS = 'cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv';
+
+export function isCrossSpaceAddress(address: string): boolean {
+  const normalized = address.toLowerCase();
+  return normalized === CROSS_SPACE_ADDRESS || normalized === CROSS_SPACE_CORE_ADDRESS
+    || normalized === 'cfx:type.builtin:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv';
+}
+
 export const CROSS_SPACE_TOPICS = {
   call: '0x124d1efd3ac32fa6aadb7a06e066c113471e0411fb56a5079cedbc3cdf7796e4',
   outcome: '0xbc11eabb6efd378a0a489b58a574c6e0d0403060e8a8c7b8eab45db47900edfe',
@@ -20,22 +28,13 @@ export interface ScanLog {
   blockTimestamp?: string;
 }
 
-export type CrossSpaceEventName = 'Call' | 'Create' | 'Withdraw' | 'Outcome';
-
 export interface DecodedCrossSpaceEvent {
-  name: CrossSpaceEventName;
-  amount: bigint | null;
-  source?: string;
-  destination?: string;
+  name: 'Call' | 'Withdraw';
+  amount: bigint;
+  source: string;
+  destination: string;
   raw: ScanLog;
 }
-
-const topicName = new Map<string, CrossSpaceEventName>([
-  [CROSS_SPACE_TOPICS.call, 'Call'],
-  [CROSS_SPACE_TOPICS.create, 'Create'],
-  [CROSS_SPACE_TOPICS.withdraw, 'Withdraw'],
-  [CROSS_SPACE_TOPICS.outcome, 'Outcome'],
-]);
 
 function bytes(value: string, label: string): Uint8Array {
   if (!/^0x[0-9a-fA-F]*$/.test(value) || (value.length - 2) % 2 !== 0) {
@@ -58,12 +57,13 @@ function word(data: Uint8Array, offset: number): bigint {
   return BigInt(`0x${hex(data.subarray(offset, offset + 32))}`);
 }
 
-function indexedAddress(topic: string, label: string): string {
-  const value = bytes(topic, label);
-  if (value.length !== 32 || value.slice(0, 12).some(byte => byte !== 0)) {
-    throw new Error(`invalid indexed ${label}`);
+function indexedAddress(topic: string, layout: 'bytes20' | 'address'): string {
+  const value = bytes(topic, layout);
+  const padding = layout === 'bytes20' ? value.subarray(20) : value.subarray(0, 12);
+  if (value.length !== 32 || padding.some(byte => byte !== 0)) {
+    throw new Error(`invalid indexed ${layout}`);
   }
-  return `0x${hex(value.slice(12))}`;
+  return `0x${hex(layout === 'bytes20' ? value.subarray(0, 20) : value.subarray(12))}`;
 }
 
 function validateDynamicPayload(data: Uint8Array): bigint {
@@ -76,24 +76,19 @@ function validateDynamicPayload(data: Uint8Array): bigint {
   return word(data, 0);
 }
 
-export function decodeCrossSpaceLog(log: ScanLog, expectedAddress = CROSS_SPACE_ADDRESS): DecodedCrossSpaceEvent | null {
-  if (log.address.toLowerCase() !== expectedAddress.toLowerCase()) return null;
-  const name = topicName.get(log.topics[0]?.toLowerCase());
-  if (!name) return null;
+// The caller supplies canonical logs from the verified protocol range.
+export function decodeCrossSpaceLog(log: ScanLog): DecodedCrossSpaceEvent | null {
+  if (!isCrossSpaceAddress(log.address)) return null;
+  const signature = log.topics[0]?.toLowerCase();
+  if (signature !== CROSS_SPACE_TOPICS.call && signature !== CROSS_SPACE_TOPICS.withdraw) return null;
+
+  const isCall = signature === CROSS_SPACE_TOPICS.call;
+  const name = isCall ? 'Call' : 'Withdraw';
+  if (log.topics.length !== 3) throw new Error(`invalid ${name} topics`);
+  const source = indexedAddress(log.topics[1], 'bytes20');
+  const destination = indexedAddress(log.topics[2], isCall ? 'bytes20' : 'address');
   const data = bytes(log.data, 'event data');
-  let amount: bigint | null = null;
-  let source: string | undefined;
-  let destination: string | undefined;
-  if (name === 'Outcome') {
-    if (log.topics.length !== 1 || data.length !== 32 || (word(data, 0) !== 0n && word(data, 0) !== 1n)) {
-      throw new Error('invalid Outcome ABI');
-    }
-  } else {
-    if (log.topics.length !== 3) throw new Error(`invalid ${name} topics`);
-    source = indexedAddress(log.topics[1], 'source');
-    destination = indexedAddress(log.topics[2], 'destination');
-    amount = name === 'Withdraw' ? word(data, 0) : validateDynamicPayload(data);
-    if (name === 'Withdraw' && data.length !== 64) throw new Error('invalid Withdraw data length');
-  }
-  return { name, amount, source, destination, raw: log };
+  if (!isCall && data.length !== 64) throw new Error('invalid Withdraw data length');
+  const amount = isCall ? validateDynamicPayload(data) : word(data, 0);
+  return amount > 0n ? { name, amount, source, destination, raw: log } : null;
 }
