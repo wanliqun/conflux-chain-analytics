@@ -1,8 +1,10 @@
 # Iteration 02 整体验收报告
 
-**2026-12-09 · 技术验证通过，待用户整体验收** · [Plan](plan.md)
+**2026-12-09 · 用户整体验收通过** · [Plan](plan.md)
 
 PR #5 已合入 `origin/main`，合并点为 `6d49e00`。Iteration 02 交付分支从该合并点创建，仅带入原本地分支的 UTC 研究与 T01 工程基础，再追加 T02。T01 已通过用户阶段性验收。
+
+用户确认 Iteration 02 整体验收通过。验收对象为 PR #6 的工程基础和运行账号权限验证，已核对交付版本 `382dc35`。PR 由人工合并。[PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
 
 ## 实际验证
 
@@ -22,8 +24,7 @@ TMPDIR=/private/tmp CCA_DB_VERIFY_PORT=19380 bash test/verify-db-roles.sh
 
 应用只使用显式授予的对象权限。每个后续 migration 的验收应包含其新增对象的预期读写和拒绝用例。Migrator 拥有 `analytics` 与私有迁移命名空间，业务 DDL 限于被配置的命名空间。当前账户凭据为本地 Compose 测试值。部署目标须注入环境专有凭据。[PostgreSQL 权限](https://www.postgresql.org/docs/17/ddl-priv.html) · [默认权限](https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html)
 
-## Iteration 03 启动前待确认
+## 后续交付条件
 
-- **目标 Confura 和 ScanLogs。** 登记实际交付端点、部署标识及 Core 网络身份。使用同一固定 finalized 区间复验请求格式、日志字段和位置、游标重放、错误行为、短页和满末页终止条件。公共端点的 T02 证据可复用为预期，目标部署需实际核对。
-- **UTC Coverage。** 物理时间须证明未扫描前缀和后缀的事件不会落入查询窗，当前缺少可信的物理时间完整边界。Pivot 时间可用非递减的 finalized pivot 序列推导半开窗，但会改变部分非 pivot 事件的时间归属。由产品确认时间方案和覆盖契约后，再冻结数据模型和查询覆盖规则。[UTC 专项报告](../../../../research/crossspace-cfx/utc-coverage.md)
-- **独立 Core 核验。** 团队内部 Core Fullnode 只读权限继续并行跟踪。取得后复用 T04 固定窗口和预期，可信数据发布前完成对账。
+- 公共 Confura 主网契约作为开发基线。生产端点确定后复验链身份、分页、字段、cursor、终止与异常行为。
+- 已确认 Core 采用 Epoch Pivot Timestamp。时间边界验证留在 Iteration 03，独立 Core Fullnode 只读权限继续并行跟踪。可信数据发布前须完成独立对账。[UTC 专项报告](../../../../research/crossspace-cfx/utc-coverage.md)

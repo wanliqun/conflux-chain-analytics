@@ -2,7 +2,7 @@
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
 - Iteration: [02 · Engineering Foundation](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/plan.md)
-- Activity: Iteration 02 工程基础与运行账号技术验证通过，待整体验收
+- Activity: Iteration 02 用户整体验收通过，PR #6 待人工合并
 
 ## Context
 
@@ -16,8 +16,8 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-评审 Iteration 02 整体验收报告，确认目标 Confura 契约和 UTC Coverage 方案，再按授权推进 Iteration 03。[整体验收报告](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/acceptance.md) · [UTC 专项报告](research/crossspace-cfx/utc-coverage.md)
+人工合并 Iteration 02 PR #6。Iteration 03 可从已验收的交付分支开展独立本地开发。[整体验收报告](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/acceptance.md) · [PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
 
 ## Blockers
 
-目标 Confura 及 ScanLogs 契约、UTC Coverage 方案待确认。团队内部 Core Fullnode 访问继续作为并行外部待办，可信数据发布前完成独立验证。[风险与最晚解决时机](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md#验收条件与最晚解决时机)
+目标生产 Confura 部署仍待确认。公共主网契约用于候选开发基线。Core 业务时间已确认采用 Epoch Pivot Timestamp。团队内部 Core Fullnode 访问作为发布前的并行外部待办。[风险与最晚解决时机](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md#验收条件与最晚解决时机)
