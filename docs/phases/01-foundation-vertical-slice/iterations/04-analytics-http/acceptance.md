@@ -15,7 +15,21 @@ curl 'http://127.0.0.1:3000/v1/cross-space/cfx/summary?from=2026-12-08T07:56:01Z
 curl 'http://127.0.0.1:3000/openapi.json'
 ```
 
-完整固定窗的隔离测试响应中，`status` 为 `complete`，Core → eSpace 为 `50000000000000000000` Drip，eSpace → Core 为 `599999580000000000000` Drip，向 eSpace 净流量为 `-549999580000000000000` Drip，样本包含两条交易证据引用。实际响应以运行时数据库内容和核验状态为准。
+固定窗的实际 HTTP 集成请求返回 200。响应关键字段如下，完整 JSON 由测试进程解析并校验。
+
+```json
+{
+  "status": "complete",
+  "metrics": {
+    "coreToEspace": {"amount": {"raw": "50000000000000000000", "display": "50", "unit": "Drip", "decimals": 18}, "count": "1"},
+    "espaceToCore": {"amount": {"raw": "599999580000000000000", "display": "599.99958", "unit": "Drip", "decimals": 18}, "count": "1"},
+    "netToEspace": {"raw": "-549999580000000000000", "display": "-549.99958", "unit": "Drip", "decimals": 18}
+  },
+  "samples": [{"network": "conflux-mainnet", "space": "core", "event": "Call"}, {"network": "conflux-mainnet", "space": "core", "event": "Withdraw"}]
+}
+```
+
+实际响应还包含请求区间、Observed Time Range、Coverage、Resolution、Verification、Freshness 和每条样本的交易哈希及链位置。运行时结果以数据库内容和核验状态为准。
 
 ## 验证矩阵
 
