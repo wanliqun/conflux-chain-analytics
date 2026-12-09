@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { cursorAdvances, sameScanContract, type CoreScanContract, type ScanCursor } from '../confura/core.js';
+import { cursorAdvances, sameScanContract, type CorePivot, type CoreScanContract, type ScanCursor } from '../confura/core.js';
 import type { ScanLog } from './decoder.js';
 import type { PreparedCfxEvent, PreparedCfxPage } from './prepare-page.js';
 
@@ -21,14 +21,26 @@ type FactRow = {
 };
 
 type CheckpointRow = {
+  first_epoch: string;
+  last_epoch: string;
   scan_contract: CoreScanContract;
   upper_pivot_hash: string;
   upper_pivot_timestamp: string;
-  next_cursor: ScanCursor | null;
+  next_cursor: ScanCursor | SavedProgress | null;
   scan_completed: boolean;
 };
 
+// Legacy rows held a bare cursor. Keep the original cursor inside the progress document.
+interface SavedProgress {
+  cursor: ScanCursor | null;
+  lastEvent: string | null;
+  contract: CoreScanContract;
+}
+
 export interface CfxCheckpoint {
+  first: bigint;
+  last: bigint;
+  lastEvent: string | null;
   contract: CoreScanContract;
   upperPivotHash: string;
   upperPivotTimestamp: bigint;
@@ -47,9 +59,14 @@ export class CfxPayloadConflict extends Error {
 }
 
 function decodeCheckpoint(row: CheckpointRow): CfxCheckpoint {
+  const progress = row.next_cursor;
+  const saved = progress && 'cursor' in progress ? progress : null;
   return {
-    contract: row.scan_contract, upperPivotHash: row.upper_pivot_hash,
-    upperPivotTimestamp: BigInt(row.upper_pivot_timestamp), cursor: row.next_cursor, completed: row.scan_completed,
+    first: BigInt(row.first_epoch), last: BigInt(row.last_epoch), lastEvent: saved?.lastEvent ?? null,
+    contract: saved?.contract ?? row.scan_contract, upperPivotHash: row.upper_pivot_hash,
+    upperPivotTimestamp: BigInt(row.upper_pivot_timestamp),
+    cursor: progress && 'cursor' in progress ? progress.cursor : progress,
+    completed: row.scan_completed,
   };
 }
 
@@ -164,32 +181,78 @@ async function saveEvent(client: pg.PoolClient, event: PreparedCfxEvent, advanci
   return false;
 }
 
+export function eventKey(log: Pick<ScanLog, 'blockHash' | 'logIndex'>): string {
+  return `${log.blockHash.toLowerCase()}:${BigInt(log.logIndex)}`;
+}
+
+async function persistConflict(client: pg.PoolClient, first: bigint, last: bigint, evidence: object) {
+  await invalidate(client, first.toString(), last.toString());
+  await client.query(`
+    INSERT INTO analytics.cfx_verification (first_epoch, last_epoch, status, evidence)
+    VALUES ($1, $2, 'conflict', $3)
+  `, [first, last, evidence]);
+}
+
 export class CfxStore {
-  constructor(private readonly pool: pg.Pool) {}
+  constructor(private readonly client: pg.PoolClient) {}
 
   async loadCheckpoint(first: bigint, last: bigint): Promise<CfxCheckpoint | null> {
-    const { rows: [row] } = await this.pool.query<CheckpointRow>(
+    const { rows: [row] } = await this.client.query<CheckpointRow>(
       'SELECT * FROM analytics.cfx_checkpoint WHERE first_epoch = $1 AND last_epoch = $2', [first, last]);
     return row ? decodeCheckpoint(row) : null;
   }
 
-  async commitPage(page: PreparedCfxPage): Promise<void> {
+  async checkpoints(): Promise<CfxCheckpoint[]> {
+    const { rows } = await this.client.query<CheckpointRow>(
+      'SELECT * FROM analytics.cfx_checkpoint ORDER BY first_epoch, last_epoch');
+    return rows.map(decodeCheckpoint);
+  }
+
+  async freeze(contract: CoreScanContract, pivot: CorePivot) {
+    await this.client.query(`
+      INSERT INTO analytics.cfx_checkpoint
+        (first_epoch, last_epoch, scan_contract, upper_pivot_hash, upper_pivot_timestamp)
+      VALUES ($1, $2, $3, $4, $5) ON CONFLICT (first_epoch, last_epoch) DO NOTHING
+    `, [BigInt(contract.filter.fromEpoch), BigInt(contract.filter.toEpoch), contract, pivot.hash, pivot.timestamp]);
+  }
+
+  async hasConflict(first: bigint, last: bigint): Promise<boolean> {
+    const { rows } = await this.client.query(`
+      SELECT 1 FROM analytics.cfx_verification
+      WHERE status = 'conflict' AND first_epoch <= $2 AND last_epoch >= $1 LIMIT 1
+    `, [first, last]);
+    return rows.length > 0;
+  }
+
+  async recordConflict(first: bigint, last: bigint, evidence: object) {
+    await this.transaction(() => persistConflict(this.client, first, last, evidence));
+  }
+
+  async committedEvents(first: bigint, last: bigint): Promise<Map<string, bigint>> {
+    const { rows } = await this.client.query<{ block_hash: string; log_index: string; epoch: string }>(`
+      SELECT block_hash, log_index, epoch FROM analytics.cfx_raw_event WHERE epoch BETWEEN $1 AND $2 ORDER BY epoch
+    `, [first, last]);
+    return new Map(rows.map(row => [eventKey({blockHash: row.block_hash, logIndex: row.log_index}), BigInt(row.epoch)]));
+  }
+
+  async compareCommitted(event: PreparedCfxEvent, checkpoint: CfxCheckpoint) {
+    await saveEvent(this.client, event, false, checkpoint.first, checkpoint.last);
+  }
+
+  async commitPage(page: PreparedCfxPage, recovered?: CfxCheckpoint): Promise<void> {
     const { first, last, terminal } = validatePage(page);
-    const client = await this.pool.connect();
-    let discard = false;
+    const client = this.client;
     let conflict: CfxPayloadConflict | undefined;
-    try {
-      await client.query('BEGIN');
+    await this.transaction(async () => {
       await client.query('SAVEPOINT page_write');
-      await client.query(`
-        INSERT INTO analytics.cfx_checkpoint
-          (first_epoch, last_epoch, scan_contract, upper_pivot_hash, upper_pivot_timestamp)
-        VALUES ($1, $2, $3, $4, $5) ON CONFLICT (first_epoch, last_epoch) DO NOTHING
-      `, [first, last, page.contract, page.upperPivot.hash, page.upperPivot.timestamp]);
+      await this.freeze(page.contract, page.upperPivot);
       const { rows: [current] } = await client.query<CheckpointRow>(`
         SELECT * FROM analytics.cfx_checkpoint WHERE first_epoch = $1 AND last_epoch = $2 FOR UPDATE
       `, [first, last]);
-      const advancing = advancesCheckpoint(decodeCheckpoint(current), page, terminal);
+      const checkpoint = decodeCheckpoint(current);
+      const advancing = recovered
+        ? this.checkRecovery(checkpoint, recovered, page)
+        : advancesCheckpoint(checkpoint, page, terminal);
 
       try {
         for (const event of page.events) {
@@ -199,10 +262,16 @@ export class CfxStore {
           }
         }
         if (advancing) {
+          const endLog = page.logs.at(-1);
+          const progress: SavedProgress = {
+            cursor: page.nextCursor ?? page.previousCursor,
+            lastEvent: endLog ? eventKey(endLog) : checkpoint.lastEvent,
+            contract: page.contract,
+          };
           await client.query(`
             UPDATE analytics.cfx_checkpoint SET next_cursor = $3, scan_completed = $4
             WHERE first_epoch = $1 AND last_epoch = $2
-          `, [first, last, page.nextCursor ?? page.previousCursor, terminal]);
+          `, [first, last, progress, terminal]);
         }
       } catch (error) {
         if (!(error instanceof CfxPayloadConflict)) throw error;
@@ -210,24 +279,33 @@ export class CfxStore {
         const epochA = BigInt(error.originalEpoch);
         const epochB = BigInt(error.incomingEpoch);
         const [low, high] = epochA <= epochB ? [epochA, epochB] : [epochB, epochA];
-        await invalidate(client, low.toString(), high.toString());
-        await client.query(`
-          INSERT INTO analytics.cfx_verification (first_epoch, last_epoch, status, evidence)
-          VALUES ($1, $2, 'conflict', $3)
-        `, [low, high, { blockHash: error.blockHash, logIndex: error.logIndex, ...error.evidence }]);
+        await persistConflict(client, low, high, { blockHash: error.blockHash, logIndex: error.logIndex, ...error.evidence });
         conflict = error;
       }
-      await client.query('COMMIT');
-    } catch (error) {
-      try {
-        await client.query('ROLLBACK');
-      } catch {
-        discard = true;
-      }
-      throw error;
-    } finally {
-      client.release(discard);
-    }
+    });
     if (conflict) throw conflict;
+  }
+
+  // The runner has compared the committed prefix. Bind that proof to the same locked Checkpoint.
+  private checkRecovery(current: CfxCheckpoint, saved: CfxCheckpoint, page: PreparedCfxPage): true {
+    if (current.completed || current.first !== saved.first || current.last !== saved.last ||
+      !sameCursor(current.cursor, saved.cursor) || current.lastEvent !== saved.lastEvent ||
+      !sameScanContract(current.contract, saved.contract) ||
+      current.upperPivotHash !== saved.upperPivotHash || current.upperPivotTimestamp !== saved.upperPivotTimestamp ||
+      current.upperPivotHash !== page.upperPivot.hash || current.upperPivotTimestamp !== page.upperPivot.timestamp) {
+      throw new Error('checkpoint changed during rescan');
+    }
+    return true;
+  }
+
+  private async transaction(work: () => Promise<void>) {
+    await this.client.query('BEGIN');
+    try {
+      await work();
+      await this.client.query('COMMIT');
+    } catch (error) {
+      await this.client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    }
   }
 }

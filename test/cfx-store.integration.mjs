@@ -12,8 +12,12 @@ const connection = (role) => new pg.Pool({ connectionString: `postgres://analyti
 const migrator = connection('migrator');
 const indexer = connection('indexer');
 const http = connection('http');
-after(() => Promise.all([migrator.end(), indexer.end(), http.end()]));
-const store = new CfxStore(indexer);
+const session = await indexer.connect();
+after(() => {
+  session.release();
+  return Promise.all([migrator.end(), indexer.end(), http.end()]);
+});
+const store = new CfxStore(session);
 const from = 0x9a9b9acn;
 const to = 0x9a9ba11n;
 const endpoint = 'https://fixture.invalid/core';

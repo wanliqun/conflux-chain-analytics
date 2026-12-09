@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { CROSS_SPACE_CORE_ADDRESS, isCrossSpaceAddress, type ScanLog } from '../crossspace/decoder.js';
 
 const MAINNET_ID = 1029n;
@@ -31,12 +32,14 @@ export class CoreRpcError extends Error {
   }
 }
 
+export class CoreUnavailable extends Error {}
+
 class CoreRpc {
   private id = 0;
   private readonly endpoint: string;
   readonly sourceId: string;
 
-  constructor(endpoint: string, private readonly request: typeof fetch) {
+  constructor(endpoint: string, private readonly request: typeof fetch, private readonly signal?: AbortSignal) {
     const url = new URL(endpoint);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('invalid Confura endpoint protocol');
     this.endpoint = url.href;
@@ -47,24 +50,28 @@ class CoreRpc {
     const id = ++this.id;
     const body = JSON.stringify({ jsonrpc: '2.0', id, method, params });
     for (let attempt = 1; ; attempt++) {
+      this.signal?.throwIfAborted();
       let response: Response;
       let raw: string;
       try {
         response = await this.request(this.endpoint, {
           method: 'POST', headers: { 'content-type': 'application/json' }, body,
-          redirect: 'manual', signal: AbortSignal.timeout(8_000),
+          redirect: 'manual', signal: this.signal
+            ? AbortSignal.any([this.signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(8_000),
         });
         raw = await response.text();
       } catch {
-        if (attempt === MAX_ATTEMPTS) throw new Error(`${method} transport failed after ${attempt} attempts`);
-        await new Promise(resolve => setTimeout(resolve, 100 * attempt));
+        this.signal?.throwIfAborted();
+        if (attempt === MAX_ATTEMPTS) throw new CoreUnavailable(`${method} transport failed after ${attempt} attempts`);
+        await delay(100 * attempt, undefined, {signal: this.signal});
         continue;
       }
 
       if (!response.ok) {
         const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
-        if (!retryable || attempt === MAX_ATTEMPTS) throw new Error(`${method} HTTP ${response.status}`);
-        await new Promise(resolve => setTimeout(resolve, 100 * attempt));
+        if (!retryable) throw new Error(`${method} HTTP ${response.status}`);
+        if (attempt === MAX_ATTEMPTS) throw new CoreUnavailable(`${method} HTTP ${response.status}`);
+        await delay(100 * attempt, undefined, {signal: this.signal});
         continue;
       }
 
@@ -157,9 +164,21 @@ export function sameScanContract(left: CoreScanContract, right: CoreScanContract
 
 export interface CoreScanResume {
   contract: CoreScanContract;
-  cursor: ScanCursor;
+  cursor: ScanCursor | null;
   upperPivotHash: string;
   upperPivotTimestamp: bigint;
+}
+
+export class FinalizedPivotConflict extends Error {
+  constructor(readonly expected: Pick<CorePivot, 'hash' | 'timestamp'>, readonly observed: CorePivot) {
+    super('finalized scan upper pivot changed');
+  }
+}
+
+function checkPivot(expected: Pick<CorePivot, 'hash' | 'timestamp'>, observed: CorePivot) {
+  if (expected.hash !== observed.hash || expected.timestamp !== observed.timestamp) {
+    throw new FinalizedPivotConflict(expected, observed);
+  }
 }
 
 export interface CoreScanPage {
@@ -196,8 +215,8 @@ async function lowerBound(
 export class FinalizedCore {
   private constructor(private readonly rpc: CoreRpc, readonly finalizedEpoch: bigint) {}
 
-  static async connect(endpoint: string, request: typeof fetch = fetch): Promise<FinalizedCore> {
-    const rpc = new CoreRpc(endpoint, request);
+  static async connect(endpoint: string, request: typeof fetch = fetch, signal?: AbortSignal): Promise<FinalizedCore> {
+    const rpc = new CoreRpc(endpoint, request, signal);
     const status = object(await rpc.call('cfx_getStatus', []), 'Core status');
     if (quantity(status.chainId, 'chain ID') !== MAINNET_ID || quantity(status.networkId, 'network ID') !== MAINNET_ID
       || (await readPivot(rpc, 0n)).hash !== MAINNET_GENESIS) {
@@ -221,19 +240,17 @@ export class FinalizedCore {
     const contract = this.scanContract(first, last, limit);
     if (resume && !sameScanContract(contract, resume.contract)) throw new Error('resumed scan contract changed');
     const upperPivot = await readPivot(this.rpc, last);
-    let cursor = resume ? readCursor(resume.cursor) : null;
-    if (resume && (resume.upperPivotHash !== upperPivot.hash || resume.upperPivotTimestamp !== upperPivot.timestamp)) {
-      throw new Error('resumed scan upper pivot changed');
-    }
+    let cursor = resume?.cursor ? readCursor(resume.cursor) : null;
+    if (resume) checkPivot({hash: resume.upperPivotHash, timestamp: resume.upperPivotTimestamp}, upperPivot);
     let lastLogEpoch: bigint | undefined;
-    const positions = new Set<string>();
+    const positions = new Map<string, bigint>();
     for (;;) {
       const page = object(await this.rpc.call('cfx_scanLogs', [{ filter: contract.filter, limit, reverse: contract.reverse, ...(cursor && { cursor }) }]), 'scan page');
       if (!Array.isArray(page.logs) || page.logs.length > limit) throw new Error('invalid scan page logs');
       if (page.logs.length === 0) {
         if (Object.hasOwn(page, 'nextCursor')) throw new Error('empty scan page has a cursor');
         const end = await readPivot(this.rpc, last);
-        if (end.hash !== upperPivot.hash || end.timestamp !== upperPivot.timestamp) throw new Error('scan upper pivot changed');
+        checkPivot(upperPivot, end);
         yield { logs: [], upperPivot, endPivot: end, contract, previousCursor: cursor };
         return;
       }
@@ -250,9 +267,12 @@ export class FinalizedCore {
           lastLogEpoch = epoch;
           positions.clear();
         }
-        const position = `${raw.blockHash.toLowerCase()}:${BigInt(raw.logIndex)}`;
-        if (positions.has(position)) throw new Error('duplicate scan log position');
-        positions.add(position);
+        const block = raw.blockHash.toLowerCase();
+        const index = BigInt(raw.logIndex);
+        const previous = positions.get(block);
+        if (index === previous) throw new Error('duplicate scan log position');
+        if (previous !== undefined && index < previous) throw new Error('scan log order regressed within block');
+        positions.set(block, index);
         logs.push(raw);
       }
       if (BigInt(nextCursor.logIndex) !== BigInt(logs[logs.length - 1].logIndex)) {
@@ -267,6 +287,21 @@ export class FinalizedCore {
   pivotAt(epoch: bigint): Promise<CorePivot> {
     this.requireRange(epoch, epoch);
     return readPivot(this.rpc, epoch);
+  }
+
+  async verifyPivot(epoch: bigint, expected: Pick<CorePivot, 'hash' | 'timestamp'>) {
+    checkPivot(expected, await this.pivotAt(epoch));
+  }
+
+  // T03 checkpoints stored just the raw cursor. Resolve its block once if such a checkpoint needs a rescan.
+  async legacyCursorBlock(cursor: ScanCursor, first: bigint, last: bigint): Promise<string> {
+    this.requireRange(first, last);
+    const block = object(await this.rpc.call('cfx_getBlockByBlockNumber', [cursor.blockNumber, false]), 'cursor block');
+    const epoch = quantity(block.epochNumber, 'cursor block epoch');
+    if (epoch < first || epoch > last || quantity(block.blockNumber, 'cursor block number') !== BigInt(cursor.blockNumber)) {
+      throw new Error('cursor block is outside the frozen range');
+    }
+    return hex(block.hash, isHash, 'cursor block hash').toLowerCase();
   }
 
   // Boundaries describe the enclosed epochs [from.epoch, to.epoch). Event completeness is checked separately.

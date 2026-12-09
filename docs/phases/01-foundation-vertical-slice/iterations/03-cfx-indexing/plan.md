@@ -1,15 +1,15 @@
 # Iteration 03 · CFX Indexing Plan
 
-**2026-12-09 · I03-T03 技术验证通过，待成果评审** · [Spec](spec.md) · [Design](design.md)
+**2026-12-09 · I03-T04 技术验证通过，待成果评审** · [Spec](spec.md) · [Design](design.md)
 
-T01 修正 `f27ed1a` 已验收。T02 实现 `cb04a23` 原则通过，补采优化见 `cd8644d`。[草稿 PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
+T01 修正 `f27ed1a` 已验收。T02 实现 `cb04a23` 原则通过，补采优化 `cd8644d` 和 T03 `a79691e` 已通过阶段性验收。[草稿 PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
 
 | Task | 范围 | 验证与完成条件 |
 |---|---|---|
 | I03-T01 · Strict CFX Decoder | 规范 topic、ABI 解码、正金额筛选、Create 原始保留、严格负例。 | 修正提交 `f27ed1a` 已通过人工验收。回放 I01 主网及 dev 归档，核对双向金额、短 ABI、零值、同交易多次和原始日志留存。 |
 | I03-T02 · Finalized RPC and pivot time | Endpoint 配置、链身份、ScanLogs 分页、pivot 补采和时间边界。 | 人工原则验收通过，按要求在事实生成后补采 pivot。见[验证结果](#i03-t02-验证结果)。 |
-| I03-T03 · Persistence and atomic checkpoint | 事件、事实、核验、Checkpoint migration 和幂等约束。 | 隔离 PostgreSQL 验证通过，待成果评审。 |
-| I03-T04 · Single-active indexer | advisory lock、页事务、故障恢复和受限重扫。 | 双实例、中断、锁失效和恢复结果与预期一致。 |
+| I03-T03 · Persistence and atomic checkpoint | 事件、事实、核验、Checkpoint migration 和幂等约束。 | 隔离 PostgreSQL 验证及人工阶段性验收通过。 |
+| I03-T04 · Single-active indexer | advisory lock、页事务、故障恢复和受限重扫。 | 真实 PostgreSQL 与两 Indexer 进程验证通过，待成果评审。见 [I03-T04 验证](#i03-t04-验证)。 |
 | I03-T05 · CFX indexing acceptance | 固定回归、真实同步和可复现故障证据。 | 形成 Iteration 03 验收记录，发布风险保持准确。 |
 
 ## I03-T01 执行计划
@@ -64,4 +64,23 @@ TMPDIR=/private/tmp CCA_DB_VERIFY_PORT=19380 bash test/verify-db-roles.sh
 - 固定窗落库 41 条原始日志及 2 条事实。正向 50 CFX，反向 599.99958 CFX，净向 eSpace 为 -549.99958 CFX。原始 Outcome 保留 20 条。独立的合成页复用真实 dev Create 载荷，核对原始保留、错误 ABI 留证、uint256 最大金额及物理时间与业务时间分离。
 - 原始事件、事实与 Checkpoint 三处写入失败均整页回滚。重放及 `transactionIndex` 变动保持事实计数，核心载荷冲突保留两份证据并使受影响的核验失效。恢复时复用数据库保存的契约和 cursor，终页空响应及终点复查前保持未完成。
 
-I03-T04 接入进程级单活、调度和故障恢复。公共 Confura 仍为开发基线，生产契约和独立对账保留为待验证事项。
+公共 Confura 仍为开发基线，生产契约和独立对账保留为待验证事项。
+
+
+## I03-T04 验证
+
+I03-T02 pivot 优化及 I03-T03 已由用户确认通过。I03-T04 使用 Node 24.23.0、PostgreSQL 17.12 和可控 Core RPC。原始日志复用 I01 固定主网窗口，故障和部分边界 pivot 通过夹具控制。容器构建及 17 项自动化测试、16 项进程测试、8 项持久化测试通过。三角色权限回归的 22 条拒绝及断库响应通过。以下命令从仓库根目录运行，各自使用隔离 Compose 项目和测试库卷。
+
+```sh
+TMPDIR=/private/tmp bash test/verify-cfx-indexer.sh
+TMPDIR=/private/tmp bash test/verify-cfx-store.sh
+TMPDIR=/private/tmp CCA_DB_VERIFY_PORT=19380 bash test/verify-db-roles.sh
+```
+
+- 同时运行两个 Indexer，只有持锁进程开始扫描。用 `pg_terminate_backend` 终止其连接，旧进程以退出码 1 停止，候补进程在新会话获锁并恢复。正常停止 Indexer 后，仍运行的 HTTP 进程返回 `/healthz` 和 `/readyz` 200。
+- 用触发器在页事务里阻塞 Checkpoint 更新并发送 `SIGKILL`。进度 cursor 保持空，原始日志和事实均未提交。重启沿用原冻结范围。提交首个 17 条页面后中断，重启发送已保存的 cursor，最终 Checkpoint 与一次完整扫描相符。
+- 失效游标、旧裸 cursor、换源和变更页大小均经过原范围前缀校验。连续两段的事实、金额、解析状态及最终终点与一次扫描一致。仅增加一个空 epoch 时，只推进该 epoch。已有 Checkpoint 存在断档时在发起 RPC 前停止。
+- 前缀缺失、多出、载荷冲突及 finalized pivot 不一致会保留证据、停止推进并撤销相交核验。独立范围的核验记录保持有效。暂时性 HTTP 503 限次尝试后等待轮询，核验保持有效。
+- 对照结果为 41 条原始日志、2 条事实、向 eSpace 净量 -549.99958 CFX。此证据覆盖本地进程恢复。生产 Confura 契约、内部 Core 独立对账及 I01-AC-01、02、04 仍待验证。
+
+下一项 I03-T05 进行真实同步与本轮整体验收。

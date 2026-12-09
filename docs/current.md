@@ -2,7 +2,7 @@
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
 - Iteration: [03 · CFX Indexing](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/plan.md)
-- Activity: I03-T03 原子页持久化实测通过，待成果评审
+- Activity: I03-T04 单活与进程恢复实测通过，待成果评审
 
 ## Context
 
@@ -16,7 +16,7 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-评审 I03-T02 的 pivot 补采优化及 I03-T03 的持久化证据。下一项 I03-T04 接入 Indexer 单活、调度及进程级故障恢复。[Iteration 03 Plan](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/plan.md)
+评审 I03-T04 双实例和故障恢复证据。下一项 I03-T05 执行真实同步及 Iteration 03 整体验收。[Iteration 03 Plan](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/plan.md)
 
 Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以合并提交 `e2d3154` 为基线。[PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
 
