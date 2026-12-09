@@ -1,0 +1,104 @@
+{
+  "source_independence": "unverified",
+  "chain_id": 1029,
+  "first_epoch": "0x9a9b9ac",
+  "last_epoch": "0x9a9ba11",
+  "lower_pivot": "0x889f0e7bd1d8ed702fb3da5534f5f0d29ea9ef61558404b98b98a0de50882425",
+  "upper_pivot": "0xeaffc3fa0b42f0592605a9381358eaca59169fcd03bd7f45d3c96b048787dafd",
+  "archive_sha256": {
+    "i01-t02-mainnet-rpc.jsonl.gz": "eece83363e9b612a323a44878aa0898f6cd83ce461d80ec2f432a66681459f1a",
+    "i01-t03-evidence.json.gz": "a8c0b7ff1772a4669339d4a22d4da5e088bb9cd88f65e34405da9b05faae6380",
+    "i01-t04-mainnet-rpc.jsonl.gz": "30c17ba4c1854d74a08d38ddb8eb6ca9da70112a269240c986aa6bc7f0174990"
+  },
+  "event_comparison": {
+    "missing": [],
+    "extra": [],
+    "duplicates": [
+      0,
+      0
+    ],
+    "payload_conflicts": [],
+    "address_spelling_differences": 41,
+    "transaction_index_differences": [
+      {
+        "blockHash": "0x889f0e7bd1d8ed702fb3da5534f5f0d29ea9ef61558404b98b98a0de50882425",
+        "logIndex": 0,
+        "scanLogs": 0,
+        "backup_getLogs": 3
+      },
+      {
+        "blockHash": "0x889f0e7bd1d8ed702fb3da5534f5f0d29ea9ef61558404b98b98a0de50882425",
+        "logIndex": 1,
+        "scanLogs": 0,
+        "backup_getLogs": 3
+      },
+      {
+        "blockHash": "0x889f0e7bd1d8ed702fb3da5534f5f0d29ea9ef61558404b98b98a0de50882425",
+        "logIndex": 2,
+        "scanLogs": 1,
+        "backup_getLogs": 4
+      }
+    ]
+  },
+  "statistics": {
+    "events": {
+      "Call": 20,
+      "Outcome": 20,
+      "Withdraw": 1
+    },
+    "facts_with_create": [
+      {
+        "event": "Withdraw",
+        "transaction_hash": "0xa09db9984e06f675b3205159c27bf34e0b807a664998d6c6de11ec1238165790",
+        "transaction_log_index": 0,
+        "epoch": 162118060,
+        "event_time_utc": "2026-12-08T07:56:01+00:00",
+        "drip": "599999580000000000000"
+      },
+      {
+        "event": "Call",
+        "transaction_hash": "0xd1c13cfd739d34fa834b89b03febc1f12be3d53bbeb44182302fecb217847c64",
+        "transaction_log_index": 0,
+        "epoch": 162118161,
+        "event_time_utc": "2026-12-08T08:00:48+00:00",
+        "drip": "50000000000000000000"
+      }
+    ],
+    "daily_utc": {
+      "2026-12-08": {
+        "call_count": 1,
+        "call_drip": "50000000000000000000",
+        "withdraw_count": 1,
+        "withdraw_drip": "599999580000000000000",
+        "create_count": 0,
+        "create_drip": "0",
+        "net_drip": "-549999580000000000000"
+      }
+    }
+  },
+  "continuation": {
+    "expanded_logs": 43,
+    "next_epoch_logs": 2,
+    "next_nonpivot_earlier_by_seconds": 4,
+    "verified_time_coverage": null
+  },
+  "strict_abi_replay": {
+    "historic-forward": [
+      [
+        "Call",
+        1000000000000000000
+      ],
+      [
+        "Outcome",
+        1
+      ]
+    ],
+    "historic-back": [
+      [
+        "Withdraw",
+        2000000000000000000
+      ]
+    ],
+    "legacy_short_call": "rejected"
+  }
+}

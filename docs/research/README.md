@@ -1,5 +1,7 @@
 # 历史研究资料
 
+Phase 1 原生 CFX 取证包括 [I01-T01 验证输入与版本](crossspace-cfx/i01-t01.md)、[I01-T02 主网分页与冻结窗口](crossspace-cfx/i01-t02.md)、[I01-T03 CrossSpaceCall 完成证据](crossspace-cfx/i01-t03.md)及 [I01-T04 固定窄窗对账](crossspace-cfx/i01-t04.md)。
+
 先读[旧项目评估](legacy/LEGACY_ASSESSMENT.md)了解统计口径和修订，再用[迁移清单](legacy/MIGRATION_MANIFEST.md)定位原件、版本和缺口。旧 SPEC、Plan、架构和技术选型只说明当时的实现与取舍。新项目沿用的约束以[已确认决策](../decisions.md)为准。
 
 | 想核对的问题 | 入口 |
