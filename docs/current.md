@@ -2,7 +2,7 @@
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
 - Iteration: [03 · CFX Indexing](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/plan.md)
-- Activity: I03-T01 Strict CFX Decoder 完成，等待进入 I03-T02
+- Activity: I03-T01 修正与 I03-T02 实测已交付，待成果评审
 
 ## Context
 
@@ -16,7 +16,9 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-Iteration 02 已通过人工验收，PR #6 已转为 Ready for Review，等待人工合并。Iteration 03 从已验收提交派生，I03-T01 已完成。[整体验收报告](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/acceptance.md) · [PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6) · [I03-T01 Plan](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/plan.md)
+评审 I03-T01 范围修正及 I03-T02 的公共主网实测。下一项 I03-T03 落地 PostgreSQL 迁移与原子页事务。[Iteration 03 Plan](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/plan.md)
+
+Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以合并提交 `e2d3154` 为基线。[PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
 
 ## Blockers
 

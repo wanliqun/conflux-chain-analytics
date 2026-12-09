@@ -1,0 +1,258 @@
+import { CROSS_SPACE_CORE_ADDRESS, isCrossSpaceAddress, type ScanLog } from '../crossspace/decoder.js';
+
+const MAINNET_ID = 1029n;
+const MAINNET_GENESIS = '0xf6cec5af1ee95f56038fc30589bcfeb4b960075c3c76b8a0eaa6d36e8e623b50';
+const MAX_ATTEMPTS = 3;
+
+type JsonObject = Record<string, unknown>;
+
+function object(value: unknown, label: string): JsonObject {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error(`invalid ${label} object`);
+  }
+  return value as JsonObject;
+}
+
+function hex(value: unknown, pattern: RegExp, label: string): string {
+  if (typeof value !== 'string' || !pattern.test(value)) throw new Error(`invalid ${label}`);
+  return value;
+}
+
+const isHash = /^0x[0-9a-fA-F]{64}$/;
+const isQuantity = /^0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)$/;
+const isBytes = /^0x(?:[0-9a-fA-F]{2})*$/;
+const quantity = (value: unknown, label: string) => BigInt(hex(value, isQuantity, label));
+const encode = (value: bigint) => `0x${value.toString(16)}`;
+
+export class CoreRpcError extends Error {
+  constructor(readonly method: string, readonly code: number, readonly rpcMessage: string) {
+    super(`${method} returned JSON-RPC error ${code}`);
+  }
+}
+
+class CoreRpc {
+  private id = 0;
+  private readonly endpoint: string;
+
+  constructor(endpoint: string, private readonly request: typeof fetch) {
+    const url = new URL(endpoint);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('invalid Confura endpoint protocol');
+    this.endpoint = url.href;
+  }
+
+  async call(method: string, params: unknown[]): Promise<unknown> {
+    const id = ++this.id;
+    const body = JSON.stringify({ jsonrpc: '2.0', id, method, params });
+    for (let attempt = 1; ; attempt++) {
+      let response: Response;
+      let raw: string;
+      try {
+        response = await this.request(this.endpoint, {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body,
+          redirect: 'manual', signal: AbortSignal.timeout(8_000),
+        });
+        raw = await response.text();
+      } catch {
+        if (attempt === MAX_ATTEMPTS) throw new Error(`${method} transport failed after ${attempt} attempts`);
+        await new Promise(resolve => setTimeout(resolve, 100 * attempt));
+        continue;
+      }
+
+      if (!response.ok) {
+        const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+        if (!retryable || attempt === MAX_ATTEMPTS) throw new Error(`${method} HTTP ${response.status}`);
+        await new Promise(resolve => setTimeout(resolve, 100 * attempt));
+        continue;
+      }
+
+      let payload: unknown;
+      try {
+        payload = JSON.parse(raw);
+      } catch {
+        throw new Error(`${method} returned invalid JSON`);
+      }
+      const envelope = object(payload, method);
+      const hasError = Object.hasOwn(envelope, 'error');
+      if (envelope.jsonrpc !== '2.0' || envelope.id !== id || hasError === Object.hasOwn(envelope, 'result')) {
+        throw new Error(`invalid ${method} JSON-RPC envelope`);
+      }
+      if (!hasError) return envelope.result;
+      const error = object(envelope.error, 'JSON-RPC error');
+      if (typeof error.code !== 'number' || !Number.isInteger(error.code) || typeof error.message !== 'string') {
+        throw new Error(`invalid ${method} JSON-RPC error`);
+      }
+      throw new CoreRpcError(method, error.code, error.message);
+    }
+  }
+}
+
+export interface CorePivot {
+  epoch: bigint;
+  hash: string;
+  parentHash: string;
+  timestamp: bigint;
+}
+
+async function readPivot(rpc: CoreRpc, epoch: bigint): Promise<CorePivot> {
+  const block = object(await rpc.call('cfx_getBlockByEpochNumber', [encode(epoch), false]), 'pivot block');
+  if (quantity(block.epochNumber, 'pivot epoch') !== epoch) throw new Error('pivot epoch does not match request');
+  return {
+    epoch,
+    hash: hex(block.hash, isHash, 'pivot hash').toLowerCase(),
+    parentHash: hex(block.parentHash, isHash, 'pivot parent hash').toLowerCase(),
+    timestamp: quantity(block.timestamp, 'pivot timestamp'),
+  };
+}
+
+export interface ScanCursor {
+  readonly blockNumber: string;
+  readonly logIndex: string;
+}
+
+function readCursor(value: unknown): ScanCursor {
+  const cursor = object(value, 'scan cursor');
+  if (Object.keys(cursor).length !== 2) throw new Error('invalid scan cursor fields');
+  hex(cursor.blockNumber, isQuantity, 'cursor block number');
+  hex(cursor.logIndex, isQuantity, 'cursor log index');
+  return cursor as unknown as ScanCursor;
+}
+
+function advances(previous: ScanCursor, next: ScanCursor): boolean {
+  const oldBlock = BigInt(previous.blockNumber);
+  const newBlock = BigInt(next.blockNumber);
+  return newBlock > oldBlock || (newBlock === oldBlock && BigInt(next.logIndex) > BigInt(previous.logIndex));
+}
+
+function readLog(value: unknown): ScanLog {
+  const log = object(value, 'scan log');
+  if (typeof log.address !== 'string' || !isCrossSpaceAddress(log.address)) throw new Error('unexpected CrossSpaceCall emitter');
+  if (!Array.isArray(log.topics)) throw new Error('invalid log topics');
+  for (const topic of log.topics) hex(topic, isHash, 'log topic');
+  hex(log.data, isBytes, 'log data');
+  hex(log.blockHash, isHash, 'log block hash');
+  hex(log.transactionHash, isHash, 'transaction hash');
+  for (const field of ['epochNumber', 'logIndex', 'transactionIndex', 'transactionLogIndex']) {
+    hex(log[field], isQuantity, field);
+  }
+  if (log.blockTimestamp !== undefined) hex(log.blockTimestamp, isQuantity, 'physical block timestamp');
+  return log as unknown as ScanLog;
+}
+
+export interface CoreScanPage {
+  logs: { raw: ScanLog; pivot: CorePivot }[];
+  upperPivot: CorePivot;
+  nextCursor?: ScanCursor;
+}
+
+export type UtcEpochBounds =
+  | { kind: 'left-bound-insufficient' | 'finalized-upper-insufficient' }
+  | { kind: 'bounded'; from: CorePivot; to: CorePivot; beforeFrom: CorePivot | null; beforeTo: CorePivot | null };
+
+async function lowerBound(
+  first: bigint, last: bigint, target: bigint, pivot: (epoch: bigint) => Promise<CorePivot>,
+): Promise<{ at: CorePivot; previous: CorePivot | null }> {
+  let lo = first;
+  let hi = last;
+  while (lo < hi) {
+    const mid = (lo + hi) / 2n;
+    if ((await pivot(mid)).timestamp >= target) hi = mid;
+    else lo = mid + 1n;
+  }
+  const at = await pivot(lo);
+  const previous = lo === 0n ? null : await pivot(lo - 1n);
+  if (at.timestamp < target || (previous && (previous.timestamp >= target || at.parentHash !== previous.hash))) {
+    throw new Error('inconsistent finalized pivot boundary');
+  }
+  return { at, previous };
+}
+
+export class FinalizedCore {
+  private constructor(private readonly rpc: CoreRpc, readonly finalizedEpoch: bigint) {}
+
+  static async connect(endpoint: string, request: typeof fetch = fetch): Promise<FinalizedCore> {
+    const rpc = new CoreRpc(endpoint, request);
+    const status = object(await rpc.call('cfx_getStatus', []), 'Core status');
+    if (quantity(status.chainId, 'chain ID') !== MAINNET_ID || quantity(status.networkId, 'network ID') !== MAINNET_ID
+      || (await readPivot(rpc, 0n)).hash !== MAINNET_GENESIS) {
+      throw new Error('Confura endpoint is not Core mainnet');
+    }
+    const finalized = await rpc.call('cfx_epochNumber', ['latest_finalized']);
+    return new FinalizedCore(rpc, quantity(finalized, 'latest_finalized'));
+  }
+
+  async *scan(
+    first: bigint,
+    last: bigint,
+    limit: number,
+    resume?: { cursor: ScanCursor; upperPivotHash: string },
+  ): AsyncGenerator<CoreScanPage> {
+    this.requireRange(first, last);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1_000) throw new RangeError('invalid scan limit');
+    const upperPivot = await readPivot(this.rpc, last);
+    let cursor = resume && readCursor(resume.cursor);
+    if (resume && resume.upperPivotHash !== upperPivot.hash) throw new Error('resumed scan upper pivot changed');
+
+    const filter = { fromEpoch: encode(first), toEpoch: encode(last), address: CROSS_SPACE_CORE_ADDRESS };
+    let eventPivot: CorePivot | undefined;
+    const positions = new Set<string>();
+    for (;;) {
+      const page = object(await this.rpc.call('cfx_scanLogs', [{ filter, limit, reverse: false, ...(cursor && { cursor }) }]), 'scan page');
+      if (!Array.isArray(page.logs) || page.logs.length > limit) throw new Error('invalid scan page logs');
+      if (page.logs.length === 0) {
+        if (Object.hasOwn(page, 'nextCursor')) throw new Error('empty scan page has a cursor');
+        const end = await readPivot(this.rpc, last);
+        if (end.hash !== upperPivot.hash || end.timestamp !== upperPivot.timestamp) throw new Error('scan upper pivot changed');
+        yield { logs: [], upperPivot };
+        return;
+      }
+      const nextCursor = readCursor(page.nextCursor);
+      if (cursor && !advances(cursor, nextCursor)) throw new Error('scan cursor did not advance');
+      const logs: CoreScanPage['logs'] = [];
+      for (const value of page.logs) {
+        const raw = readLog(value);
+        const epoch = BigInt(raw.epochNumber);
+        if (epoch < first || epoch > last || (eventPivot && epoch < eventPivot.epoch)) {
+          throw new Error('scan log epoch outside forward range');
+        }
+        if (eventPivot?.epoch !== epoch) {
+          const pivot = epoch === last ? upperPivot : await readPivot(this.rpc, epoch);
+          if (eventPivot && pivot.timestamp < eventPivot.timestamp) throw new Error('pivot time regressed');
+          eventPivot = pivot;
+          positions.clear();
+        }
+        const position = `${raw.blockHash.toLowerCase()}:${BigInt(raw.logIndex)}`;
+        if (positions.has(position)) throw new Error('duplicate scan log position');
+        positions.add(position);
+        logs.push({ raw, pivot: eventPivot });
+      }
+      if (BigInt(nextCursor.logIndex) !== BigInt(logs[logs.length - 1].raw.logIndex)) {
+        throw new Error('scan cursor does not match final log index');
+      }
+      cursor = nextCursor;
+      yield { logs, nextCursor, upperPivot };
+    }
+  }
+
+  // Boundaries describe the enclosed epochs [from.epoch, to.epoch). Event completeness is checked separately.
+  async utcBounds(first: bigint, last: bigint, from: bigint, to: bigint): Promise<UtcEpochBounds> {
+    this.requireRange(first, last);
+    if (from < 0n || to <= from) throw new RangeError('invalid UTC half-open interval');
+    const pivots = new Map<bigint, CorePivot>();
+    const pivot = async (epoch: bigint) => {
+      const cached = pivots.get(epoch);
+      if (cached) return cached;
+      const result = await readPivot(this.rpc, epoch);
+      pivots.set(epoch, result);
+      return result;
+    };
+    if ((await pivot(last)).timestamp < to) return { kind: 'finalized-upper-insufficient' };
+    if (first > 0n && (await pivot(first - 1n)).timestamp >= from) return { kind: 'left-bound-insufficient' };
+    const lower = await lowerBound(first, last, from, pivot);
+    const upper = await lowerBound(lower.at.epoch, last, to, pivot);
+    return { kind: 'bounded', from: lower.at, to: upper.at, beforeFrom: lower.previous, beforeTo: upper.previous };
+  }
+
+  private requireRange(first: bigint, last: bigint) {
+    if (first < 0n || last < first || last > this.finalizedEpoch) throw new RangeError('epoch range is outside finalized bounds');
+  }
+}

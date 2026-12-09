@@ -4,7 +4,11 @@
 
 Decoder 仅校验 `Call` 和 `Withdraw` 的 ABI。业务载荷错误留待落库阶段登记原因。事件身份使用交易哈希、规范日志位置和空间，不使用 `transactionIndex`。正金额 `Call` 与 `Withdraw` 写入 CS-01 事实，`Create`、`Outcome` 和其他自然返回的事件直接保留原始日志。
 
-Core 业务时间从 epoch pivot 读取。ScanLogs 返回 pivot 时直接复用，否则按不同 epoch 补采并在页处理范围内复用。最终化边界使用 `latest_finalized`，分页使用响应 cursor，空页耗尽。实际生产端点选择后重新核对链身份和字段契约。
+`FinalizedCore.connect` 接收配置的 Endpoint，核对 chain ID、network ID 和创世哈希，再读取数值 `latest_finalized`。基础 `cfx_scanLogs` 使用固定的数值范围、地址、页大小和正向顺序。游标按响应原样续传，并检查递增与末笔日志位置。空页及终点 pivot 复查通过后返回扫描完成。续扫使用原始请求参数和已保存的终点 pivot 哈希。
+
+现有 ScanLogs 的 `blockTimestamp` 是物理块时间，随原始日志保留。Core 业务时间按 epoch 查询 pivot。正向扫描跨页复用当前 epoch 的 pivot，复用预取的终点 pivot，耗尽时重新读取终点以确认身份。UTC 查询按 Unix 秒在 finalized pivot 范围定位两个 lower bound，核对两侧候选、直接前驱和父子哈希。两边相等时闭合的 epoch 范围为空。缺任一边界证据时返回对应状态。UTC 边界与规范事件完整性共同支持后续核验。
+
+JSON-RPC 传输失败及 HTTP 408、429、5xx 最多发起三次相同请求。RPC 错误、无效响应、游标停滞和链身份冲突由调用方处理。
 
 ## 任务边界
 
@@ -12,4 +16,4 @@ Core 业务时间从 epoch pivot 读取。ScanLogs 返回 pivot 时直接复用�
 
 ## 风险
 
-公共端点是候选开发基线。生产部署和内部独立来源未确认，影响发布证据。Pivot 补采成本在实现时测量。
+公共端点是候选开发基线。生产部署和内部独立来源未确认，影响发布证据。公共端点的实际补采量见 [Plan](plan.md#i03-t02-验证结果)。
