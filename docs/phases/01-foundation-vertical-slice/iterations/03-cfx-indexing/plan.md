@@ -1,10 +1,10 @@
 # Iteration 03 · CFX Indexing Plan
 
-**2026-12-09 · 首个 Task 执行中** · [Spec](spec.md) · [Design](design.md)
+**2026-12-09 · I03-T01 完成** · [Spec](spec.md) · [Design](design.md)
 
 | Task | 范围 | 验证与完成条件 |
 |---|---|---|
-| I03-T01 · Strict CFX Decoder | 规范 topic、ABI 解码、正金额筛选、Create 原始保留、严格负例。 | 固定主网和本地证据中的 Call、Withdraw、Create、Outcome 及 malformed payload 通过单测和离线回归。独立 Commit。 |
+| I03-T01 · Strict CFX Decoder | 规范 topic、ABI 解码、正金额筛选、Create 原始保留、严格负例。 | 已完成。容器 Node 24.23.0 构建和 5 项测试通过，提交 `c2b22ef`。固定主网 ABI 与本地证据规则已写入测试，主网独立对账仍属后续发布条件。 |
 | I03-T02 · Finalized RPC and pivot time | Endpoint 配置、链身份、ScanLogs 分页、pivot 补采和时间边界。 | 固定 T04 页、空窗、cursor、finalized 上界、跨午夜和边界测试，记录实际补采次数。 |
 | I03-T03 · Persistence and atomic checkpoint | 事件、事实、核验、Checkpoint migration 和幂等约束。 | PostgreSQL 原子页、冲突、重放和恢复测试通过。 |
 | I03-T04 · Single-active indexer | advisory lock、页事务、故障恢复和受限重扫。 | 双实例、中断、锁失效和恢复结果与预期一致。 |

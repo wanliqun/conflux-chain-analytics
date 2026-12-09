@@ -1,8 +1,8 @@
 # Current
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
-- Iteration: [02 · Engineering Foundation](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/plan.md)
-- Activity: Iteration 02 用户整体验收通过，PR #6 待人工合并
+- Iteration: [03 · CFX Indexing](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/plan.md)
+- Activity: I03-T01 Strict CFX Decoder 完成，等待进入 I03-T02
 
 ## Context
 
@@ -16,7 +16,7 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-人工合并 Iteration 02 PR #6。Iteration 03 可从已验收的交付分支开展独立本地开发。[整体验收报告](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/acceptance.md) · [PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
+Iteration 02 已通过人工验收，PR #6 已转为 Ready for Review，等待人工合并。Iteration 03 从已验收提交派生，I03-T01 已完成。[整体验收报告](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/acceptance.md) · [PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6) · [I03-T01 Plan](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/plan.md)
 
 ## Blockers
 
