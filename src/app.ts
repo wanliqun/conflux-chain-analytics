@@ -1,7 +1,26 @@
 import Fastify from 'fastify';
+import { parseUtc } from './analytics/time.js';
+import { openApiDocument } from './openapi.js';
 
-export function buildApp(checkDatabase: () => Promise<unknown>) {
+const MAX_QUERY_SPAN_SECONDS = 30n * 86_400n;
+
+interface AppOptions {
+  analytics?: {summary: (query: {from: string; to: string}) => Promise<unknown>};
+  maxQuerySpanSeconds?: bigint;
+}
+
+export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOptions = {}) {
   const app = Fastify();
+
+  app.setErrorHandler((error, _request, reply) => {
+    const fault = error as {validation?: unknown; statusCode?: number};
+    if (fault.validation) {
+      return reply.code(400).send({error: {code: 'invalid_request', message: 'invalid query parameters'}});
+    }
+    app.log.error({err: error}, 'HTTP request failed');
+    return reply.code(fault.statusCode && fault.statusCode >= 500 ? fault.statusCode : 500)
+      .send({error: {code: 'internal_error', message: 'request failed'}});
+  });
 
   app.get('/healthz', async () => ({ status: 'ok' }));
   app.get('/readyz', async (_request, reply) => {
@@ -12,6 +31,50 @@ export function buildApp(checkDatabase: () => Promise<unknown>) {
       return reply.code(503).send({ status: 'unavailable' });
     }
   });
+
+  app.get('/openapi.json', async () => openApiDocument);
+
+  app.get<{Querystring: {from: string; to: string}}>(
+    '/v1/cross-space/cfx/summary',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['from', 'to'],
+          properties: {
+            from: {type: 'string'},
+            to: {type: 'string'},
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!options.analytics) return reply.code(503).send({error: {code: 'unavailable', message: 'analytics service unavailable'}});
+      let from: bigint;
+      let to: bigint;
+      try {
+        from = parseUtc(request.query.from);
+        to = parseUtc(request.query.to);
+      } catch {
+        return reply.code(400).send({error: {code: 'invalid_request', message: 'from and to must be UTC RFC 3339 timestamps'}});
+      }
+      const maxSpan = options.maxQuerySpanSeconds ?? MAX_QUERY_SPAN_SECONDS;
+      if (from >= to) return reply.code(400).send({error: {code: 'invalid_request', message: 'from must precede to'}});
+      if (to - from > maxSpan * 1_000_000_000n) {
+        return reply.code(400).send({error: {code: 'query_too_large', message: 'query span exceeds the 30 day limit'}});
+      }
+      try {
+        return await options.analytics.summary({from: request.query.from, to: request.query.to});
+      } catch (error) {
+        if (error instanceof RangeError) {
+          return reply.code(400).send({error: {code: 'invalid_request', message: error.message}});
+        }
+        app.log.error({err: error}, 'analytics query failed');
+        return reply.code(503).send({error: {code: 'unavailable', message: 'analytics data is unavailable'}});
+      }
+    },
+  );
 
   return app;
 }

@@ -1,0 +1,45 @@
+# Iteration 04 · Analytics & HTTP API 整体验收
+
+**2026-12-09 · 实现和自动化验证完成，等待人工整体验收** · [Spec](spec.md) · [Design](design.md) · [Plan](plan.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
+
+## 交付结果
+
+I04-T01 提供独立于 HTTP Framework 的可信 CFX Analytics Service。I04-T02 提供 Fastify 只读路由 `GET /v1/cross-space/cfx/summary`、OpenAPI 3.0 文档 `/openapi.json`、稳定 operationId `getCrossSpaceCfxSummary`、错误响应及调用示例。统计只消费已核验有效区间内的正金额 `Call` 和 `Withdraw`，`Create` 不生成业务事实，Core Event Timestamp 使用 Epoch Pivot Timestamp。
+
+Resolution 独立表达可映射 unresolved epoch 和未知状态。Freshness 分别表达 indexedThrough、indexingLagSeconds、verifiedThrough 和 verificationLagSeconds。Observed Time Range 在查询时从事实的 Event Timestamp 派生。Coverage 继续表达有效区间和缺口，Freshness 不代表完整历史覆盖。
+
+## HTTP 示例
+
+```sh
+curl 'http://127.0.0.1:3000/v1/cross-space/cfx/summary?from=2026-12-08T07:56:01Z&to=2026-12-08T08:00:49Z'
+curl 'http://127.0.0.1:3000/openapi.json'
+```
+
+完整固定窗的隔离测试响应中，`status` 为 `complete`，Core → eSpace 为 `50000000000000000000` Drip，eSpace → Core 为 `599999580000000000000` Drip，向 eSpace 净流量为 `-549999580000000000000` Drip，样本包含两条交易证据引用。实际响应以运行时数据库内容和核验状态为准。
+
+## 验证矩阵
+
+| 场景 | 实际结果 |
+|---|---|
+| 完整核验、双向金额、负净量、UTC 日趋势 | 通过 |
+| 已核验零活动和无 epoch 空窗 | 通过 |
+| partial、非连续缺口、已同步未核验 | 通过 |
+| unresolved 与核验失效 | 通过，Resolution 保留 epoch 或明确 unknown |
+| 精确金额、最大 uint256、超过 78 位合计 | 通过 |
+| 交易样本与统计范围一致 | 通过 |
+| 非法参数、反向时间和超过 30 天 | 通过，HTTP 400 |
+| OpenAPI 导出与路由 operationId | 通过 |
+| Indexer 停止后的历史查询 | 通过 |
+| PostgreSQL 不可用、readiness 和 liveness | 通过，业务路由／readiness 为 503，liveness 为 200 |
+
+## 复跑
+
+```sh
+TMPDIR=/private/tmp bash test/verify-cfx-analytics.sh
+TMPDIR=/private/tmp CCA_HTTP_VERIFY_PORT=19381 bash test/verify-cfx-http.sh
+TMPDIR=/private/tmp bash test/verify-cfx-store.sh
+TMPDIR=/private/tmp bash test/verify-cfx-indexer.sh
+TMPDIR=/private/tmp CCA_DB_VERIFY_PORT=19380 bash test/verify-db-roles.sh
+```
+
+所有核验记录由隔离测试插入，引用带有 `test-only` 前缀，不构成真实主网独立核验结果。生产 Confura 契约、内部 Core Fullnode 独立对账和 I01-AC-01、I01-AC-02、I01-AC-04 仍是发布待办。
