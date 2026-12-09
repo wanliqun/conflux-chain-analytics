@@ -1,7 +1,7 @@
 import { buildApp } from './app.js';
 import { createDatabasePool } from './database.js';
 
-const pool = createDatabasePool();
+const pool = createDatabasePool('cca-http');
 const app = buildApp(() => pool.query('SELECT 1'));
 app.addHook('onClose', () => pool.end());
 pool.on('error', (error) => {

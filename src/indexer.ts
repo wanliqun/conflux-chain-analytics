@@ -1,6 +1,6 @@
 import { createDatabasePool } from './database.js';
 
-const pool = createDatabasePool();
+const pool = createDatabasePool('cca-indexer');
 const shutdown = new AbortController();
 const stop = () => shutdown.abort();
 process.once('SIGINT', stop);

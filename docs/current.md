@@ -2,7 +2,7 @@
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
 - Iteration: [02 · Engineering Foundation](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/plan.md)
-- Activity: I02-T01 最小工程闭环已实现与验证，待评审
+- Activity: Iteration 02 工程基础与运行账号技术验证通过，待整体验收
 
 ## Context
 
@@ -16,8 +16,8 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-评审 I02-T01 及 UTC 时间口径研究。下一工程任务是 I02-T02 运行账号权限验证。[Iteration 01 交付 PR](https://github.com/wanliqun/conflux-chain-analytics/pull/5) · [工程验证](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/plan.md#i02-t01-验证) · [UTC 研究](research/crossspace-cfx/utc-coverage.md)
+评审 Iteration 02 整体验收报告，确认目标 Confura 契约和 UTC Coverage 方案，再按授权推进 Iteration 03。[整体验收报告](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/acceptance.md) · [UTC 专项报告](research/crossspace-cfx/utc-coverage.md)
 
 ## Blockers
 
-团队内部 Core Fullnode 访问待取得。目标 Confura 契约在 Indexer 相关实现前确认，UTC 时间语义在相关 Schema 和覆盖规则冻结前确认，独立完整性在可信数据发布前验证。[风险与最晚解决时机](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md#验收条件与最晚解决时机)
+目标 Confura 及 ScanLogs 契约、UTC Coverage 方案待确认。团队内部 Core Fullnode 访问继续作为并行外部待办，可信数据发布前完成独立验证。[风险与最晚解决时机](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md#验收条件与最晚解决时机)

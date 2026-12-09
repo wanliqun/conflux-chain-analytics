@@ -25,6 +25,8 @@ docker compose down
 
 Compose 数据卷保留到显式清理。本地数据库端口留在容器网络内，HTTP 发布到本机回环。可设置 `CCA_HTTP_PORT` 选择其他本机端口。
 
+Compose 的 `provision` 服务初始化 Migrator、Indexer 和 HTTP 账号。Migration 用显式授权开放新增对象。运行 `bash test/verify-db-roles.sh` 可在隔离库验证权限矩阵。
+
 ## AI 协作
 
 可以直接说“讨论 Product Blueprint”或“恢复当前工作”。AI 根据 Current 定位活动，按项目工作流和当次授权推进。
