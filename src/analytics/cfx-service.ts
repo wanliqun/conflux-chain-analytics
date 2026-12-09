@@ -104,18 +104,25 @@ function partition(request: Interval, covered: Covered[], blocked: Gap[]) {
   return { effective, gaps, status };
 }
 
-function freshness(checkpoints: Checkpoint[], now: bigint) {
+function freshness(checkpoints: Checkpoint[], verifiedThrough: bigint | null, now: bigint) {
   let last: Checkpoint | undefined;
   const origin = checkpoints[0]?.first_epoch;
   for (const row of checkpoints) {
     if (last && BigInt(last.last_epoch) + 1n !== BigInt(row.first_epoch)) break;
     last = row;
   }
-  if (!last) return { checkpoint: null, lagSeconds: null, asOf: isoUtc(now) };
-  const timestamp = BigInt(last.upper_pivot_timestamp) * NS;
+  const indexedTimestamp = last ? BigInt(last.upper_pivot_timestamp) * NS : null;
+  const lag = (timestamp: bigint | null) => timestamp === null ? null : (now > timestamp ? (now - timestamp) / NS : 0n).toString();
   return {
-    checkpoint: { firstEpoch: origin, lastEpoch: last.last_epoch, pivotHash: last.upper_pivot_hash, timestamp: isoUtc(timestamp) },
-    lagSeconds: (now > timestamp ? (now - timestamp) / NS : 0n).toString(),
+    indexedThrough: last ? {
+      firstEpoch: origin,
+      lastEpoch: last.last_epoch,
+      pivotHash: last.upper_pivot_hash,
+      timestamp: isoUtc(indexedTimestamp!),
+    } : null,
+    indexingLagSeconds: lag(indexedTimestamp),
+    verifiedThrough: verifiedThrough === null ? null : {timestamp: isoUtc(verifiedThrough)},
+    verificationLagSeconds: lag(verifiedThrough),
     asOf: isoUtc(now),
   };
 }
@@ -158,7 +165,8 @@ export class CfxAnalyticsService {
       `, [ceilSeconds(request.from), ceilSeconds(request.to)]);
       const covered: Covered[] = [];
       const blocked: Gap[] = [];
-      const unresolvedEpochs = new Set<string>();
+      const knownUnresolvedEpochs = new Set<string>();
+      let hasKnownResolutionScope = false;
       for (const row of source) {
         if (row.utc_from === null || row.utc_to === null) continue;
         const interval = overlap(request, {from: BigInt(row.utc_from) * NS, to: BigInt(row.utc_to) * NS});
@@ -166,9 +174,12 @@ export class CfxAnalyticsService {
         const evidence = readCfxEvidence(row.evidence, { ...row, utc_from: row.utc_from, utc_to: row.utc_to }, checkpoints);
         if (!evidence) continue;
         const scope = chainScope(evidence.boundary);
+        hasKnownResolutionScope = true;
+        for (const event of unresolved) {
+          if (BigInt(event.epoch) >= scope.first && BigInt(event.epoch) < scope.end) knownUnresolvedEpochs.add(event.epoch);
+        }
         const conflict = source.some(record => record.status === 'conflict' && intersects(scope.proofFirst, scope.proofLast, record));
         const affected = unresolved.filter(record => BigInt(record.epoch) >= scope.first && BigInt(record.epoch) < scope.end);
-        for (const event of affected) unresolvedEpochs.add(event.epoch);
         if (conflict || affected.length || row.status !== 'verified') {
           blocked.push({interval, reason: conflict ? 'canonical_conflict'
             : affected.length > 0 ? 'unresolved_events' : 'verification_invalidated'});
@@ -177,6 +188,11 @@ export class CfxAnalyticsService {
         covered.push({interval, first: scope.first, end: scope.end, evidence});
       }
       const {status, effective, gaps} = partition(request, covered, blocked);
+      const resolutionUnknown = unresolved.length > knownUnresolvedEpochs.size || !hasKnownResolutionScope && unresolved.length > 0;
+      const verifiedThrough = covered.reduce<bigint | null>((latest, row) => {
+        const end = row.interval.to;
+        return latest === null || end > latest ? end : latest;
+      }, null);
       const quality = {
         observedTimeRange: observed.first === null || observed.last === null ? null : {
           min: isoUtc(BigInt(observed.first) * NS), max: isoUtc(BigInt(observed.last) * NS),
@@ -185,8 +201,8 @@ export class CfxAnalyticsService {
         gaps: gaps.map(gap => ({...displayInterval(gap.interval), reason: gap.reason})),
         verification: covered.map(row => ({...displayInterval(row.interval),
           reference: row.evidence.reference, dataVersion: row.evidence.dataVersion})),
-        resolution: {unresolvedEpochs: [...unresolvedEpochs]},
-        freshness: freshness(checkpoints, BigInt(this.now()) * 1_000_000n),
+        resolution: {unresolvedEpochs: [...knownUnresolvedEpochs], unknown: resolutionUnknown},
+        freshness: freshness(checkpoints, verifiedThrough, BigInt(this.now()) * 1_000_000n),
       };
       if (status === 'unavailable') return {requested, status, quality, metrics: null, daily: null, samples: []};
       const filter = JSON.stringify(covered.map(row => ({

@@ -137,6 +137,10 @@ test('I04-T01 Analytics and controlled verification on PostgreSQL', {timeout: 30
     assert.equal(before.daily, null);
     assert.deepEqual(before.samples, []);
     assert.deepEqual(before.quality.observedTimeRange, {min: '2026-12-08T07:56:01Z', max: '2026-12-08T08:00:48Z'});
+    assert.equal(before.quality.freshness.verifiedThrough, null);
+    assert.equal(before.quality.freshness.verificationLagSeconds, null);
+    assert.equal(before.quality.freshness.indexedThrough.lastEpoch, fixture.checkpoints.at(-1).last_epoch);
+    assert.equal(before.quality.freshness.indexingLagSeconds, '143952');
     const evidence = await approved(historical);
     assert.equal(evidence.resolution.rawOnly, 39);
     await approved(historical);
@@ -152,7 +156,10 @@ test('I04-T01 Analytics and controlled verification on PostgreSQL', {timeout: 30
     assert.deepEqual(result.metrics.netToEspace, {raw: day.net_drip, display: '-549.99958', unit: 'Drip', decimals: 18});
     assert.equal(result.daily.length, 1);
     assert.equal(result.daily[0].day, '2026-12-08');
-    assert.deepEqual(result.quality.freshness, before.quality.freshness);
+    assert.deepEqual(result.quality.freshness.indexedThrough, before.quality.freshness.indexedThrough);
+    assert.equal(result.quality.freshness.indexingLagSeconds, before.quality.freshness.indexingLagSeconds);
+    assert.equal(result.quality.freshness.verifiedThrough.timestamp, historicalQuery.to);
+    assert.equal(result.quality.freshness.verificationLagSeconds, '143951');
     assert.equal(result.quality.verification[0].dataVersion, evidence.dataVersion);
     assert.deepEqual(result.samples.map(sample => sample.transactionHash).sort(), fixture.facts.map(fact => fact.tx_hash).sort());
     for (const sample of result.samples) {
@@ -254,6 +261,25 @@ test('I04-T01 Analytics and controlled verification on PostgreSQL', {timeout: 30
     assert.equal(rawOnly.status, 'complete');
     assert.equal(rawOnly.metrics.coreToEspace.count, '0');
     assert.equal(rawOnly.quality.observedTimeRange, null);
+  });
+
+  await t.test('resolution reports unknown when an unresolved event cannot be mapped to the request time', async () => {
+    await reset();
+    await simulated();
+    await simulatedRaw(start + 1n, 77, 'unresolved');
+    const result = await analytics.summary({from: utc(midnight), to: utc(midnight + 2n)});
+    assert.deepEqual(result.quality.resolution, {unresolvedEpochs: [], unknown: true});
+  });
+
+  await t.test('resolution keeps unresolved epochs visible for an invalidated known scope', async () => {
+    await reset();
+    await simulated();
+    const input = proof(midnight, midnight + 2n);
+    await approved(input, 'test-only: known invalidated scope');
+    await simulatedRaw(start, 78, 'unresolved');
+    await migrator.query("UPDATE analytics.cfx_verification SET status = 'invalidated'");
+    const result = await analytics.summary({from: utc(midnight), to: utc(midnight + 2n)});
+    assert.deepEqual(result.quality.resolution, {unresolvedEpochs: [start.toString()], unknown: false});
   });
 
   await t.test('manual registration rejects malformed anchors, stale versions, conflicts, unresolved events and missing scans', async () => {
