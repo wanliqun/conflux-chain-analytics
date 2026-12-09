@@ -5,6 +5,8 @@ import { gunzipSync } from 'node:zlib';
 import { CoreRpcError, FinalizedCore, type CoreScanPage } from '../src/confura/core.js';
 import { CROSS_SPACE_TOPICS, decodeCrossSpaceLog } from '../src/crossspace/decoder.js';
 
+import { CfxPagePreparer } from '../src/crossspace/prepare-page.js';
+
 interface Request {
   id: number;
   method: string;
@@ -80,13 +82,33 @@ test('replays the captured ScanLogs pages, preserves cursors and reuses pivots a
   });
   const core = await fixture.connect();
   const pages = await collect(core.scan(mainnetFirst, mainnetLast, 17));
+  const preparer = new CfxPagePreparer(core);
+  const events = [];
+  for (const page of pages) events.push(...(await preparer.prepare(page)).events);
   assert.deepEqual(pages.map(page => page.logs.length), [17, 17, 7, 0]);
-  assert.deepEqual(pages.flatMap(page => page.logs.map(log => log.raw)), actualLogs);
-  assert.equal(pages.flatMap(page => page.logs.flatMap(log => decodeCrossSpaceLog(log.raw) ?? [])).length, 2);
-  assert.equal(pages[0].logs[0].pivot.timestamp, mainnetFirst + 20n);
-  assert.equal(pages[0].logs[0].raw.blockTimestamp, actualLogs[0].blockTimestamp);
-  const distinct = new Set(actualLogs.map((log: {epochNumber: string}) => log.epochNumber)).size;
-  assert.equal(fixture.requests.filter(rpc => rpc.method === 'cfx_getBlockByEpochNumber').length, distinct + 2);
+  assert.deepEqual(pages.flatMap(page => page.logs), actualLogs);
+  const facts = events.filter(event => event.state === 'resolved');
+  assert.deepEqual(facts.map(event => event.fact.pivot.timestamp), [mainnetFirst + 20n, mainnetLast + 20n]);
+  assert.deepEqual(fixture.requests.filter(rpc => rpc.method === 'cfx_getBlockByEpochNumber').map(rpc => rpc.params[0]),
+    ['0x0', '0x9a9ba11', '0x9a9ba11', '0x9a9b9ac']);
+});
+
+test('shares a fact pivot across pages and skips raw-only and unresolved epochs', async () => {
+  const coreService = service(rpc => coreResult(rpc, mainnetLast, epoch => epoch));
+  const preparer = new CfxPagePreparer(await coreService.connect());
+  const positive = actualLogs[2];
+  const upperPivot = {epoch: mainnetLast, hash: genesis, parentHash: genesis, timestamp: mainnetLast};
+  for (const logIndex of ['0x2', '0x3']) {
+    const raw = { ...positive, logIndex };
+    const [event] = (await preparer.prepare({ logs: [raw], upperPivot })).events;
+    assert.equal(event.state, 'resolved');
+  }
+  const [unresolved] = (await preparer.prepare({
+    logs: [{ ...positive, epochNumber: '0x9a9b9ad', data: '0x01' }], upperPivot,
+  })).events;
+  assert.equal(unresolved.state, 'unresolved');
+  assert.deepEqual(coreService.requests.filter(rpc => rpc.method === 'cfx_getBlockByEpochNumber').map(rpc => rpc.params[0]),
+    ['0x0', '0x9a9b9ac']);
 });
 
 test('carries raw Create and Outcome payloads through the page without business ABI validation', async () => {
@@ -100,8 +122,8 @@ test('carries raw Create and Outcome payloads through the page without business 
   const fixture = service(rpc => rpc.method === 'cfx_scanLogs' ? pages.shift()
     : coreResult(rpc, mainnetFirst, epoch => epoch));
   const [page] = await collect((await fixture.connect()).scan(mainnetFirst, mainnetFirst, 3));
-  assert.deepEqual(page.logs.map(log => log.raw), logs);
-  assert.deepEqual(page.logs.flatMap(log => decodeCrossSpaceLog(log.raw)?.name ?? []), ['Withdraw']);
+  assert.deepEqual(page.logs, logs);
+  assert.deepEqual(page.logs.flatMap(log => decodeCrossSpaceLog(log)?.name ?? []), ['Withdraw']);
 });
 
 test('resumes after the saved cursor and rejects a range beyond finalized', async () => {
@@ -177,7 +199,7 @@ test('locates the first equal timestamps across midnight and proves an empty enc
   const midnight = 1_796_774_400n;
   const times = [0n, midnight - 2n, midnight - 1n, midnight, midnight, midnight + 2n, midnight + 2n, midnight + 5n];
   let scanCalls = 0;
-  const nonPivotLog = { ...actualLogs[0], epochNumber: '0x3', blockTimestamp: '0x' + (midnight - 1n).toString(16) };
+  const nonPivotLog = { ...actualLogs[2], epochNumber: '0x3', blockTimestamp: '0x' + (midnight - 1n).toString(16) };
   const fixture = service(rpc => {
     if (rpc.method !== 'cfx_scanLogs') return coreResult(rpc, 7n, epoch => times[Number(epoch)]);
     return scanCalls++ === 0
@@ -190,8 +212,10 @@ test('locates the first equal timestamps across midnight and proves an empty enc
   assert.deepEqual([daily.beforeFrom?.epoch, daily.from.epoch, daily.beforeTo?.epoch, daily.to.epoch], [2n, 3n, 4n, 5n]);
   assert.notEqual(new Date(Number(daily.beforeFrom!.timestamp) * 1_000).getUTCDate(), new Date(Number(daily.from.timestamp) * 1_000).getUTCDate());
   const [page] = await collect(core.scan(daily.from.epoch, daily.to.epoch - 1n, 1));
-  assert.equal(page.logs[0].pivot.timestamp, midnight);
-  assert.equal(BigInt(page.logs[0].raw.blockTimestamp!), midnight - 1n);
+  const [event] = (await new CfxPagePreparer(core).prepare(page)).events;
+  assert.equal(event.state, 'resolved');
+  assert.equal(event.fact.pivot.timestamp, midnight);
+  assert.equal(BigInt(event.raw.blockTimestamp!), midnight - 1n);
   const empty = await core.utcBounds(1n, 7n, midnight + 3n, midnight + 5n);
   assert.equal(empty.kind, 'bounded');
   assert.equal(empty.from.epoch, empty.to.epoch);

@@ -6,7 +6,7 @@ Decoder 仅校验 `Call` 和 `Withdraw` 的 ABI。业务载荷错误留待落库
 
 `FinalizedCore.connect` 接收配置的 Endpoint，核对 chain ID、network ID 和创世哈希，再读取数值 `latest_finalized`。基础 `cfx_scanLogs` 使用固定的数值范围、地址、页大小和正向顺序。游标按响应原样续传，并检查递增与末笔日志位置。空页及终点 pivot 复查通过后返回扫描完成。续扫使用原始请求参数和已保存的终点 pivot 哈希。
 
-现有 ScanLogs 的 `blockTimestamp` 是物理块时间，随原始日志保留。Core 业务时间按 epoch 查询 pivot。正向扫描跨页复用当前 epoch 的 pivot，复用预取的终点 pivot，耗尽时重新读取终点以确认身份。UTC 查询按 Unix 秒在 finalized pivot 范围定位两个 lower bound，核对两侧候选、直接前驱和父子哈希。两边相等时闭合的 epoch 范围为空。缺任一边界证据时返回对应状态。UTC 边界与规范事件完整性共同支持后续核验。
+现有 ScanLogs 的 `blockTimestamp` 是物理块时间，随原始日志保留。扫描客户端读取原始日志和验证链位置。页准备先解码，只有正金额事实需要 epoch pivot。连续页复用上一个事实 epoch 及预取的终点 pivot，耗尽时重新读取终点核对身份。原始日志独立保存物理块时间。UTC 查询按 Unix 秒在 finalized pivot 范围定位两个 lower bound，核对两侧候选、直接前驱和父子哈希。两边相等时闭合的 epoch 范围为空。缺任一边界证据时返回对应状态。UTC 边界与规范事件完整性共同支持后续核验。
 
 JSON-RPC 传输失败及 HTTP 408、429、5xx 最多发起三次相同请求。RPC 错误、无效响应、游标停滞和链身份冲突由调用方处理。
 

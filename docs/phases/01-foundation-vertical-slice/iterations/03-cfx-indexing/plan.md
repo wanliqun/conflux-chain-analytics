@@ -1,13 +1,13 @@
 # Iteration 03 · CFX Indexing Plan
 
-**2026-12-09 · I03-T01 修正、I03-T02 实测待评审** · [Spec](spec.md) · [Design](design.md)
+**2026-12-09 · I03-T01 验收通过，I03-T02 原则通过** · [Spec](spec.md) · [Design](design.md)
 
 本轮评审包含 T01 修正 `f27ed1a` 与 T02 实现及取证 `cb04a23`。[草稿 PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
 
 | Task | 范围 | 验证与完成条件 |
 |---|---|---|
-| I03-T01 · Strict CFX Decoder | 规范 topic、ABI 解码、正金额筛选、Create 原始保留、严格负例。 | 修正提交 `f27ed1a` 待评审。回放 I01 主网及 dev 归档，核对双向金额、短 ABI、零值、同交易多次和原始日志留存。 |
-| I03-T02 · Finalized RPC and pivot time | Endpoint 配置、链身份、ScanLogs 分页、pivot 补采和时间边界。 | 本地回归与公共主网探测通过，待成果评审。见[验证结果](#i03-t02-验证结果)。 |
+| I03-T01 · Strict CFX Decoder | 规范 topic、ABI 解码、正金额筛选、Create 原始保留、严格负例。 | 修正提交 `f27ed1a` 已通过人工验收。回放 I01 主网及 dev 归档，核对双向金额、短 ABI、零值、同交易多次和原始日志留存。 |
+| I03-T02 · Finalized RPC and pivot time | Endpoint 配置、链身份、ScanLogs 分页、pivot 补采和时间边界。 | 人工原则验收通过，按要求在事实生成后补采 pivot。见[验证结果](#i03-t02-验证结果)。 |
 | I03-T03 · Persistence and atomic checkpoint | 事件、事实、核验、Checkpoint migration 和幂等约束。 | PostgreSQL 原子页、冲突、重放和恢复测试通过。 |
 | I03-T04 · Single-active indexer | advisory lock、页事务、故障恢复和受限重扫。 | 双实例、中断、锁失效和恢复结果与预期一致。 |
 | I03-T05 · CFX indexing acceptance | 固定回归、真实同步和可复现故障证据。 | 形成 Iteration 03 验收记录，发布风险保持准确。 |
@@ -42,5 +42,10 @@ docker build --progress=plain -t cca-i03-rpc:local .
 docker run --rm -e CCA_CONFURA_ENDPOINT=https://main.confluxrpc.com \
   -v "$PWD/test/probe-confura-mainnet.mjs:/app/test/probe-confura-mainnet.mjs:ro" \
   -v "$PWD/docs/research/crossspace-cfx/i01-t02-mainnet-rpc.jsonl.gz:/app/docs/research/crossspace-cfx/i01-t02-mainnet-rpc.jsonl.gz:ro" \
+  -v "$PWD/docs/phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/mainnet-probe.json:/app/docs/phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/mainnet-probe.json:ro" \
   cca-i03-rpc:local node test/probe-confura-mainnet.mjs
 ```
+
+### 按事实补采复验
+
+Node 24.23.0 容器构建通过，17 项测试通过。用同一端点与固定窗口对照，41 条原始日志及每条事实的金额、方向、epoch 与业务时间一致，双向各 1 次，同属 2026-12-08 UTC。扫描阶段 pivot 请求从 16 次降为 3 次，含终点预取、另一个事实 epoch 及终点复查。身份与 finalized 仍为 3 次，ScanLogs 仍为 4 次，UTC 边界仍为 14 次。总计从 37 次降为 24 次。[优化后实测摘要](mainnet-probe-facts-only.json)

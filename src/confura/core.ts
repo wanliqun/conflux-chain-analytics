@@ -139,7 +139,7 @@ function readLog(value: unknown): ScanLog {
 }
 
 export interface CoreScanPage {
-  logs: { raw: ScanLog; pivot: CorePivot }[];
+  logs: ScanLog[];
   upperPivot: CorePivot;
   nextCursor?: ScanCursor;
 }
@@ -193,7 +193,7 @@ export class FinalizedCore {
     if (resume && resume.upperPivotHash !== upperPivot.hash) throw new Error('resumed scan upper pivot changed');
 
     const filter = { fromEpoch: encode(first), toEpoch: encode(last), address: CROSS_SPACE_CORE_ADDRESS };
-    let eventPivot: CorePivot | undefined;
+    let lastLogEpoch: bigint | undefined;
     const positions = new Set<string>();
     for (;;) {
       const page = object(await this.rpc.call('cfx_scanLogs', [{ filter, limit, reverse: false, ...(cursor && { cursor }) }]), 'scan page');
@@ -211,26 +211,29 @@ export class FinalizedCore {
       for (const value of page.logs) {
         const raw = readLog(value);
         const epoch = BigInt(raw.epochNumber);
-        if (epoch < first || epoch > last || (eventPivot && epoch < eventPivot.epoch)) {
+        if (epoch < first || epoch > last || (lastLogEpoch !== undefined && epoch < lastLogEpoch)) {
           throw new Error('scan log epoch outside forward range');
         }
-        if (eventPivot?.epoch !== epoch) {
-          const pivot = epoch === last ? upperPivot : await readPivot(this.rpc, epoch);
-          if (eventPivot && pivot.timestamp < eventPivot.timestamp) throw new Error('pivot time regressed');
-          eventPivot = pivot;
+        if (lastLogEpoch !== epoch) {
+          lastLogEpoch = epoch;
           positions.clear();
         }
         const position = `${raw.blockHash.toLowerCase()}:${BigInt(raw.logIndex)}`;
         if (positions.has(position)) throw new Error('duplicate scan log position');
         positions.add(position);
-        logs.push({ raw, pivot: eventPivot });
+        logs.push(raw);
       }
-      if (BigInt(nextCursor.logIndex) !== BigInt(logs[logs.length - 1].raw.logIndex)) {
+      if (BigInt(nextCursor.logIndex) !== BigInt(logs[logs.length - 1].logIndex)) {
         throw new Error('scan cursor does not match final log index');
       }
       cursor = nextCursor;
       yield { logs, nextCursor, upperPivot };
     }
+  }
+
+  pivotAt(epoch: bigint): Promise<CorePivot> {
+    this.requireRange(epoch, epoch);
+    return readPivot(this.rpc, epoch);
   }
 
   // Boundaries describe the enclosed epochs [from.epoch, to.epoch). Event completeness is checked separately.
