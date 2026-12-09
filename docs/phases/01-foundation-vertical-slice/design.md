@@ -1,6 +1,6 @@
 # Phase 1 Design
 
-**规划候选** · [Phase 1 Spec](spec.md) · [已确认架构](../../architecture.md)
+**Phase 1 实施设计** · [Phase 1 Spec](spec.md) · [已确认架构](../../architecture.md)
 
 | 交付环节 | 首期落地 | 约束来源 |
 |---|---|---|
@@ -11,12 +11,13 @@
 
 首期从事实直接计算，核验采用按需对账及范围登记。后续根据实际查询与运行数据评估预聚合、自动化和复用。具体表结构、页大小、回执补充条件和 HTTP 查询预算随相关 Iteration 细化。[AD-05](../../architecture.md#ad-05-analytics-architecture) · [AD-08](../../architecture.md#ad-08-verification-architecture)
 
-## 实施前需要的证据与决定
+## 实施与发布条件
 
 | 事项 | 当前状态与影响 |
 |---|---|
-| 目标 Confura、独立来源与主网范围 | 待核对端点、访问边界、目标版本行为、日志位置和时间字段。影响 Iteration 03 的读取契约及 Phase 1 主网发布。Iteration 01 选定窄窗并记录证据。 |
-| 完成语义与历史适用范围 | 旧成功夹具已归档，目标版本下的失败、外层捕获、同交易多次及正金额 `Create` 待取证。若规范日志可充分判定成功，直接用日志。否则按实证增加最小 Receipt 或 `Outcome` 证据，按交易复用。若需改变 CS-01 计量范围，人工决定后再实施受影响部分。 |
+| 目标 Confura、独立来源与主网范围 | 使用已验证的公共 Confura 契约开发。生产端点配置后复验实际行为。团队内部 Core Fullnode 权限并行跟踪，独立对账是可信数据发布前条件。 |
+| 完成语义与历史适用范围 | 已核验协议范围内，规范 `Call` 和 `Withdraw` 构成完成证据。CS-01 计量正金额事件。`Create` 和自然返回的 `Outcome` 随原始日志留存。 |
+| UTC 边界 | Core 用 epoch pivot 时间定义业务时间。保留原始物理块时间。按两次 lower bound 及边界相邻位置核验 UTC 半开区间，再核对纳入的连续 finalized epoch。链位置进度、观测时间包络及已核验覆盖独立记录。 |
 | 运行配置 | Phase 1 在隔离 PostgreSQL 验证真实事务与服务。目标 PostgreSQL 的版本、会话锁语义、权限、备份恢复以及 7 天和 30 天性能待相应阶段实证。 |
 
 [Iteration 01 验证设计](iterations/01-protocol-data-source-validation/design.md) · [Architecture 待实证事项](../../architecture.md#待实证事项)

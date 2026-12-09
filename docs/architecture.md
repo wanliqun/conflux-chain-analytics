@@ -50,8 +50,8 @@ flowchart LR
 
 ## AD-03 Indexing Architecture
 
-1. **区间。** 索引仅处理 finalized 数据。每轮开始按 Core `latest_finalized`、eSpace `finalized` 解析数值上界及链身份，分页全程使用冻结的含端点范围。Core 记录 epoch 与 pivot 哈希，eSpace 记录 block 高度与哈希。每条流由网络、空间、协议和观察入口标识。增量从最后完整链位置之后接续。事件以包含该日志的块时间分桶。发布 UTC 覆盖前核对起止附近的链位置，包括同一 Core epoch 的多块、跨午夜边界与空窗。[A-02](decisions.md#a-02-data-source--completion-evidence) · [旧索引架构](research/legacy/LEGACY_ASSESSMENT.md#3-技术架构及数据流) · [Core JSON-RPC](https://doc.confluxnetwork.org/docs/core/build/json-rpc/cfx-namespace/)
-2. **分页。** 主要索引路径为 Confura 基础 `cfx_scanLogs` 和 `eth_scanLogs`。固定端点、请求契约、过滤器、范围、页大小和方向，按源契约原样保存和提交 cursor。Core cursor 可能使用物理块位置，已完成进度以 epoch 单独保存。分页终止依据目标 Confura 版本的实际契约和测试确定，覆盖短页、满末页、空窗与续跑。[Confura 分页契约](https://github.com/Conflux-Chain/confura/blob/cb10826a2aaa6318e76be34d21b192f98a15dedc/doc/PAGINATED_SCAN_LOGS.md#response-and-completion-rules) · [固定 Go 分页实现](https://github.com/wanliqun/conflux-mcp-demo/blob/6677cb31e5c913da14d6a811b5ff795d80e939bd/internal/datasource/confura/client.go#L520-L539)
+1. **区间。** 索引仅处理 finalized 数据。每轮开始按 Core `latest_finalized`、eSpace `finalized` 解析数值上界及链身份，分页全程使用冻结的含端点范围。Core 记录 epoch 与 pivot 哈希，eSpace 记录 block 高度与哈希。每条流由网络、空间、协议和观察入口标识。增量从最后完整链位置之后接续。Core Event Timestamp 采用 epoch pivot 时间，eSpace 采用规范区块时间。原始物理块时间随日志保存。时间过滤、分桶与覆盖统一使用 Event Timestamp。Core UTC 边界用 finalized pivot 序列的两次 lower bound 推导，核验边界和已对账的中间链范围。缺少 finalized 上侧锚点则覆盖未闭合。[A-02](decisions.md#a-02-data-source--completion-evidence) · [旧索引架构](research/legacy/LEGACY_ASSESSMENT.md#3-技术架构及数据流) · [Core JSON-RPC](https://doc.confluxnetwork.org/docs/core/build/json-rpc/cfx-namespace/)
+2. **分页。** 主要索引路径为 Confura 基础 `cfx_scanLogs` 和 `eth_scanLogs`。固定端点、请求契约、过滤器、范围、页大小和方向，按源契约原样保存和提交 cursor。Core cursor 可能使用物理块位置，已完成进度以 epoch 单独保存。通过配置指定端点。开发采用 I01-T02 实测的公共 Core 契约，待生产部署确定后复验链身份、分页、字段、cursor、终止及异常。[UTC 与数据源决策](decisions.md#utc-coverage-与-confura-开发基线) · [Confura 分页契约](https://github.com/Conflux-Chain/confura/blob/cb10826a2aaa6318e76be34d21b192f98a15dedc/doc/PAGINATED_SCAN_LOGS.md#response-and-completion-rules) · [固定 Go 分页实现](https://github.com/wanliqun/conflux-mcp-demo/blob/6677cb31e5c913da14d6a811b5ff795d80e939bd/internal/datasource/confura/client.go#L520-L539)
 3. **提交。** RPC 读取和解码在事务外完成。单页事务一并提交原始证据、事实、待解析记录及 Checkpoint，推进前校验上一提交位置。相同身份、相同载荷的重放保持原结果。载荷冲突保留证据并撤销受影响的核验。终页回查冻结终点身份，更新已完成 Checkpoint 时同时登记链位置覆盖。核验按指标单独推进。
 4. **恢复。** 对传输故障限次退避。中断后从已提交的 cursor 重放。cursor 失效、切源或需要调整页大小时，从已知边界重扫同一有限区间。缺少必要完成证据、资产单位或业务规则时，保留日志和原因供补证。finalized 链位置身份冲突时撤销受影响范围的核验，从最近可信边界重扫并按规范事件集合替换受影响事实，独立复核后重新发布。
 5. **版本。** 对代理和内部合约维护可审查的生效范围，含实现或协议升级点、ABI 和解码版本。升级边界可细化到交易与日志顺序。边界或完成语义不确定时暂停相关区间的核验，补历史状态和回执。独立枚举观察入口的日志可识别由旧 topic 过滤造成的漏扫。超出近期范围的早期 Core 内置合约可能需要 trace 补证，扩大历史覆盖前单独核实。[Cross Space 协议](research/legacy/docs/protocols/crossspace.md) · [Meson 协议](research/legacy/docs/protocols/meson.md) · [Confura 历史内部合约事件](https://doc.confluxnetwork.org/docs/core/conflux_rpcs/)
@@ -76,11 +76,11 @@ flowchart LR
 
 | 记录 | 首期字段与约束 |
 |---|---|
-| 链上事件与原始证据 | 网络、空间、交易哈希和稳定的规范日志位置构成唯一键。保留发出者、区块哈希、Core epoch／物理块或 eSpace block、RPC 原始日志位置、事件时间和 topics/data。用独立回执样本验证各数据源的日志位置语义。所需完成证据与事实可相互追溯，另存冲突证据及其区块身份。 |
+| 链上事件与原始证据 | 网络、空间、交易哈希和稳定的规范日志位置构成唯一键。保留发出者、区块哈希、Core epoch／物理块或 eSpace block、RPC 原始日志位置、Physical Block Timestamp、Event Timestamp 和 topics/data。用独立回执样本验证各数据源的日志位置语义。所需完成证据与事实可相互追溯，另存冲突证据及其区块身份。 |
 | 业务操作事实 | 在协议范围内以规范完成事件为唯一锚点。稳定身份与解码版本、远端地址、订单 ID 或 GUID 分开。重放、补证和修正按同一操作更新。Cross Space Token 以 Core 官方桥的完成事件计数。Meson 以本地完成事件计数，保存编码毛额和方向。USDT0 以经核验的本地发送或接收事件计量，跨端关联独立维护。 |
 | 资产与金额 | 资产身份为网络中的链或空间，加 native 标记或 Token 合约地址。跨空间映射按已核验的有效范围表达。首期按 1 CFX 等于 10¹⁸ Drip 换算。Token 与协议单位按事件所在历史位置核对，保留精度、金额阶段、规则和证据。Node 用 `bigint` 或十进制字符串，HTTP 的 raw 与展示量均为字符串。 |
 | 地址与角色 | 地址按网络、链或空间及规范化字节识别。Core 交易发起者、mapped sender 和收款端分别保存。Meson 加本地付款端或收款端。证据不足时保留未知原因，User 统计按约定角色及空间在整个期间去重。 |
-| 扫描与核验 | Checkpoint 保存冻结区间、源请求和版本、cursor 及已完成边界。覆盖记录保存链位置、UTC 有效区间及缺口。解析分别记录事件、资产、金额和角色状态。核验绑定协议、流、资产、指标、规则／事实版本和证据。链上截止位置与时间用于 Freshness，进程心跳用于监控。 |
+| 扫描与核验 | Checkpoint 保存冻结区间、源请求和版本、cursor 及已完成边界。分别保存 Chain Checkpoint、Observed Time Range 和 Verified Time Coverage。覆盖记录保存 UTC 有效区间、边界锚点及缺口。解析分别记录事件、资产、金额和角色状态。核验绑定协议、流、资产、指标、规则／事实版本和证据。链上截止位置与时间用于 Freshness，进程心跳用于监控。 |
 
 查询在同一个 PostgreSQL `REPEATABLE READ READ ONLY` 事务读取事实、样本和质量记录。事实更正和受影响的核验失效同事务提交。独立对账记录所检查的范围版本，发布前核对该版本仍有效。金额、次数和地址各自判断可用性，未变化的已核验范围可继续服务。只有相应区间已完整扫描并核验，才将无活动表达为零。[BP-05](blueprint.md#bp-05-quality-attributes) · [PostgreSQL 读一致性](https://www.postgresql.org/docs/17/transaction-iso.html)
 
@@ -143,7 +143,7 @@ Hub 接入使用本项目交付的 HTTP API 和 OpenAPI。接入实施及整体�
 
 | 事项 | 影响 | 所需证据 |
 |---|---|---|
-| 目标主网端点与独立来源 | 影响首个主网窗口的可信发布。 | 分页终止、finalized 边界、UTC 映射及独立枚举一致。 |
+| 目标主网端点与独立来源 | 影响首个主网窗口的可信发布。 | 在生产端点复验链身份和 ScanLogs 契约，并独立复核 UTC 边界与规范事件。 |
 | CrossSpaceCall 完成语义 | 影响原生 CFX 事实判定与额外 RPC 成本。 | 专项验证确定成败证据、`Outcome` 处理条件和 `Create` 对口径的影响。 |
 | 目标环境 PostgreSQL | 影响目标环境上线。 | 确认版本、可用性、访问条件、会话锁、备份及恢复。 |
 | 7 天与 30 天的运行表现 | 影响实际覆盖、查询预算和 SLA。 | 测量回填、RPC、数据库、同步时效及 HTTP 延迟和并发。 |

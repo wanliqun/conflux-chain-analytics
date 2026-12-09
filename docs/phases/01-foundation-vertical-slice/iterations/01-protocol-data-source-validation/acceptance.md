@@ -21,7 +21,7 @@
 
 Iteration 02 可以将项目骨架、持久化迁移和本地测试环境作为可独立评审的任务。其常规验证可用已归档的固定回归输入，在获授权后启动。
 
-Iteration 03 以已确认的解码规则和固定输入准备离线回归。幂等采用规范日志身份，保留 `transactionIndex` 等来源原值。分别持久化链进度、物理块事件时间和有证据支持的时间覆盖，恢复时沿用冻结的数值范围。受实际部署与独立验证影响的实现和发布活动，按 Spec 启动条件和对应证据确认后推进。
+Iteration 03 以已确认的解码规则和固定输入准备离线回归。幂等采用规范日志身份，保留 `transactionIndex` 等来源原值。分别记录链进度、物理块时间、业务事件时间和有证据支持的时间覆盖，恢复时沿用冻结的数值范围。受实际部署与独立验证影响的实现和发布活动，按 Spec 启动条件和对应证据确认后推进。
 
 ## 验收条件与最晚解决时机
 
@@ -29,8 +29,8 @@ Iteration 03 以已确认的解码规则和固定输入准备离线回归。幂�
 
 | 未验证事项 | 风险 | 影响与最晚解决时机 |
 |---|---|---|
-| 目标 Confura 部署及核心扫描契约 | Implementation Risk、Release Risk | 影响 I03 Indexer 的字段、分页、终止与恢复。Indexer 相关实现前确认实际部署，并重放 T02。 |
-| UTC 事件时间与覆盖边界 | Implementation Risk、Release Risk | 影响 I03 数据模型、I04 查询覆盖及 I05 验收。时间专项须给出结论和人工待决项，在相关 Schema 与查询规则冻结前确认。 |
+| 目标 Confura 部署及核心扫描契约 | Implementation Risk、Release Risk | 影响 I03 Indexer 的字段、分页、终止与恢复。公共端点实测契约可用于候选开发。实际生产部署确定后重放 T02，完成前保留未验证状态。 |
+| UTC 事件时间与覆盖边界 | Implementation Risk、Release Risk | 影响 I03 数据模型、I04 查询覆盖及 I05 验收。产品已确认 Core pivot 统计时间。实现并核验边界后，再登记可发布覆盖。[UTC 决策](../../../../decisions.md#utc-coverage-与-confura-开发基线) |
 | 独立数据完整性 | Release Risk | 获取团队内部 Core Fullnode 只读访问是外部待办。与 I02 并行，使用 T04 固定窗口及预期，可信数据发布前完成真实独立对账。 |
 
 `transactionIndex` 差异作为 Confura 交接事项处理。[最小复现](../../../../research/crossspace-cfx/confura-transaction-index.md)
