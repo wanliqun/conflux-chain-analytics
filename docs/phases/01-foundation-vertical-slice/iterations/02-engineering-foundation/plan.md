@@ -9,6 +9,8 @@
 | I02-T01 · 最小工程闭环 | 锁定 Node 24 和 npm 依赖，编译运行 HTTP 和 Indexer 两个入口。使用单镜像及 Compose 启动 PostgreSQL 17，从空库应用版本化迁移并验证重跑。HTTP 分别报告进程存活及数据库可读。 | 用户阶段性验收通过 |
 | I02-T02 · 运行账号权限验证 | 建立 Migrator、Indexer、HTTP 三类账号。用真实 PostgreSQL 验证显式对象授权、DDL 隔离、迁移重跑及断库行为。 | 技术验证通过，待整体验收 |
 
+Iteration 02 交付分支基于 PR #5 合入后的 `main`。T02 实现与验证记录见提交 `64605ea`。[草稿 PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
+
 ## I02-T01 验证
 
 - Node 24.23.0 容器内执行 `npm ci`、strict `tsc` 和 `node:test`。两个 Fastify 用例通过。
