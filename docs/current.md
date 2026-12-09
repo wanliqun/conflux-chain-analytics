@@ -1,8 +1,8 @@
 # Current
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
-- Iteration: [01 · Protocol & Data Source Validation](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/plan.md)
-- Activity: Iteration 01 研究有条件验收，交付 Git 基线
+- Iteration: [02 · Engineering Foundation](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/plan.md)
+- Activity: I02-T01 最小工程闭环已实现与验证，待评审
 
 ## Context
 
@@ -16,7 +16,7 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-交付 Iteration 01 的决策、验收证据与固定回归。按 2026-12-09 授权启动 Iteration 02 首个工程任务，交错开展 UTC Coverage 源码研究。[整体验收报告](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md)
+评审 I02-T01 及 UTC 时间口径研究。下一工程任务是 I02-T02 运行账号权限验证。[Iteration 01 交付 PR](https://github.com/wanliqun/conflux-chain-analytics/pull/5) · [工程验证](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/plan.md#i02-t01-验证) · [UTC 研究](research/crossspace-cfx/utc-coverage.md)
 
 ## Blockers
 

@@ -11,6 +11,20 @@ Conflux Chain Analytics 是用 TypeScript 建设的独立链上数据索引与�
 - [旧 Go 项目的研究与验证资料](docs/research/README.md)
 - [AI 开发约定](AGENTS.md) · [工程工作流](docs/workflow.md) · [文档写作规范](docs/doc-writing-guide.md)
 
+## 本地工程基础
+
+使用 Node 24.23.0 运行 `npm ci` 和 `npm test`。使用 Docker Compose 验证 PostgreSQL 迁移和两个进程入口。
+
+```sh
+docker compose up --build --wait
+curl --fail http://127.0.0.1:3000/healthz
+curl --fail http://127.0.0.1:3000/readyz
+docker compose run --rm migrate
+docker compose down
+```
+
+Compose 数据卷保留到显式清理。本地数据库端口留在容器网络内，HTTP 发布到本机回环。可设置 `CCA_HTTP_PORT` 选择其他本机端口。
+
 ## AI 协作
 
 可以直接说“讨论 Product Blueprint”或“恢复当前工作”。AI 根据 Current 定位活动，按项目工作流和当次授权推进。
