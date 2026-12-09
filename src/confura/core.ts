@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { CROSS_SPACE_CORE_ADDRESS, isCrossSpaceAddress, type ScanLog } from '../crossspace/decoder.js';
 
 const MAINNET_ID = 1029n;
@@ -33,11 +34,13 @@ export class CoreRpcError extends Error {
 class CoreRpc {
   private id = 0;
   private readonly endpoint: string;
+  readonly sourceId: string;
 
   constructor(endpoint: string, private readonly request: typeof fetch) {
     const url = new URL(endpoint);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('invalid Confura endpoint protocol');
     this.endpoint = url.href;
+    this.sourceId = createHash('sha256').update(this.endpoint).digest('hex');
   }
 
   async call(method: string, params: unknown[]): Promise<unknown> {
@@ -117,7 +120,7 @@ function readCursor(value: unknown): ScanCursor {
   return cursor as unknown as ScanCursor;
 }
 
-function advances(previous: ScanCursor, next: ScanCursor): boolean {
+export function cursorAdvances(previous: ScanCursor, next: ScanCursor): boolean {
   const oldBlock = BigInt(previous.blockNumber);
   const newBlock = BigInt(next.blockNumber);
   return newBlock > oldBlock || (newBlock === oldBlock && BigInt(next.logIndex) > BigInt(previous.logIndex));
@@ -138,10 +141,34 @@ function readLog(value: unknown): ScanLog {
   return log as unknown as ScanLog;
 }
 
+export interface CoreScanContract {
+  sourceId: string;
+  method: 'cfx_scanLogs';
+  filter: { fromEpoch: string; toEpoch: string; address: typeof CROSS_SPACE_CORE_ADDRESS };
+  limit: number;
+  reverse: false;
+}
+
+export function sameScanContract(left: CoreScanContract, right: CoreScanContract): boolean {
+  return left.sourceId === right.sourceId && left.method === right.method &&
+    left.filter.fromEpoch === right.filter.fromEpoch && left.filter.toEpoch === right.filter.toEpoch &&
+    left.filter.address === right.filter.address && left.limit === right.limit && left.reverse === right.reverse;
+}
+
+export interface CoreScanResume {
+  contract: CoreScanContract;
+  cursor: ScanCursor;
+  upperPivotHash: string;
+  upperPivotTimestamp: bigint;
+}
+
 export interface CoreScanPage {
+  contract: CoreScanContract;
+  previousCursor: ScanCursor | null;
   logs: ScanLog[];
   upperPivot: CorePivot;
   nextCursor?: ScanCursor;
+  endPivot?: CorePivot;
 }
 
 export type UtcEpochBounds =
@@ -180,33 +207,38 @@ export class FinalizedCore {
     return new FinalizedCore(rpc, quantity(finalized, 'latest_finalized'));
   }
 
-  async *scan(
-    first: bigint,
-    last: bigint,
-    limit: number,
-    resume?: { cursor: ScanCursor; upperPivotHash: string },
-  ): AsyncGenerator<CoreScanPage> {
+  scanContract(first: bigint, last: bigint, limit: number): CoreScanContract {
     this.requireRange(first, last);
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1_000) throw new RangeError('invalid scan limit');
-    const upperPivot = await readPivot(this.rpc, last);
-    let cursor = resume && readCursor(resume.cursor);
-    if (resume && resume.upperPivotHash !== upperPivot.hash) throw new Error('resumed scan upper pivot changed');
+    return {
+      sourceId: this.rpc.sourceId, method: 'cfx_scanLogs',
+      filter: { fromEpoch: encode(first), toEpoch: encode(last), address: CROSS_SPACE_CORE_ADDRESS },
+      limit, reverse: false,
+    };
+  }
 
-    const filter = { fromEpoch: encode(first), toEpoch: encode(last), address: CROSS_SPACE_CORE_ADDRESS };
+  async *scan(first: bigint, last: bigint, limit: number, resume?: CoreScanResume): AsyncGenerator<CoreScanPage> {
+    const contract = this.scanContract(first, last, limit);
+    if (resume && !sameScanContract(contract, resume.contract)) throw new Error('resumed scan contract changed');
+    const upperPivot = await readPivot(this.rpc, last);
+    let cursor = resume ? readCursor(resume.cursor) : null;
+    if (resume && (resume.upperPivotHash !== upperPivot.hash || resume.upperPivotTimestamp !== upperPivot.timestamp)) {
+      throw new Error('resumed scan upper pivot changed');
+    }
     let lastLogEpoch: bigint | undefined;
     const positions = new Set<string>();
     for (;;) {
-      const page = object(await this.rpc.call('cfx_scanLogs', [{ filter, limit, reverse: false, ...(cursor && { cursor }) }]), 'scan page');
+      const page = object(await this.rpc.call('cfx_scanLogs', [{ filter: contract.filter, limit, reverse: contract.reverse, ...(cursor && { cursor }) }]), 'scan page');
       if (!Array.isArray(page.logs) || page.logs.length > limit) throw new Error('invalid scan page logs');
       if (page.logs.length === 0) {
         if (Object.hasOwn(page, 'nextCursor')) throw new Error('empty scan page has a cursor');
         const end = await readPivot(this.rpc, last);
         if (end.hash !== upperPivot.hash || end.timestamp !== upperPivot.timestamp) throw new Error('scan upper pivot changed');
-        yield { logs: [], upperPivot };
+        yield { logs: [], upperPivot, endPivot: end, contract, previousCursor: cursor };
         return;
       }
       const nextCursor = readCursor(page.nextCursor);
-      if (cursor && !advances(cursor, nextCursor)) throw new Error('scan cursor did not advance');
+      if (cursor && !cursorAdvances(cursor, nextCursor)) throw new Error('scan cursor did not advance');
       const logs: CoreScanPage['logs'] = [];
       for (const value of page.logs) {
         const raw = readLog(value);
@@ -226,8 +258,9 @@ export class FinalizedCore {
       if (BigInt(nextCursor.logIndex) !== BigInt(logs[logs.length - 1].logIndex)) {
         throw new Error('scan cursor does not match final log index');
       }
+      const previousCursor = cursor;
       cursor = nextCursor;
-      yield { logs, nextCursor, upperPivot };
+      yield { logs, nextCursor, upperPivot, contract, previousCursor };
     }
   }
 

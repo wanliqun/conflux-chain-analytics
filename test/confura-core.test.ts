@@ -95,16 +95,18 @@ test('replays the captured ScanLogs pages, preserves cursors and reuses pivots a
 
 test('shares a fact pivot across pages and skips raw-only and unresolved epochs', async () => {
   const coreService = service(rpc => coreResult(rpc, mainnetLast, epoch => epoch));
-  const preparer = new CfxPagePreparer(await coreService.connect());
+  const core = await coreService.connect();
+  const preparer = new CfxPagePreparer(core);
   const positive = actualLogs[2];
+  const context = { contract: core.scanContract(mainnetFirst, mainnetLast, 17), previousCursor: null };
   const upperPivot = {epoch: mainnetLast, hash: genesis, parentHash: genesis, timestamp: mainnetLast};
   for (const logIndex of ['0x2', '0x3']) {
     const raw = { ...positive, logIndex };
-    const [event] = (await preparer.prepare({ logs: [raw], upperPivot })).events;
+    const [event] = (await preparer.prepare({ logs: [raw], upperPivot, ...context })).events;
     assert.equal(event.state, 'resolved');
   }
   const [unresolved] = (await preparer.prepare({
-    logs: [{ ...positive, epochNumber: '0x9a9b9ad', data: '0x01' }], upperPivot,
+    logs: [{ ...positive, epochNumber: '0x9a9b9ad', data: '0x01' }], upperPivot, ...context,
   })).events;
   assert.equal(unresolved.state, 'unresolved');
   assert.deepEqual(coreService.requests.filter(rpc => rpc.method === 'cfx_getBlockByEpochNumber').map(rpc => rpc.params[0]),
@@ -135,9 +137,12 @@ test('resumes after the saved cursor and rejects a range beyond finalized', asyn
   });
   const core = await fixture.connect();
   await assert.rejects(core.scan(mainnetFirst, mainnetLast + 1n, 17).next(), /outside finalized/);
-  await assert.rejects(core.scan(mainnetFirst, mainnetLast, 17, {cursor: saved, upperPivotHash: genesis}).next(), /upper pivot changed/);
   const upper = block(mainnetLast, mainnetLast);
-  const resumed = await core.scan(mainnetFirst, mainnetLast, 17, {cursor: saved, upperPivotHash: upper.hash}).next();
+  const resume = {cursor: saved, contract: core.scanContract(mainnetFirst, mainnetLast, 17),
+    upperPivotHash: upper.hash, upperPivotTimestamp: mainnetLast};
+  await assert.rejects(core.scan(mainnetFirst, mainnetLast, 17, { ...resume, upperPivotHash: genesis }).next(), /upper pivot changed/);
+  await assert.rejects(core.scan(mainnetFirst, mainnetLast, 18, resume).next(), /contract changed/);
+  const resumed = await core.scan(mainnetFirst, mainnetLast, 17, resume).next();
   assert.equal(resumed.value!.logs.length, 17);
   assert.equal(fixture.requests.filter(rpc => rpc.method === 'cfx_scanLogs').length, 1);
 });
