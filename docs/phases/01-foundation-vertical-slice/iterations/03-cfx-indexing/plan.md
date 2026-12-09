@@ -2,6 +2,8 @@
 
 **2026-12-09 · I03-T01 修正、I03-T02 实测待评审** · [Spec](spec.md) · [Design](design.md)
 
+本轮评审包含 T01 修正 `f27ed1a` 与 T02 实现及取证 `cb04a23`。[草稿 PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
+
 | Task | 范围 | 验证与完成条件 |
 |---|---|---|
 | I03-T01 · Strict CFX Decoder | 规范 topic、ABI 解码、正金额筛选、Create 原始保留、严格负例。 | 修正提交 `f27ed1a` 待评审。回放 I01 主网及 dev 归档，核对双向金额、短 ABI、零值、同交易多次和原始日志留存。 |
