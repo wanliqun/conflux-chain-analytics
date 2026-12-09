@@ -80,7 +80,7 @@ flowchart LR
 | 业务操作事实 | 在协议范围内以规范完成事件为唯一锚点。稳定身份与解码版本、远端地址、订单 ID 或 GUID 分开。重放、补证和修正按同一操作更新。Cross Space Token 以 Core 官方桥的完成事件计数。Meson 以本地完成事件计数，保存编码毛额和方向。USDT0 以经核验的本地发送或接收事件计量，跨端关联独立维护。 |
 | 资产与金额 | 资产身份为网络中的链或空间，加 native 标记或 Token 合约地址。跨空间映射按已核验的有效范围表达。首期按 1 CFX 等于 10¹⁸ Drip 换算。Token 与协议单位按事件所在历史位置核对，保留精度、金额阶段、规则和证据。Node 用 `bigint` 或十进制字符串，HTTP 的 raw 与展示量均为字符串。 |
 | 地址与角色 | 地址按网络、链或空间及规范化字节识别。Core 交易发起者、mapped sender 和收款端分别保存。Meson 加本地付款端或收款端。证据不足时保留未知原因，User 统计按约定角色及空间在整个期间去重。 |
-| 扫描与核验 | Checkpoint 保存冻结区间、源请求和版本、cursor 及已完成边界。分别保存 Chain Checkpoint、Observed Time Range 和 Verified Time Coverage。覆盖记录保存 UTC 有效区间、边界锚点及缺口。解析分别记录事件、资产、金额和角色状态。核验绑定协议、流、资产、指标、规则／事实版本和证据。链上截止位置与时间用于 Freshness，进程心跳用于监控。 |
+| 扫描与核验 | Chain Checkpoint 保存冻结区间、源请求和版本、cursor 及已完成边界。Verified Time Coverage 独立保存 UTC 区间、边界锚点及证据。Observed Time Range 从指定范围内的事实派生 Event Timestamp 的 MIN/MAX，无事实时为空。解析分别记录事件、资产、金额和角色状态。核验绑定协议、流、资产、指标、规则／事实版本和证据。链上截止位置与时间用于 Freshness，进程心跳用于监控。 |
 
 查询在同一个 PostgreSQL `REPEATABLE READ READ ONLY` 事务读取事实、样本和质量记录。事实更正和受影响的核验失效同事务提交。独立对账记录所检查的范围版本，发布前核对该版本仍有效。金额、次数和地址各自判断可用性，未变化的已核验范围可继续服务。只有相应区间已完整扫描并核验，才将无活动表达为零。[BP-05](blueprint.md#bp-05-quality-attributes) · [PostgreSQL 读一致性](https://www.postgresql.org/docs/17/transaction-iso.html)
 

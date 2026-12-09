@@ -17,7 +17,7 @@
 
 1. 固定 T04 输入和本地控制证据能重复验证严格 ABI、正金额筛选、Create 原始保留和多事件身份。
 2. ScanLogs 仅处理 finalized 范围，页和补采请求可追溯，Endpoint 可配置。
-3. Event Timestamp、Chain Checkpoint、Observed Time Range 和 Verified Time Coverage 分开保存。
+3. Event Timestamp 持久化于业务事实，Chain Checkpoint 与 Verified Time Coverage 独立保存。Observed Time Range 由查询范围内事实的 Event Timestamp MIN/MAX 派生，无有效事实时为空。完整覆盖和新鲜度各自使用核验证据及链上截止点。
 4. PostgreSQL 原子提交、规范日志身份幂等和单活恢复通过隔离测试。
 
 ## 待验证

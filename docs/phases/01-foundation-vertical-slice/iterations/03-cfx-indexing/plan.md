@@ -1,6 +1,6 @@
 # Iteration 03 · CFX Indexing Plan
 
-**2026-12-09 · I03-T05 实测完成，待人工整体验收** · [Spec](spec.md) · [Design](design.md)
+**2026-12-09 · 用户有条件整体验收通过** · [Spec](spec.md) · [Design](design.md)
 
 T01 修正 `f27ed1a` 已验收。T02 实现 `cb04a23` 原则通过，补采优化 `cd8644d` 和 T03 `a79691e` 已通过阶段性验收。[草稿 PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
 
@@ -10,7 +10,7 @@ T01 修正 `f27ed1a` 已验收。T02 实现 `cb04a23` 原则通过，补采优�
 | I03-T02 · Finalized RPC and pivot time | Endpoint 配置、链身份、ScanLogs 分页、pivot 补采和时间边界。 | 人工原则验收通过，按要求在事实生成后补采 pivot。见[验证结果](#i03-t02-验证结果)。 |
 | I03-T03 · Persistence and atomic checkpoint | 事件、事实、核验、Checkpoint migration 和幂等约束。 | 隔离 PostgreSQL 验证及人工阶段性验收通过。 |
 | I03-T04 · Single-active indexer | advisory lock、页事务、故障恢复和受限重扫。 | 真实 PostgreSQL 双进程验证和人工阶段性验收通过。见 [I03-T04 验证](#i03-t04-验证)。 |
-| I03-T05 · CFX indexing acceptance | 固定回归、真实同步和可复现故障证据。 | 固定主网窗与近期重启续扫通过。[整体验收报告](acceptance.md)。 |
+| I03-T05 · CFX indexing acceptance | 固定回归、真实同步和可复现故障证据。 | 固定主网窗与近期重启续扫通过，用户有条件验收 Iteration 03。[整体验收报告](acceptance.md) |
 
 ## I03-T01 执行计划
 

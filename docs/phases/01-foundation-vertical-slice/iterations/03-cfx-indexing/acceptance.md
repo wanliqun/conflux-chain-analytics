@@ -1,8 +1,8 @@
 # Iteration 03 · CFX Indexing 整体验收
 
-**2026-12-09 · I03-T05 实测完成，待人工整体验收** · [Spec](spec.md) · [Plan](plan.md) · [草稿 PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
+**2026-12-09 · 用户有条件整体验收通过** · [Spec](spec.md) · [Plan](plan.md) · [PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
 
-I03-T01 至 T04 已通过相应阶段性验收。I03-T05 使用 `9022b4f` 的正式 `dist/src/indexer.js`、Node 24.23.0、公共 Confura Core 主网及隔离 PostgreSQL 17.12。固定窗真实同步和近期窗口重启续扫通过。独立核验及生产部署复验仍待完成。
+I03-T01 至 T04 已通过相应阶段性验收。I03-T05 使用 `9022b4f` 的正式 `dist/src/indexer.js`、Node 24.23.0、公共 Confura Core 主网及隔离 PostgreSQL 17.12。固定窗真实同步和近期窗口重启续扫通过。用户确认 Iteration 03 有条件整体验收通过，授权启动 Iteration 04。独立核验和生产部署复验仍待完成。
 
 ## 固定主网窗口
 
@@ -45,7 +45,7 @@ Indexer 发出 30 次 RPC。另有 5 次发现及对照请求，合计 35 次，
 |---|---|
 | 1 · ABI、正金额筛选、原始留存与多事件身份 | 通过。I01 固定回归、dev Create、同笔多操作及旧短 ABI 反例通过。主网固定窗精确复现 41 条原始事件和 2 条事实。 |
 | 2 · Finalized ScanLogs、可追溯请求与 Endpoint | 公共主网实测通过。两组区间均冻结在观测 finalized 内，日志归档包含真实请求、游标、终止和 pivot 返回。生产 Confura 契约待复验。 |
-| 3 · 业务时间、链进度、Observed Time Range 与 Verified Time Coverage | 部分满足。Event Timestamp 和 Chain Checkpoint 已持久化。Observed Time Range 从数据库事实独立复算并随证据保存，应用表中尚无单独的范围记录。核验范围有独立存储与失效状态，此次主网数据库无独立核验记录，Verified Time Coverage 待取得独立证据后登记。 |
+| 3 · 业务时间、链进度、Observed Time Range 与 Verified Time Coverage | 设计与工程基础通过。Event Timestamp 和 Chain Checkpoint 已分别持久化。用户确认 Observed Time Range 在查询时从指定范围内事实取 MIN/MAX，无有效事实时为空，正式查询由 I04-T01 实现。Verified Time Coverage 有独立存储与失效状态，主网登记待取得独立证据。 |
 | 4 · 原子页、幂等与单活恢复 | 通过。Node 24 Docker 构建及 17 项自动化测试、真实 PostgreSQL 的 16 项进程测试和 8 项持久化测试通过。迁移、三角色权限和断库回归通过。 |
 
 固定历史归档及同一 Confura 的 ScanLogs/getLogs 属于固定回归和同源交叉比对。I01-AC-01、02、04 维持未验证。生产 Confura 契约和团队内部 Core Fullnode 访问继续作为可信数据发布前条件。
@@ -71,4 +71,4 @@ TMPDIR=/private/tmp CCA_DB_VERIFY_PORT=19380 bash test/verify-db-roles.sh
 
 ## 进入 Iteration 04
 
-整体验收通过后，可用已落库固定窗开发只读 HTTP 查询，复用精确 Drip 预期和 pivot UTC 归属。优先定义 Observed Time Range 的持久化或查询契约，以及已扫描但未独立核验时的响应语义。生产 Confura 和独立 Core 验证按已有发布条件推进。
+I04-T01 使用固定窗开发只读 Analytics Service，复用精确 Drip 预期和 pivot UTC 归属。Observed Time Range 按查询派生，独立核验证据决定有效统计区间。生产 Confura 和独立 Core 验证按已有发布条件推进。
