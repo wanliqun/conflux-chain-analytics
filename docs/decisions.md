@@ -157,6 +157,16 @@ USDT0 缺少 Go 参考实现，验收采用已审核业务定义、固定真实�
 
 Phase 1 早期按目标协议源码、真实链上样本和可控测试确认规范日志与完成结果的关系。规范 `Call`／`Withdraw` 足以证明成功时直接索引。确有需要时才增加 Receipt 或 `Outcome` 处理，并按交易复用证据。`Outcome` 关联算法和正金额 `Create` 的口径影响以专项证据为依据。[CrossSpaceCall 完成证据专项](architecture.md#crossspacecall-完成证据专项)
 
+#### I01-T03 实施决定
+
+2026-12-08 用户通过 I01-T03 成果评审，确认在已核验的 post-CIP-175 协议范围和数据源契约下，finalized Core 规范日志中由内置 CrossSpaceCall 发出的正金额 `Call` 和 `Withdraw` 各自构成完成证据。Iteration 03 按各自的规范日志位置直接解码、去重和计数。若协议范围或来源发生变更，重新验证该规则的适用性。[I01-T03 证据与适用范围](research/crossspace-cfx/i01-t03.md#结论与适用范围)
+
+常规成功判定使用规范事件。来源、字段、规范身份或业务证据异常时，以及其他指标需要证据时，按实际需要补采并按交易复用。旧 Go 未检查 `Outcome` 属于已知代码行为，历史统计影响仍待实证。旧 ABI 夹具原样作为历史证据。严格 ABI 正向回归使用重新获取的完整载荷，旧正向不完整载荷用于负向测试。`Create` 的范围变更按 CS-01 走产品评审。[完整回执与夹具差异](research/crossspace-cfx/i01-t03.md#主网定点样本) · [CS-01](requirements.md#cross-space)
+
+2026-12-09，用户有条件验收 Iteration 01。Iteration 03 在上述适用范围采用无状态 Decoder，直接解码正金额 `Call` 和 `Withdraw`。按地址扫描自然返回的 `Outcome` 可随原始证据留存。业务路径仅依赖上述规范事件，排除专门扫描 `Outcome`、解码它、跨页配对、Pending Call 和常规 Receipt 查询。异常或协议变化按实际证据重新验证。
+
+当同步性能和实现复杂度无明显增加时，随地址扫描保存 `Create` 规范原始日志，供未来重放。CS-01 继续统计正金额 Call 与 Withdraw。当前业务模型、指标和 API 以 CS-01 为准。原始 `transactionIndex` 随源记录保留，事件唯一身份使用规范日志位置。序号差异由 Confura 负责人判断，Analytics 的交付物是复现说明。[字段差异复现](research/crossspace-cfx/confura-transaction-index.md)
+
 ### A-03 Verification & Availability
 
 首次发布完整核验拟发布范围，初期人工复核独立结果，MVP 逐步自动核验。后续核验新增区间和受到修正的区间，沿用未变化区间的已有证据。事实修正和受影响的核验失效同事务提交。首期对账和范围登记按实际数据流实现，通用核验框架留待出现复用需求时评估。[AD-08](architecture.md#ad-08-verification-architecture)

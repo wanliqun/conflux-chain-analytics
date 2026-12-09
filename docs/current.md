@@ -1,6 +1,8 @@
 # Current
 
-- Activity: Roadmap & Phase 1 Planning
+- Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
+- Iteration: [01 · Protocol & Data Source Validation](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/plan.md)
+- Activity: Iteration 01 研究有条件验收，交付 Git 基线
 
 ## Context
 
@@ -10,10 +12,12 @@ Q4 Product Requirements 已于 2026-12-08 完成人工评审，Q4-01、Q4-02、Q
 
 Product Architecture 已于 2026-12-08 完成集中评审，A-01 至 A-05 纳入正式基线。本项目独立验收到真实 HTTP API，Hub 接入由其负责人独立推进。[Product Architecture](architecture.md) · [架构评审决策](decisions.md#product-architecture-集中评审)
 
+Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段性评审通过，规范事件解码及补证规则已确认。[Roadmap](roadmap.md) · [实施决定](decisions.md#i01-t03-实施决定)
+
 ## Next Action
 
-规划 Roadmap 与 Phase 1 的目标、范围、交付顺序和验收。将 CrossSpaceCall 完成证据专项与目标 Confura 契约核验纳入 Phase 1 早期工作，以近期主网双向 CFX 的真实 HTTP 调用为首个 Vertical Slice。[完成证据专项](architecture.md#crossspacecall-完成证据专项) · [交付范围与验收](requirements.md#q4-交付范围与验收)
+交付 Iteration 01 的决策、验收证据与固定回归。按 2026-12-09 授权启动 Iteration 02 首个工程任务，交错开展 UTC Coverage 源码研究。[整体验收报告](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md)
 
 ## Blockers
 
-规划可以启动。首个主网窗口发布前需完成目标 Confura 契约和 CFX 完成证据核验。目标 PostgreSQL 环境、规模成本、时效及后续协议证据按对应交付阶段跟踪。[架构待实证事项](architecture.md#待实证事项) · [需求待确认项](requirements.md#延后与待确认)
+团队内部 Core Fullnode 访问待取得。目标 Confura 契约在 Indexer 相关实现前确认，UTC 时间语义在相关 Schema 和覆盖规则冻结前确认，独立完整性在可信数据发布前验证。[风险与最晚解决时机](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md#验收条件与最晚解决时机)

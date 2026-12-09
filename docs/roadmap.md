@@ -1,0 +1,18 @@
+# Conflux Chain Analytics Product Roadmap
+
+**2026 Q4 · 修订已确认 · 2026-12-08**
+
+先交付可查证的双向 CFX，再扩展到两域核心统计、持续运行和目标环境发布。交付层级与质量要求以已确认文档为准。[Blueprint v1.0](blueprint.md) · [Q4 交付范围与验收](requirements.md#q4-交付范围与验收) · [Product Architecture](architecture.md)
+
+| Phase | 目标与核心范围 | 主要依赖 | 退出条件 |
+|---|---|---|---|
+| [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md) | 近期 finalized 主网窄窗内打通原生 CFX 的索引、PostgreSQL、分析和 HTTP。 | CrossSpaceCall 完成证据、目标 Confura 分页契约和独立链上来源。 | 双向金额、次数、净量和日趋势可通过实际 HTTP 查验。固定回归、同窗独立对账、增量和恢复满足阶段验收。 |
+| 02 · Core Analytics & MVP | 交付 Cross Space CFX 和 Meson 一个已核验资产的入出向、编码毛额、次数及对手链分布。建立 7 天覆盖和持续运行能力，逐步自动化核验与范围登记。 | Phase 1 的闭环，eSpace 数据源，Meson 本地完成事件、资产映射及历史换算证据。 | 满足 MVP 的真实 HTTP、缺口响应、固定回归、逐事件对账、连续两个 UTC 日切及中断恢复要求。记录 7 天回填成本与持续同步、查询实测。 |
+| 03 · Capability Expansion | 交付 Cross Space Token、User，Meson 多资产、User、Trend，推进 USDT0 已核验路线和最近 30 天覆盖。纳入 ShuttleFlow 历史可行性研究。 | 已核验的 Token 完成事件及历史精度、Meson 活跃资产及地址角色证据、USDT0 各方向协议与数据证据、7 天实测。ShuttleFlow 依赖可用历史数据和 TL 的优先级确认。 | CS-01–03、CC-01–02 的候选能力具备业务回归和覆盖证据，组合场景核对外链流入与跨空间流转的边界。按 CC-03 核验 USDT0 候选方向。形成 30 天回填与核验方案及候选覆盖证据。ShuttleFlow 形成历史可行性结论，按 CC-04 决定实施范围。 |
+| 04 · Production Delivery | 在目标环境发布并验收 Q4 核心能力、最近 30 天生产覆盖及持续运行。 | 已核验的发布候选，目标 PostgreSQL、持久化与恢复、HTTP 权限及查询预算，实际发布授权。 | 按 Q4 Delivery 在目标环境以真实 HTTP 验收，复核 30 天覆盖及独立对账、恢复和适用的 USDT0 证据。按 OPS-02 核查回填、RPC 与数据库写入成本、同步延迟、HTTP 成功率和 p95。依据运行数据确认时效目标和 SLA。 |
+
+阶段可交错。USDT0 协议研究可在 Phase 1 期间独立启动，先核对部署、对端、事件和单位。USDT0 是受发布证据约束的 Q4 P0，按 CC-03 核实每个拟发布方向。[协议优先级](decisions.md#q4-03-protocol-priority) · [Cross Chain](requirements.md#cross-chain)
+
+ShuttleFlow 暂列 P1，实际交付优先级待 TL 确认。Phase 3 核验历史部署与协议版本、历史数据可用性、桥接完成事件、后续领取及资产迁移行为。依据历史业务活动和可复核证据单独确定适用统计区间。实施范围由实际业务需求、数据证据和确认后的优先级决定。[Q4-03](decisions.md#q4-03-protocol-priority) · [CC-04](requirements.md#cross-chain)
+
+目标 PostgreSQL 和发布环境可提前核对。本项目以 HTTP/OpenAPI 交付，Hub 负责人独立推进接入。若实测发现阶段覆盖、时效或 Q4 范围有实质风险，提交证据和调整建议供人工决定。[A-04](decisions.md#a-04-service-interface--delivery-boundary) · [运行与测量](requirements.md#服务接口与运行)

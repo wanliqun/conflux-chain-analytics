@@ -5,6 +5,7 @@ Conflux Chain Analytics 是用 TypeScript 建设的独立链上数据索引与�
 ## 工程入口
 
 - [当前工作与下一步](docs/current.md)
+- [Product Roadmap](docs/roadmap.md)
 - [Product Architecture](docs/architecture.md)
 - [已确认的项目决策](docs/decisions.md)
 - [旧 Go 项目的研究与验证资料](docs/research/README.md)
