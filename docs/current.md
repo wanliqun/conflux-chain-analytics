@@ -16,7 +16,7 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-评审 I04-T01 的独立提交和 Draft PR，确认精确聚合、覆盖状态、快照一致性及受控核验登记。评审通过后再实施 I04-T02 HTTP & OpenAPI。[I04-T01 Plan](phases/01-foundation-vertical-slice/iterations/04-analytics-http/plan.md)
+评审 I04-T01 的提交 `6922198` 和 [Draft PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)，确认精确聚合、覆盖状态、快照一致性及受控核验登记。评审通过后再实施 I04-T02 HTTP & OpenAPI。[I04-T01 Plan](phases/01-foundation-vertical-slice/iterations/04-analytics-http/plan.md)
 
 Iteration 03 已由用户有条件整体验收通过。PR #7 待人工合并。[整体验收报告](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/acceptance.md) · [PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
 
