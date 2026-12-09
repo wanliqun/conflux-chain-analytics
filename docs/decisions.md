@@ -184,3 +184,11 @@ Phase 1 早期按目标协议源码、真实链上样本和可控测试确认规
 采用单仓库、单镜像、双进程、单数据库和单活 Indexer。Indexer 用 PostgreSQL Advisory Lock 取得写入所有权，HTTP 使用只读数据库身份。服务可用性与数据新鲜度分别表达。[AD-07](architecture.md#ad-07-deployment--operations)
 
 双进程允许索引与查询独立启停。该方案增加一个运行单元，并要求写入方使用持锁的专用数据库会话。验证双启动、连接中断和重启恢复，核对已提交事实与断点以及 HTTP 查询表现。[AD-08](architecture.md#ad-08-verification-architecture)
+
+## UTC Coverage 与 Confura 开发基线
+
+2026-12-09，用户确认 Core Space 的业务 Event Timestamp 为执行 epoch 的 pivot 时间，替代原先按物理块时间统计的规则。eSpace 继续使用规范区块时间。保留原始 Physical Block Timestamp。过滤、UTC 分桶和覆盖使用统一的 Event Timestamp，每个空间只有一种业务时钟。[DATA-02](requirements.md#数据覆盖时效与质量) · [AD-03](architecture.md#ad-03-indexing-architecture)
+
+Pivot 时间与 Core VM 执行环境一致，finalized pivot 序列非递减。两次 lower bound 确定 UTC 半开区间对应的 epoch，再核验相邻边界与纳入范围的规范事件完整性。业务接受非 pivot 事件跨午夜换日及同一查询窗的结果变化。缺少 pivot 时间时按不同 epoch 补采并复用，记录实际 RPC 开销。物理时间继续用于取证，已有物理时间回归标注原口径。[源码与完整性推导](research/crossspace-cfx/utc-coverage.md)
+
+采用 I01-T02 实测的公共 Confura Core 主网契约作为候选开发基线。Indexer 的 Endpoint 可配置，生产部署确认后复验链身份、分页、字段、cursor、终止及异常行为。I01-AC-01、02、04 保持未验证。内部 Core Fullnode 访问继续并行跟踪，可信数据发布前完成独立对账。[公共端点证据](research/crossspace-cfx/i01-t02.md) · [Iteration 01 验收状态](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md)

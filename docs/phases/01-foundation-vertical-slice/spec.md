@@ -8,7 +8,7 @@
 
 | 场景 | 可观察结果 | 需求 |
 |---|---|---|
-| 统计有效期间 | 起始时间包含在内，结束时间排除。按包含日志的块时间分 UTC 日。按已验证成功的正金额 `Call`、`Withdraw` 分方向计数。Drip 和精确展示量以字符串返回，净量为向 eSpace 减向 Core。日统计能复算期间合计。 | [CS-01](../../requirements.md#cross-space) · [DATA-02](../../requirements.md#数据覆盖时效与质量) |
+| 统计有效期间 | 起始时间包含在内，结束时间排除。按 Core Epoch Pivot Timestamp 过滤和分 UTC 日。物理块时间随原始证据留存。按已验证成功的正金额 `Call`、`Withdraw` 分方向计数。Drip 和精确展示量以字符串返回，净量为向 eSpace 减向 Core。日统计能复算期间合计。 | [CS-01](../../requirements.md#cross-space) · [DATA-02](../../requirements.md#数据覆盖时效与质量) |
 | 覆盖充分、部分覆盖或不可用 | 披露请求期间、实际有效分段与缺口、Coverage、Resolution、Verification、Freshness。双向净量使用共同有效区间。已完整扫描且核验的无活动窗返回零，缺少对应证据的值为空并说明原因。区分已扫描进度、已核验位置和链上截止。 | [DATA-01、DATA-04](../../requirements.md#数据覆盖时效与质量) |
 | 查看证据或请求异常 | GET 返回可从同范围统计追溯的交易及规范日志位置。OpenAPI 与调用示例描述时间、金额、状态、权限和错误。合法的部分覆盖与不可用查询获得结构化业务响应。非法参数、权限失败和服务异常遵循已确认 HTTP 边界。 | [API-01](../../requirements.md#服务接口与运行) · [AD-06](../../architecture.md#ad-06-service-interface) |
 | 增量、断源和恢复 | 未核验增量保持待核验。断源时保留仍有效的已核验覆盖，披露停止推进的链上截止时间和数据状态。恢复后从已提交进度续跑或重扫限定范围。重复投递金额与次数保持不变。 | [DATA-04](../../requirements.md#数据覆盖时效与质量) · [OPS-01](../../requirements.md#服务接口与运行) |

@@ -14,7 +14,8 @@ trap cleanup EXIT
 
 # Keep the test migration separate from production migration discovery.
 chmod 755 "$scratch"
-cp migrations/001_create_analytics_schema.js test/db-roles/002_permission_probe.mjs "$scratch/"
+cp migrations/*.js "$scratch/"
+cp test/db-roles/002_permission_probe.mjs "$scratch/999_permission_probe.mjs"
 
 query() {
   local role=$1 password=$2 sql=$3
@@ -40,12 +41,13 @@ test "$(admin "SELECT count(*) FROM pg_roles
   WHERE rolname IN ('analytics_migrator', 'analytics_indexer', 'analytics_http')
     AND rolcanlogin AND NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
     AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member = pg_roles.oid)")" = 3
-test "$(migrator "SELECT name FROM analytics_migrations.pgmigrations")" = 001_create_analytics_schema
+migration_count=$(migrator "SELECT count(*) FROM analytics_migrations.pgmigrations")
+test "$migration_count" -eq "$(find migrations -maxdepth 1 -name '*.js' | wc -l)"
 
 fixture=(run --rm -T --no-deps -v "$scratch:/app/.permission-migrations:ro" migrate)
 "${compose[@]}" "${fixture[@]}" npm run migrate -- --migrations-dir .permission-migrations
 "${compose[@]}" "${fixture[@]}" npm run migrate -- --migrations-dir .permission-migrations
-test "$(migrator "SELECT count(*) FROM analytics_migrations.pgmigrations")" = 2
+test "$(migrator "SELECT count(*) FROM analytics_migrations.pgmigrations")" -eq "$((migration_count + 1))"
 test "$(http 'SELECT value, writer FROM analytics.permission_probe')" = '10|analytics_migrator'
 test "$(indexer 'INSERT INTO analytics.permission_probe (value) VALUES (20) RETURNING id, writer')" = '2|analytics_indexer'
 test "$(indexer 'UPDATE analytics.permission_probe SET value = 21 WHERE id = 2 RETURNING value')" = 21

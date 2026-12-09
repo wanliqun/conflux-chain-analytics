@@ -1,0 +1,66 @@
+{
+  "observedAt": "2026-12-09T07:37:23.219Z",
+  "finalized": "0x9aa1ac8",
+  "first": "0x9a9b9ac",
+  "last": "0x9a9ba11",
+  "upperPivot": "0xeaffc3fa0b42f0592605a9381358eaca59169fcd03bd7f45d3c96b048787dafd",
+  "pageSizes": [
+    17,
+    17,
+    7,
+    0
+  ],
+  "distinctEventEpochs": 15,
+  "facts": [
+    {
+      "event": "Withdraw",
+      "drip": "599999580000000000000",
+      "epoch": "0x9a9b9ac",
+      "pivotTime": "1796716561"
+    },
+    {
+      "event": "Call",
+      "drip": "50000000000000000000",
+      "epoch": "0x9a9ba11",
+      "pivotTime": "1796716848"
+    }
+  ],
+  "scanRequests": 7,
+  "scanPivotRequests": 3,
+  "utcBoundaryRequests": 14,
+  "utcBounds": {
+    "kind": "bounded",
+    "from": {
+      "epoch": "0x9a9b9ac",
+      "hash": "0x889f0e7bd1d8ed702fb3da5534f5f0d29ea9ef61558404b98b98a0de50882425",
+      "parentHash": "0x4918ff5c877418cd0e13c71a61a20043c3e6d3ff8352183bdf9f843121a60d8a",
+      "timestamp": "0x6b17b811"
+    },
+    "to": {
+      "epoch": "0x9a9ba12",
+      "hash": "0x11a039aae69de07ecce8a9afbe34052e1ab05a15006d8dccbe9f496efb06dc95",
+      "parentHash": "0xeaffc3fa0b42f0592605a9381358eaca59169fcd03bd7f45d3c96b048787dafd",
+      "timestamp": "0x6b17b933"
+    },
+    "beforeFrom": {
+      "epoch": "0x9a9b9ab",
+      "hash": "0x4918ff5c877418cd0e13c71a61a20043c3e6d3ff8352183bdf9f843121a60d8a",
+      "parentHash": "0x85d8283e53ef21de80bcbd5bfe32279ed3dff567c922085a01700e0743a5d374",
+      "timestamp": "0x6b17b810"
+    },
+    "beforeTo": {
+      "epoch": "0x9a9ba11",
+      "hash": "0xeaffc3fa0b42f0592605a9381358eaca59169fcd03bd7f45d3c96b048787dafd",
+      "parentHash": "0xd755af617b6efe939f12d1399375f86f6c0553d1589485812e530b6105caf8db",
+      "timestamp": "0x6b17b930"
+    }
+  },
+  "methods": {
+    "cfx_getStatus": 1,
+    "cfx_getBlockByEpochNumber": 18,
+    "cfx_epochNumber": 1,
+    "cfx_scanLogs": 4
+  },
+  "requests": 24,
+  "elapsedMs": 866
+}

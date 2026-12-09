@@ -57,6 +57,11 @@ services:
     command: ["node", "dist/src/indexer.js"]
     environment:
       DATABASE_URL: postgres://analytics_indexer:local_indexer@postgres:5432/analytics
+      CCA_CONFURA_ENDPOINT: ${CCA_CONFURA_ENDPOINT:-}
+      CCA_CFX_START_EPOCH: ${CCA_CFX_START_EPOCH:-}
+      CCA_CFX_BATCH_EPOCHS: ${CCA_CFX_BATCH_EPOCHS:-256}
+      CCA_CFX_PAGE_SIZE: ${CCA_CFX_PAGE_SIZE:-100}
+      CCA_CFX_POLL_MS: ${CCA_CFX_POLL_MS:-5000}
     depends_on:
       migrate:
         condition: service_completed_successfully
