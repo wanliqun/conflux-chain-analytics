@@ -75,7 +75,7 @@ test('versioned CFX migration, atomic writes, replay, resume, verification and r
   const version = (await migrator.query("SELECT current_setting('server_version') AS version")).rows[0].version;
   t.diagnostic(`PostgreSQL ${version}, Node ${process.version}`);
   const ledger = await migrator.query('SELECT name FROM analytics_migrations.pgmigrations ORDER BY id');
-  assert.deepEqual(ledger.rows.map(row => row.name), ['001_create_analytics_schema', '002_create_cfx_index']);
+  assert.deepEqual(ledger.rows.map(row => row.name), ['001_create_analytics_schema', '002_create_cfx_index', '003_restrict_cfx_verification']);
 
   const core = await connect();
   const scan = core.scan(from, to, 17);
