@@ -1,8 +1,8 @@
 # Current
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
-- Iteration: [01 · Protocol & Data Source Validation](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/plan.md)
-- Activity: Iteration 01 研究有条件验收，交付 Git 基线
+- Iteration: [02 · Engineering Foundation](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/plan.md)
+- Activity: Iteration 02 用户整体验收通过，PR #6 待人工合并
 
 ## Context
 
@@ -16,8 +16,8 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-交付 Iteration 01 的决策、验收证据与固定回归。按 2026-12-09 授权启动 Iteration 02 首个工程任务，交错开展 UTC Coverage 源码研究。[整体验收报告](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md)
+人工合并 Iteration 02 PR #6。Iteration 03 可从已验收的交付分支开展独立本地开发。[整体验收报告](phases/01-foundation-vertical-slice/iterations/02-engineering-foundation/acceptance.md) · [PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
 
 ## Blockers
 
-团队内部 Core Fullnode 访问待取得。目标 Confura 契约在 Indexer 相关实现前确认，UTC 时间语义在相关 Schema 和覆盖规则冻结前确认，独立完整性在可信数据发布前验证。[风险与最晚解决时机](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md#验收条件与最晚解决时机)
+目标生产 Confura 部署仍待确认。公共主网契约用于候选开发基线。Core 业务时间已确认采用 Epoch Pivot Timestamp。团队内部 Core Fullnode 访问作为发布前的并行外部待办。[风险与最晚解决时机](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md#验收条件与最晚解决时机)
