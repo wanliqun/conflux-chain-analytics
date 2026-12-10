@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-CFX 正在索引共同窗，之后在隔离库按闭合 UTC 分段核验和登记。Meson 已验证真实小窗，从保存的 Checkpoint 继续共同窗回填，同时完成 HTTP。两流具备持续运行候选后可提前观察 UTC 日切。[CFX Draft PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15) · [Meson Decoder Draft PR #14](https://github.com/wanliqun/conflux-chain-analytics/pull/14) · [实际进度](phases/02-core-analytics-mvp/plan.md#实际进度)
+CFX 按原预算和 Checkpoint 继续共同窗索引，之后在隔离库按闭合 UTC 分段核验和登记。Meson 已完成共同窗 23 段登记，真实 HTTP 全窗返回 `complete`，候选交代码评审。两个 UTC 日切仍未验收。[CFX Draft PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15) · [Meson 成果 Draft PR #17](https://github.com/wanliqun/conflux-chain-analytics/pull/17) · [实际进度](phases/02-core-analytics-mvp/plan.md#实际进度)
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-目标窗口及实施参数已冻结。实际可信覆盖、Meson 事件位置历史证据和连续 UTC 日切仍需执行验证。目标环境发布待确认生产端点契约、访问控制和运行预算。[目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
+CFX 七天可信覆盖与真实 HTTP 尚待完成；双流持续运行与连续 UTC 日切仍待验证。目标环境发布待确认生产端点契约、访问控制和运行预算。[目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)

@@ -46,7 +46,8 @@ Iteration 06 与 07 的前置 Task 可独立推进。两流具备可运行候选
 - **I06-T02 人工验收通过。** 单段独立对账及程序登记、v1/v2 兼容和失效回归已验收。PR #13 已由人工合入 `main`（`fd5fea0`）。[实测及复跑](iterations/06-cfx-scale/i06-t02.md) · [PR #13](https://github.com/wanliqun/conflux-chain-analytics/pull/13)
 - **I06-T03 执行中。** 约 65 分钟的限界实验获人工验收，已启动共同窗隔离回填。完成索引后按闭合 UTC 段独立核验与程序登记。[运行记录](iterations/06-cfx-scale/i06-t03.md) · [限界结果](iterations/06-cfx-scale/i06-window.md) · [Draft PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15)
 - **I07-T02 Archive 人工验收通过。** `4593851` 完成目标高度 Archive 实测，原内部节点取证保留。PoD、原生 `eth_getLogs` 和共享窗口获得人工确认，证据随 PR #12 合入。
-- **I07-T03/T04 执行中。** Decoder `2279b2e` 原则上通过。Meson 工作流报告首段 8,000 块取得 9 条完成事件，其中 6 条 PoD，独立业务复算无差异，隔离库回滚、恢复、幂等及越权拒绝检查通过。已从 Checkpoint 继续共同窗回填，实际可信覆盖和真实 HTTP 尚待验证。[Decoder Draft PR #14](https://github.com/wanliqun/conflux-chain-analytics/pull/14)
+- **I07-T03 完成实测，待代码评审。** Decoder `2279b2e` 已原则通过。索引 `26bd5cd` 完成原生 RPC、独立 Checkpoint 和原子写入。首段 8,000 块取得 9 条完成事件，其中 6 条 PoD，独立业务复算无差异。隔离库回滚、恢复、幂等及越权拒绝检查通过。[Decoder Draft PR #14](https://github.com/wanliqun/conflux-chain-analytics/pull/14) · [Indexer Draft PR #16](https://github.com/wanliqun/conflux-chain-analytics/pull/16)
+- **I07-T04 七天验收候选，待代码评审。** `bbc3b32` 在隔离库登记共同窗全部 23 段，核对 209 条完成事件（155 条 PoD），未发现未知资产或金额。入向 56 笔，编码毛额 2,409,443.59825 PoD；出向 99 笔，2,521,224.335716 PoD。真实 HTTP 全窗 `complete`，并发 4 为 40/40、p95 11.75 ms。累计 1,144 次 RPC，三次超时均按原 Checkpoint 恢复，空库重放一致。数据源为同一 Archive，独立的是业务复算。[成果与证据 Draft PR #17](https://github.com/wanliqun/conflux-chain-analytics/pull/17)
 
 ## 执行授权与后续决策
 
