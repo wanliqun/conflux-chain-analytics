@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { setTimeout as wait } from 'node:timers/promises';
+import { type DurableMesonBudget, MesonBudgetExhausted, rpcStatus, transientMesonError } from './live-budget.js';
 import { ESPACE_ARCHIVE, isRangeLimit, MesonRpcError, type MesonRpc, type ReadMethod } from './rpc.js';
 
 type Params = Array<string | boolean | object>;
@@ -84,11 +85,12 @@ export class LiveMesonRpc implements MesonRpc {
   private stopped = false;
   private readonly stats = new Map<ReadMethod, {requests: number; failures: number; bytes: number; milliseconds: number}>();
   constructor(private readonly limits: Limits, private readonly signal?: AbortSignal,
-    private readonly endpoint = new URL(ESPACE_ARCHIVE)) {}
+    private readonly endpoint = new URL(ESPACE_ARCHIVE), private readonly budget?: DurableMesonBudget) {}
 
   snapshot() { return {requests: this.sent, methods: Object.fromEntries(this.stats)}; }
   checkBudget() {
     this.signal?.throwIfAborted();
+    this.budget?.check();
     if (this.stopped) throw new Error('Meson RPC paused; coordinate before restart');
     if (this.sent >= this.limits.requests || performance.now() - this.start >= this.limits.maxRuntimeMs) {
       throw new MesonRunLimit('Meson session reached its approved request or wall-time limit');
@@ -108,18 +110,34 @@ export class LiveMesonRpc implements MesonRpc {
       this.checkBudget();
       const remaining = Math.floor(this.start + this.limits.maxRuntimeMs - performance.now());
       if (remaining < this.limits.timeoutMs) throw new MesonRunLimit('insufficient approved wall time for another Meson request');
-      this.last = performance.now();
-      const id = ++this.sent;
+      const id = this.budget?.reserve(method, this.limits.timeoutMs) ?? this.sent + 1;
+      this.sent++;
+      if (this.budget && this.budget.status().remainingMs < this.limits.timeoutMs) {
+        this.budget.finish(id, 'aborted');
+        throw new MesonBudgetExhausted('Meson deadline too close after persisting the reservation');
+      }
       measure = this.stats.get(method) ?? {requests: 0, failures: 0, bytes: 0, milliseconds: 0};
       this.stats.set(method, measure);
       measure.requests++;
-      const response = await requestMeson(this.endpoint, id, {method, params}, this.limits.timeoutMs, this.signal);
+      this.last = performance.now();
+      let response: Awaited<ReturnType<typeof requestMeson>>;
+      try {
+        response = await requestMeson(this.endpoint, id, {method, params}, this.limits.timeoutMs, this.signal);
+      } catch (error) {
+        measure.failures++;
+        const status = rpcStatus(error);
+        const outcome = status === 429 || status === -32005 ? 'rate_limit' : this.signal?.aborted ? 'aborted' :
+          isRangeLimit(error) ? 'split' : error instanceof MesonRequestTimeout || transientMesonError(error) ? 'transient' : 'fatal';
+        if (outcome === 'rate_limit') this.stopped = true;
+        this.budget?.finish(id, outcome, status);
+        throw error;
+      }
+      const finalized = method === 'eth_getBlockByNumber' && params[0] === 'finalized' && response.result &&
+        typeof response.result === 'object' && 'number' in response.result && typeof response.result.number === 'string'
+        ? response.result.number : undefined;
+      this.budget?.finish(id, 'ok', undefined, finalized);
       measure.bytes += response.bytes;
       return response.result as T;
-    } catch (error) {
-      if (measure) measure.failures++;
-      if (error instanceof MesonRpcError && (error.code === 429 || error.code === -32005)) this.stopped = true;
-      throw error;
     } finally {
       if (measure) measure.milliseconds += Math.round(performance.now() - this.last);
       this.pending = false;

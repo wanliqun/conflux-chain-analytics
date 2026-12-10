@@ -2,14 +2,16 @@ import { setTimeout as wait } from 'node:timers/promises';
 import pg from 'pg';
 import { createDatabasePool } from '../database.js';
 import { MESON_LOCK } from './indexing.js';
-import { LiveMesonRpc, MesonRunLimit } from './live-rpc.js';
+import { DurableMesonBudget, MesonBudgetExhausted, MesonBudgetPaused, transientMesonError } from './live-budget.js';
+import { LiveMesonRpc, MesonRequestTimeout, MesonRunLimit } from './live-rpc.js';
 import { MesonRpcError } from './rpc.js';
 import { readMesonLiveConfig, runMesonCycle } from './live.js';
 import { checkMesonNetwork } from './window.js';
 
 const config = readMesonLiveConfig(process.env);
 const verifierUrl = process.env.CCA_MESON_VERIFIER_DATABASE_URL;
-if (!verifierUrl) throw new Error('CCA_MESON_VERIFIER_DATABASE_URL is required');
+const file = process.env.CCA_MESON_BUDGET_FILE;
+if (!verifierUrl || !file) throw new Error('CCA_MESON_VERIFIER_DATABASE_URL and CCA_MESON_BUDGET_FILE are required');
 const stop = new AbortController();
 let databaseFailure: Error | undefined;
 const abort = () => stop.abort();
@@ -19,8 +21,8 @@ process.once('SIGTERM', abort);
 const pool = createDatabasePool('cca-meson-live-indexer');
 const verifierPool = new pg.Pool({connectionString: verifierUrl, application_name: 'cca-meson-live-verifier',
   connectionTimeoutMillis: 2000, query_timeout: 2000});
-const rpc = new LiveMesonRpc({requests: config.requests, maxRuntimeMs: config.maxRuntimeMs, timeoutMs: 8000, intervalMs: 1050}, stop.signal);
 const databaseIdentity = 'SELECT current_database(),inet_server_addr(),inet_server_port()';
+
 try {
   const db = await pool.connect();
   db.on('error', connectionFailed);
@@ -35,23 +37,47 @@ try {
       if (JSON.stringify(indexIdentity.rows) !== JSON.stringify(verifierIdentity.rows)) {
         throw new Error('Meson indexer and registrar must use the same database');
       }
-      await checkMesonNetwork(rpc);
-      while (!stop.signal.aborted) {
-        rpc.checkBudget();
-        const result = await runMesonCycle(db, registrar, rpc, config);
-        console.info(JSON.stringify({meson: result, rpc: rpc.snapshot()}));
-        if (result.state === 'waiting_finality') await wait(config.pollMs, undefined, {signal: stop.signal});
+      const budget = new DurableMesonBudget(file, {startBlock: config.start.toString(), maxRequests: config.requests,
+        runtimeMs: config.maxRuntimeMs});
+      const rpc = new LiveMesonRpc({requests: config.requests, maxRuntimeMs: config.maxRuntimeMs, timeoutMs: 8000, intervalMs: 1050},
+        stop.signal, undefined, budget);
+      try {
+        budget.check();
+        const {rows: [checkpoint]} = await db.query<{next_block: string}>(`SELECT next_block FROM analytics.meson_checkpoint
+          WHERE contract->>'mode'='meson-live-v1' AND contract->>'streamStart'=$1 ORDER BY first_block DESC LIMIT 1`,
+        [config.start.toString()]);
+        budget.observeCheckpoint(BigInt(checkpoint?.next_block ?? config.start));
+        await checkMesonNetwork(rpc);
+        for (;;) {
+          rpc.checkBudget();
+          const result = await runMesonCycle(db, registrar, rpc, config);
+          if (result.state === 'indexed') budget.observeCheckpoint(BigInt(result.end));
+          console.info(JSON.stringify({meson: result, rpc: rpc.snapshot(), budget: budget.status()}));
+          if (result.state === 'waiting_finality') {
+            await wait(Math.min(config.pollMs, budget.status().remainingMs), undefined, {signal: stop.signal});
+          }
+        }
+      } catch (error) {
+        if (databaseFailure) {
+          budget.stop('fatal');
+          throw databaseFailure;
+        }
+        if (error instanceof MesonBudgetExhausted || error instanceof MesonRunLimit) budget.stop('budget');
+        else if (error instanceof MesonRpcError && (error.code === 429 || error.code === -32005)) {
+          budget.stop('rate_limit'); process.exitCode = 75;
+        } else if (error instanceof MesonBudgetPaused) {
+          // An ambiguous prior request or a previous limit stays persisted for operator reconciliation.
+          process.exitCode = 75;
+        } else if (stop.signal.aborted) budget.stop('signal');
+        else if (error instanceof MesonRequestTimeout || transientMesonError(error)) {
+          budget.stop('transient'); process.exitCode = 74;
+        } else { budget.stop('fatal'); throw error; }
+        console.info(`Meson runtime stopped: ${error}`);
+      } finally {
+        console.info(JSON.stringify({meson: 'stopped', rpc: rpc.snapshot(), budget: budget.status()}));
       }
     } finally { registrar.release(true); }
   } finally { db.release(true); }
-} catch (error) {
-  if (databaseFailure) throw databaseFailure;
-  if (error instanceof MesonRunLimit || stop.signal.aborted) console.info(`Meson runtime stopped: ${error}`);
-  else if (error instanceof MesonRpcError && (error.code === 429 || error.code === -32005)) {
-    process.exitCode = 75;
-    console.error(`Meson rate limit; coordinate before resuming: ${error.message}`);
-  } else throw error;
 } finally {
-  console.info(JSON.stringify({meson: 'stopped', rpc: rpc.snapshot()}));
   await Promise.all([pool.end(), verifierPool.end()]);
 }
