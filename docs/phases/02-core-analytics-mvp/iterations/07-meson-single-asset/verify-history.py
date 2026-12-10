@@ -83,6 +83,7 @@ def decode(calldata, event_name):
 
 
 def verify_direct(fixtures, abi):
+    operations = []
     expected_cases = [
         ('inbound_001', RELEASE, 'directRelease', '0x003c', 70_000_000_000),
         ('outbound_001', EXECUTE, 'directExecuteSwap', '0x01f5', 20_000_000_000),
@@ -114,7 +115,9 @@ def verify_direct(fixtures, abi):
             assert recipient == PROXY and sender == tx['from']
             assert expected['source_address'] == 'espace:' + sender
         assert int(transfer['data'], 16) == gross
+        operations.append(('espace:' + POD, direction, counterparty, 6, gross))
         print(name, tx['hash'], completion['log_index'], direction, counterparty, index, gross)
+    return operations
 
 
 def rpc_evidence(bundle, name):
@@ -129,6 +132,7 @@ def rpc_evidence(bundle, name):
 
 
 def verify_compact(fixtures, bundle, abi):
+    operations = []
     vectors = {}
     for vector in read_jsonl(fixtures / 'compact/events.jsonl'):
         key = vector['tx'], int(vector['index'], 16)
@@ -202,6 +206,7 @@ def verify_compact(fixtures, bundle, abi):
             'transferData': transfer['data'], 'topic': abi[event], 'encoded': encoded,
             'decimals': decimals, 'gross': str(gross * 10 ** (decimals - 6)),
         }, (tx_hash, index)
+        operations.append(('espace:' + token, direction, counterparty, decimals, gross * 10 ** (decimals - 6)))
         counts[direction] += 1
         by_encoding[encoded].append((tx_hash, index, int(transfer['data'], 16)))
         by_counterparty[(direction, counterparty)] += 1
@@ -210,6 +215,23 @@ def verify_compact(fixtures, bundle, abi):
     assert len(duplicate) == 2 and {payment[2] for payment in duplicate} == {105_213_851_000_000_000_000}
     print('Compact vectors:', dict(counts), 'across', len(by_counterparty), 'direction/counterparty pairs')
     print('Repeated encoding, distinct completion keys and ERC20 payments:', duplicate)
+    return operations
+
+
+def verify_groups(operations):
+    counts, amounts = Counter(), Counter()
+    for asset, direction, chain, decimals, raw in operations:
+        key = asset, direction, chain, decimals
+        counts[key] += 1
+        amounts[key] += raw
+    groups = []
+    for asset, direction, chain, decimals in sorted(counts):
+        key = asset, direction, chain, decimals
+        groups.append(dict(asset=asset, direction=direction, counterparty_chain=chain, decimals=decimals,
+                           count=counts[key], gross_asset_raw=str(amounts[key])))
+    expected = read_json(Path(__file__).with_name('regression-groups.json'))
+    assert len(operations) == 75 and len(groups) == 26 and groups == expected
+    print('PASS: 75 operations across 26 fixed asset/direction/counterparty groups')
 
 
 def verify_a0_controls(bundle, abi):
@@ -243,8 +265,9 @@ def main():
     parser.add_argument('fixtures', type=Path, help='Pinned testdata/meson directory')
     args = parser.parse_args()
     abi = abi_hashes(args.bundle)
-    verify_direct(args.fixtures, abi)
-    verify_compact(args.fixtures, args.bundle, abi)
+    direct = verify_direct(args.fixtures, abi)
+    compact = verify_compact(args.fixtures, args.bundle, abi)
+    verify_groups(direct + compact)
     verify_a0_controls(args.bundle, abi)
     print('PASS: fixed ABI topics/selectors, two ordinary receipts and all 73 compact vectors')
 
