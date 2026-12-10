@@ -252,4 +252,31 @@ test('versioned CFX migration, atomic writes, replay, resume, verification and r
     }
     await assert.rejects(indexer.query('UPDATE analytics.cfx_checkpoint SET upper_pivot_hash = \'altered\''), {code: '42501'});
   });
+
+  await t.test('v1 and v2 distinguish event inserts from canonical conflicts at proof anchors', async () => {
+    await migrator.query('TRUNCATE analytics.cfx_fact, analytics.cfx_raw_event, analytics.cfx_checkpoint, analytics.cfx_verification');
+    for (const kind of ['cfx-reviewed-v1', 'cfx-reviewed-v2']) {
+      for (const [label, first] of [['upper-anchor', from - 1n], ['event', from], ['lower-predecessor', from + 1n]]) {
+        const end = first + 1n;
+        const evidence = {kind, label, boundary: {lower: {at: {epoch: String(first)}}, upper: {at: {epoch: String(end)}}}};
+        await migrator.query(`INSERT INTO analytics.cfx_verification (first_epoch, last_epoch, status, utc_from, utc_to, evidence)
+          VALUES ($1, $2, 'verified', 1, 2, $3)`, [first - 1n, end, evidence]);
+      }
+    }
+    const contract = core.scanContract(from, from, 17);
+    const upperPivot = await core.pivotAt(from);
+    const raw = {...firstPage.logs.find(log => log.topics[0] === CROSS_SPACE_TOPICS.outcome), epochNumber: `0x${from.toString(16)}`};
+    const page = await new CfxPagePreparer(core).prepare({contract, previousCursor: null, upperPivot,
+      nextCursor: {blockNumber: '0x1', logIndex: raw.logIndex}, logs: [raw]});
+    await store.commitPage(page);
+    const summaries = async () => (await http.query(`SELECT evidence->>'kind' AS kind, evidence->>'label' AS label, status
+      FROM analytics.cfx_verification WHERE status <> 'conflict' ORDER BY kind, label`)).rows;
+    assert.deepEqual(await summaries(), ['cfx-reviewed-v1', 'cfx-reviewed-v2'].flatMap(kind => [
+      {kind, label: 'event', status: 'invalidated'},
+      {kind, label: 'lower-predecessor', status: 'verified'},
+      {kind, label: 'upper-anchor', status: 'verified'},
+    ]));
+    await store.recordConflict(from, from, {kind: 'finalized-pivot'});
+    assert((await summaries()).every(row => row.status === 'invalidated'));
+  });
 });

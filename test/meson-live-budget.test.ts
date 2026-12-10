@@ -112,6 +112,26 @@ test('transient failure is charged and restart cannot move the deadline or reset
   assert.throws(() => new DurableMesonBudget(file, config, () => 1).check(), MesonBudgetPaused);
 });
 
+test('a resumed worker stops both polling and request pacing at the original UTC deadline', {timeout: 1000}, async t => {
+  const file = workspace(t);
+  const start = 100_000;
+  const deadline = start + config.runtimeMs;
+  initializeMesonBudget(file, config, start);
+  let now = deadline - 50;
+  t.mock.method(performance, 'now', () => now - start);
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const budget = new DurableMesonBudget(file, config, () => now);
+  const worker = new LiveMesonRpc({...limits, intervalMs: 1050}, t.signal, undefined, budget);
+
+  const polling = assert.rejects(worker.waitForFinality(120_000), MesonBudgetExhausted);
+  const pacing = assert.rejects(worker.read('eth_chainId', []), MesonBudgetExhausted);
+  now = deadline;
+  t.mock.timers.tick(50);
+  await Promise.all([polling, pacing]);
+  assert.equal(worker.snapshot().requests, 0);
+  assert.equal(new DurableMesonBudget(file, config, () => now).status().totalUsed, 0);
+});
+
 test('catch-up target and capped count distinguish one stream reaching its initial finalized anchor', t => {
   const file = workspace(t);
   const small = {...config, maxRequests: 2};

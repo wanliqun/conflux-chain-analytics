@@ -15,7 +15,12 @@ const last = Number(lastText);
 const endpoint = 'https://main.confluxrpc.com/';
 const emitter = 'cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv';
 const fixture = '/evidence/phase1';
-const budgets = {attempts: 64, spacingMs: 260, wallMs: 75_000, bytes: 12 * 1024 ** 2,
+const batchSize = Number(process.env.CCA_MEASURE_BATCH ?? 64);
+const spacingMs = Number(process.env.CCA_MEASURE_RPC_SPACING_MS ?? 260);
+const attempts = Number(process.env.CCA_MEASURE_ATTEMPTS ?? 64);
+assert.ok([64, 256].includes(batchSize) && [260, 1000].includes(spacingMs));
+assert.ok(Number.isSafeInteger(attempts) && attempts > 0 && attempts <= 64);
+const budgets = {attempts, spacingMs, wallMs: 75_000, bytes: 12 * 1024 ** 2,
   writes: 1800, changedRows: 1200, relationBytes: 32 * 1024 ** 2, walBytes: 32 * 1024 ** 2};
 const read = new pg.Pool({connectionString: 'postgres://analytics_http:local_http@postgres:5432/analytics'});
 const tables = ['cfx_checkpoint', 'cfx_raw_event', 'cfx_fact', 'cfx_verification'];
@@ -86,7 +91,7 @@ async function index() {
         const [{filter, limit, reverse}] = params;
         const start = Number(BigInt(filter.fromEpoch));
         const end = Number(BigInt(filter.toEpoch));
-        assert.ok(start >= first && (start - first) % 64 === 0 && end === start + 63 && end <= last);
+        assert.ok(start >= first && (start - first) % batchSize === 0 && end === start + batchSize - 1 && end <= last);
         assert.equal(filter.address, emitter);
         assert.equal(limit, 100);
         assert.equal(reverse, false);
@@ -119,6 +124,7 @@ async function index() {
       row.code = payload.error?.code ?? null;
       row.logs = payload.result?.logs?.length ?? null;
       if (payload.error) row.rpcError = payload.error;
+      if (row.code === -32005 || row.http === 429) stop('shared RPC rate limit');
       return new Response(body, {status: response.status});
     } catch (error) {
       row.error = error.name;
@@ -155,7 +161,7 @@ async function index() {
     }
   };
   Object.assign(process.env, {DATABASE_URL: 'postgres://analytics_indexer:local_indexer@postgres:5432/analytics',
-    CCA_CONFURA_ENDPOINT: endpoint, CCA_CFX_START_EPOCH: '162118060', CCA_CFX_BATCH_EPOCHS: '64',
+    CCA_CONFURA_ENDPOINT: endpoint, CCA_CFX_START_EPOCH: '162118060', CCA_CFX_BATCH_EPOCHS: String(batchSize),
     CCA_CFX_PAGE_SIZE: '100', CCA_CFX_POLL_MS: '5000'});
   try {
     await import('./dist/src/indexer.js');

@@ -131,7 +131,7 @@ async function invalidateAfterInsert(client: pg.PoolClient, epoch: bigint) {
   await client.query(`
     UPDATE analytics.cfx_verification SET status = 'invalidated'
     WHERE status = 'verified' AND first_epoch <= $1 AND last_epoch >= $1
-      AND CASE WHEN evidence->>'kind' = 'cfx-reviewed-v1' THEN
+      AND CASE WHEN evidence->>'kind' IN ('cfx-reviewed-v1', 'cfx-reviewed-v2') THEN
         $1 >= (evidence #>> '{boundary,lower,at,epoch}')::bigint
         AND $1 < (evidence #>> '{boundary,upper,at,epoch}')::bigint
       ELSE true END

@@ -98,6 +98,32 @@ test('oversize results, approved run limits, and HTTP/RPC rate limits stop witho
   } finally {mock.close();}
 });
 
+test('finality polling respects the poll interval and the remaining session budget', {timeout: 1000}, async t => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const rpc = new LiveMesonRpc({requests: 10, timeoutMs: 100, maxRuntimeMs: 10_000, intervalMs: 1}, t.signal);
+
+  const nextPoll = rpc.waitForFinality(1000);
+  now = 1000;
+  t.mock.timers.tick(1000);
+  await nextPoll;
+
+  const deadline = assert.rejects(rpc.waitForFinality(3_600_000), MesonRunLimit);
+  now = 10_000;
+  t.mock.timers.tick(9000);
+  await deadline;
+  assert.equal(rpc.snapshot().requests, 0);
+});
+
+test('an abort interrupts finality polling', async () => {
+  const stop = new AbortController();
+  const rpc = new LiveMesonRpc({requests: 10, timeoutMs: 100, maxRuntimeMs: 10_000, intervalMs: 1}, stop.signal);
+  const interrupted = assert.rejects(rpc.waitForFinality(1000), {code: 'ABORT_ERR'});
+  stop.abort();
+  await interrupted;
+});
+
 test('segment witness reuse is local, deterministic after JSONB key ordering, and capped', async () => {
   let calls = 0;
   const rpc = new SegmentWitness({async read<T>() {calls++; return '0x406' as T;}});
