@@ -15,7 +15,7 @@
 
 Meson 运行入口是 `node dist/src/meson/run-live.js`，Indexer 与核验角色连接同一库。候选从区块 `162160037` 接续。[固定窗口及持续候选配置](https://github.com/wanliqun/conflux-chain-analytics/blob/codex/i08-meson-runtime/docs/phases/02-core-analytics-mvp/iterations/07-meson-single-asset/i08-meson-runtime.md) · [人工技术验收](https://github.com/wanliqun/conflux-chain-analytics/pull/18#issuecomment-7583207043)
 
-用户已批准 Meson 52 小时／8,000 次真 RPC，256／128 块、120 秒轮询、请求起点至少间隔 1.05 秒。追赶消耗在同一预算内单列，不算正式观测。#18 的进程内计数不能证明异常退出前的次数；联合候选需包含独立本地提交 `a3ba9d1`，不改 #18 的验收基线。
+用户已批准 Meson 52 小时／8,000 次真 RPC，256／128 块、120 秒轮询、请求起点至少间隔 1.05 秒。追赶消耗在同一预算内单列，不算正式观测。#18 的进程内计数不能证明异常退出前的次数；联合候选包含原则验收通过的独立提交 `a3ba9d1`（[Draft PR #19](https://github.com/wanliqun/conflux-chain-analytics/pull/19)），不改 #18 的验收基线。该工具限本次有界验收，不是产品级预算管理。
 
 `a3ba9d1` 在请求发出前持久扣额。容器替换重用同一预算目录、绝对 UTC 截止和剩余次数。正式启动才运行一次 `run-budget.js init`；恢复先检查 `status`，瞬时错误可在确认后用原配置重启，限流或未知结果保持暂停直至核对并记录 `ack`。禁外网的 Node 24 容器复跑 36/36，覆盖 `SIGKILL`、HTTP 429、`-32005`、503、续跑和到期。未验证整机断电；部署需校验持久卷和可信墙钟。尚未初始化正式预算。
 
@@ -23,9 +23,11 @@ Meson 运行入口是 `node dist/src/meson/run-live.js`，Indexer 与核验角�
 
 专用 `cca-i08-joint-postgres` 已应用 `001`–`005` 并恢复同一干净 Meson 快照。数据库不发布主机端口，Docker 网络禁止外部访问。导入前后四表摘要一致；有 23 条核验登记，新增 live evidence 和 conflict 均为 0。Meson registrar 可追加核验，不能写事件；HTTP 不可写核验。三个独立数据库会话验证两个流锁可同时持有、各自阻止重复 writer，释放 CFX 锁不影响 Meson 锁。实际 HTTP 验证两个路由；Meson 仍 `complete`，CFX 暂无快照，因此 `unavailable`。未执行模拟增量写入，主网 RPC 为 0。
 
+本地离线候选镜像 `cca-i08-joint:a3ba9d1`：Git SHA `a3ba9d1b959b3f47e60d88ac058d3136aff3599e`，包含父提交 `652821651590e7664ad3b9447382c521e4592bf1`；镜像 ID `sha256:48e411a927f8f3d98b1324d88c4a10db4a2142cc795bae4f7ee809e26a17c8a5`，Node `v24.23.0`。两份运行入口、迁移 005、`/readyz`、两条 OpenAPI 路由及 Meson 固定窗 `complete` 已复查。正式运行前核对人工合并后的树与候选一致；未启动任一增量进程，未初始化正式预算。
+
 ## 联合运行启动条件
 
-- CFX 七天任务仍按原授权运行。[只读快照入口](snapshot-cfx.py) 以独立进程等待索引、连续核验登记及 HTTP 检查均通过，再导出四张 CFX 表及 Data Version、末端锚点和账本散列。联合库只导入两条流的干净快照；对比规范锚点、Data Version、连续覆盖、查询结果和角色权限。已核验历史不发 RPC 重抓或重复登记。
+- CFX 七天任务因 Confura `-32603` 停机，[只读快照入口](snapshot-cfx.py) 未产生正式快照。恢复后须完成索引、连续核验登记和 HTTP 检查，再导出四张 CFX 表及 Data Version、末端锚点和账本散列。联合库只导入两条流的干净快照；对比规范锚点、Data Version、连续覆盖、查询结果和角色权限。已核验历史不发 RPC 重抓或重复登记。
 - 在装入真实 CFX 快照的联合库上复核 `005` 升级结果，验证 CFX 以原末端 Checkpoint 接续，不因部署切换返回到起点。单进程 HTTP 读取两流；各 Indexer 单独运行，保持锁与故障隔离。连续登记复用 CFX 单段复算及 Meson 同源独立业务复算，禁止未授权写入。
 - CFX 七天授权不能自动外推到新范围。其增量预检需列出起始位置、截至第二个日切完成的时间上限、公共和独立端点请求预算、最大频率、失败停止条件及预计追赶量。先用七天实测估算，不影响正在执行的 CFX 回填。
 - 正式观测从实际启动时刻记录，保留两流索引和核验截止点、UTC 边界 finalized 后的查验、HTTP 状态、请求量、重试及库成本。联合环境未启动，两个真实 UTC 午夜尚待观察。

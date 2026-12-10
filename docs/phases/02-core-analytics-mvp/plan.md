@@ -44,11 +44,11 @@ Iteration 06 与 07 的前置 Task 可独立推进。两流具备可运行候选
 - **I06-T01 人工验收通过。** 两个 256-epoch 样本完成索引、独立对账及性能测量。PR #11 已由人工合入 `main`（`a23d76b`）。[实验及验收](iterations/06-cfx-scale/i06-t01.md) · [PR #11](https://github.com/wanliqun/conflux-chain-analytics/pull/11)
 - **I07-T01 历史回归通过。** 原提交 `26ea422` 保留在独立工作树历史。包含历史证据的 PR #12 已由人工合入 `main`（`19ac07d`）。[PR #12](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
 - **I06-T02 人工验收通过。** 单段独立对账及程序登记、v1/v2 兼容和失效回归已验收。PR #13 已由人工合入 `main`（`fd5fea0`）。[实测及复跑](iterations/06-cfx-scale/i06-t02.md) · [PR #13](https://github.com/wanliqun/conflux-chain-analytics/pull/13)
-- **I06-T03 执行中。** 约 65 分钟的限界实验获人工验收，已启动共同窗隔离回填。完成索引后按闭合 UTC 段独立核验与程序登记。[运行记录](iterations/06-cfx-scale/i06-t03.md) · [限界结果](iterations/06-cfx-scale/i06-window.md) · [Draft PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15)
+- **I06-T03 因 RPC 错误暂停。** 公共 Confura 在第 6,472 次请求返回 `-32603`，447/706 批已持久化，末端 epoch `162093791`。无 429 或 `-32005`，独立核验尚未开始。保留现有容器、数据库、预算和证据；待确认从原 Checkpoint 恢复。[运行记录](iterations/06-cfx-scale/i06-t03.md) · [Draft PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15)
 - **I07-T02 Archive 人工验收通过。** `4593851` 完成目标高度 Archive 实测，原内部节点取证保留。PoD、原生 `eth_getLogs` 和共享窗口获得人工确认，证据随 PR #12 合入。
 - **I07-T03 固定七天业务交付已获人工原则验收。** Decoder `2279b2e` 与索引 `26bd5cd` 交付原生 RPC、独立 Checkpoint 和原子写入。首段 8,000 块取得 9 条完成事件，其中 6 条 PoD，独立业务复算无差异。隔离库回滚、恢复、幂等及越权拒绝检查通过。[Decoder PR #14](https://github.com/wanliqun/conflux-chain-analytics/pull/14) · [Indexer PR #16](https://github.com/wanliqun/conflux-chain-analytics/pull/16)
 - **I07-T04 固定七天业务交付已获人工原则验收。** `bbc3b32` 在隔离库登记共同窗全部 23 段，核对 209 条完成事件（155 条 PoD），未发现未知资产或金额。入向 56 笔，编码毛额 2,409,443.59825 PoD；出向 99 笔，2,521,224.335716 PoD。真实 HTTP 全窗 `complete`，并发 4 为 40/40、p95 11.75 ms。累计 1,144 次 RPC，三次超时均按原 Checkpoint 恢复，空库重放一致。数据源为同一 Archive，独立的是业务复算。[成果与证据 PR #17](https://github.com/wanliqun/conflux-chain-analytics/pull/17)
-- **I08-T01 联合准备中。** Meson `6528216` 隔离技术已获人工验收。[PR #18](https://github.com/wanliqun/conflux-chain-analytics/pull/18) 已 Ready for Review，目标为 `main`，只含持续运行变更。父 PR #14、#16、#17 已按顺序人工合并（`ff2aa28`、`c52d224`、`88a7b33`）。独立本地提交 `a3ba9d1` 持久化请求扣额、UTC 截止和限流暂停，断网容器复跑 36/36，无主网请求。CFX 待七天任务完成后导出一致快照。联合持续运行和真实日切均未开始。[联合运行预检](iterations/08-mvp-acceptance/runtime-preflight.md)
+- **I08-T01 联合准备中。** Meson [PR #18](https://github.com/wanliqun/conflux-chain-analytics/pull/18) 隔离技术已验收，等人工合并。父 PR #14、#16、#17 已合并（`ff2aa28`、`c52d224`、`88a7b33`）。持久预算 `a3ba9d1` 原则验收通过，独立 [Draft PR #19](https://github.com/wanliqun/conflux-chain-analytics/pull/19) 基于 #18，不改产品预算范围。断网复跑 36/36，联合候选镜像已核对 Meson 固定窗，无主网请求。CFX 快照、联合持续运行和真实日切尚未完成。[联合运行预检](iterations/08-mvp-acceptance/runtime-preflight.md)
 
 ## 执行授权与后续决策
 
