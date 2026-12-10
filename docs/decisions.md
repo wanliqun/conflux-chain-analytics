@@ -185,6 +185,10 @@ Phase 1 早期按目标协议源码、真实链上样本和可控测试确认规
 
 Meson 统一使用 `https://evm.confluxrpc.com`。用户确认其 Full State 和 Archive 能力，I07-T02 仍需取证目标区块及方法。优先评估 `eth_getLogs`，若契约完整可靠且成本可接受则采用；否则依据实测选择 `eth_scanLogs`，按需以原生接口交叉验证。资产映射、ABI 和金额规则按可证明的生效区间复用，区间证据须支持实际生效边界。已验收 CFX 的双路径本轮继续沿用，Phase 1 证据原样保留。本决策修订 A-02 的 Meson 采集约束和 A-03 的常规登记证据来源边界，保留 finalized、完整性、精确金额、版本绑定、受控登记和事务失效。[DATA-04](requirements.md#数据覆盖时效与质量) · [AD-08](architecture.md#ad-08-verification-architecture)
 
+#### Phase 2 MVP 实施冻结
+
+2026-12-10，用户验收 I06-T02、CFX 限界扩窗及 I07-T02 Archive 取证，原则上通过 I07-T03 Decoder。批准两流继续实施并在隔离库登记。冻结的首发资产、入口、参数和共同验收范围以 Phase 2 Spec 和 Design 为准。PoD 映射与金额按完成事件的实际位置取证，其他索引也须检查。7 天目标范围与实际完成的覆盖分别报告。[Phase 2 Spec](phases/02-core-analytics-mvp/spec.md#交付范围) · [Phase 2 Design](phases/02-core-analytics-mvp/design.md)
+
 ### A-04 Service Interface & Delivery Boundary
 
 本项目交付 Analytics Service、只读 HTTP API、OpenAPI Schema、API 文档、调用示例和真实 HTTP 验收。接口负责表达业务语义、参数约束、错误与数据质量。Vertical Slice 独立验收从真实主网数据经过 Indexer、数据库和 Analytics Service，到实际 HTTP 响应。[AD-06](architecture.md#ad-06-service-interface) · [项目验收](requirements.md#q4-交付范围与验收)
