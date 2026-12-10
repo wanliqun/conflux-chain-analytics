@@ -1,6 +1,6 @@
 # Phase 1 Plan
 
-**规划原则上通过评审 · Iteration 03 进行中** · [Phase 1](phase.md) · [验收条件](spec.md#阶段验收)
+**规划原则上通过评审 · Iteration 04 已验收** · [Phase 1](phase.md) · [验收条件](spec.md#阶段验收)
 
 先做专项验证。工程基础在单独获授权后可与取证交错进行，其迁移和运行入口不依赖具体完成证据。CFX 生产索引依赖已复核的取证结论。HTTP 的契约和固定输入试验可在索引期间推进，完整业务交付依赖实际落库事实和核验记录。
 
@@ -28,6 +28,6 @@
 
 ## 当前进度
 
-Iteration 01 研究成果已于 2026-12-09 有条件验收。Iteration 02 已通过人工验收。Iteration 03 从该验收基线开展，内部 Core Fullnode 访问继续并行跟踪。Phase 1 验收项均未执行。[Iteration 01 整体验收报告](iterations/01-protocol-data-source-validation/acceptance.md)
+Iteration 01 和 03 已有条件验收，Iteration 02 已通过人工验收。2026-12-10 用户确认 Iteration 04 整体验收通过，PR #8 已由人工合并。下一轮按 I05-T01、I05-T02 汇总 Phase 1 验收证据。[Iteration 04 整体验收报告](iterations/04-analytics-http/acceptance.md)
 
 [Current](../../current.md) · [Workflow 的 Task 和 PR 约定](../../workflow.md#5-task-与-pr)
