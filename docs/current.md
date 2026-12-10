@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-CFX 七天可信覆盖与真实 HTTP 尚待完成。联合运行需恢复 CFX 快照，按实测和追赶量取得 CFX 增量预算。Meson 预算已批，持久计量是异常重启的前置条件。两个真实 UTC 日切尚未开始。[联合预检](phases/02-core-analytics-mvp/iterations/08-mvp-acceptance/runtime-preflight.md) · [目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
+CFX 七天可信覆盖与真实 HTTP 尚待完成。联合运行需恢复 CFX 快照，按实测和追赶量取得 CFX 增量预算。Meson 持久计量本地验证通过，联合运行需使用包含该提交的候选并挂载同一持久目录。两个真实 UTC 日切尚未开始。[联合预检](phases/02-core-analytics-mvp/iterations/08-mvp-acceptance/runtime-preflight.md) · [目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)

@@ -15,7 +15,9 @@
 
 Meson 运行入口是 `node dist/src/meson/run-live.js`，Indexer 与核验角色连接同一库。候选从区块 `162160037` 接续。[固定窗口及持续候选配置](https://github.com/wanliqun/conflux-chain-analytics/blob/codex/i08-meson-runtime/docs/phases/02-core-analytics-mvp/iterations/07-meson-single-asset/i08-meson-runtime.md) · [人工技术验收](https://github.com/wanliqun/conflux-chain-analytics/pull/18#issuecomment-7583207043)
 
-用户已批准 Meson 52 小时／8,000 次真 RPC，256／128 块、120 秒轮询、请求起点至少间隔 1.05 秒。追赶消耗在同一预算内单列，不算正式观测。#18 的进程内计数仅在段末或退出输出，崩溃时不够作为续跑上限的证据。启动前补齐每次请求先持久扣额、固定绝对截止时间和限流停机记账；重启不清零，不自动解除限流暂停。
+用户已批准 Meson 52 小时／8,000 次真 RPC，256／128 块、120 秒轮询、请求起点至少间隔 1.05 秒。追赶消耗在同一预算内单列，不算正式观测。#18 的进程内计数不能证明异常退出前的次数；联合候选需包含独立本地提交 `a3ba9d1`，不改 #18 的验收基线。
+
+`a3ba9d1` 在请求发出前持久扣额。容器替换重用同一预算目录、绝对 UTC 截止和剩余次数。正式启动才运行一次 `run-budget.js init`；恢复先检查 `status`，瞬时错误可在确认后用原配置重启，限流或未知结果保持暂停直至核对并记录 `ack`。禁外网的 Node 24 容器复跑 36/36，覆盖 `SIGKILL`、HTTP 429、`-32005`、503、续跑和到期。未验证整机断电；部署需校验持久卷和可信墙钟。尚未初始化正式预算。
 
 ## 实测：联合库就绪，未启动主网同步
 
