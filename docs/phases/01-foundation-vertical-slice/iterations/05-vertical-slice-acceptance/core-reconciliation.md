@@ -1,6 +1,6 @@
 # I05-T01 · 内部 Core 固定窗对账
 
-2026-12-10 11:50（UTC+8）开始取证，候选基线为 PR #8 合并提交 `e83ecbb`。内部 Core 返回的 41 条日志与 I03 真实索引快照逐事件对齐。两条 CS-01 事实及金额复算一致。只读 `prepare` 已生成待核验版本，后端独立性与 verified 登记均待人工确认。
+2026-12-10 11:50（UTC+8）开始取证，候选基线为 PR #8 合并提交 `e83ecbb`。内部 Core 返回的 41 条日志与 I03 真实索引快照逐事件对齐。两条 CS-01 事实及金额复算一致。只读 `prepare` 生成待复核版本，随后获人工批准并完成隔离库登记。
 
 ## RPC 与链身份
 
@@ -28,18 +28,18 @@
 
 内部入口报告的客户端版本与 I01 公共 Confura 所见的 `55385e2` 不同。内部入口也实际提供了 I01 公共入口未开放的 epoch 回执方法。分段日志、单笔回执及两端 epoch 回执彼此对齐。HTTP 响应没有提供可识别上游的 `Via`、`Age` 或 `X-Cache` 字段。版本、方法支持和查询一致性提供了可复核的对照，实际数据路由仍缺少运维证据。
 
-请节点负责人确认本次取证时段的三项信息。第一，`cfx_getLogs` 的路由及日志数据来自哪个 Core 节点或存储。第二，`cfx_getTransactionReceipt`、`cfx_getEpochReceipts`、块头及 finalized 查询各自的实际后端。第三，上述方法是否可能经过生产 Confura 的索引、共享缓存、代理或回退路径，以及可标识该时段部署的记录。可脱敏提供路由配置或请求链路证明。
+2026-12-10 人工确认内部 Core Fullnode 用于 `getLogs`、receipt、block 和 finalized 的 RPC 直接查询独立节点数据，且无 Confura 索引、共享业务缓存和回退。确认补足实际数据路由的证据。逐事件与 UTC 结果来自原始 RPC 归档。
 
 | 条件 | 当前判断 |
 |---|---|
 | I01-AC-01 | 参考版本、ABI 和固定输入已锁定，内部节点版本已取证。生产 Confura 部署标识仍未验证。 |
 | I01-AC-02 | 目标生产 Confura 扫描契约仍未验证。此轮实测内部 Core `getLogs` 与回执。公共 Confura 的候选契约保留先前证据。 |
-| I01-AC-04 | 窄窗枚举、边界及可重复复算已实测。后端独立性未证实，验收项保持未验证。 |
+| I01-AC-04 | 通过固定主网窄窗。后端独立性获人工确认，枚举、UTC 边界和复算均有证据。 |
 | P1-AC-01 | 固定历史技术回归通过。合并后候选的 PostgreSQL 持久化回归 8 项通过，原 Go 回放、TS 事实和协议复算一致。已知旧 Go 行为和获批口径差异见 Plan，阶段人工验收待汇总。 |
-| P1-AC-02 | 固定窗逐事件对账和 UTC 边界校验通过。独立性、人工核验及登记未完成，验收项开放。 |
+| P1-AC-02 | 固定窗通过。逐事件和 UTC 边界由独立 Core 证实，经人工核验后登记。 |
 
 ## 人工核验
 
 在隔离 PostgreSQL 17.12 恢复 I03 实际索引快照，用 HTTP 只读角色对本轮 UTC 锚点执行 `prepare`，获得 Data Version `7e0b9c9a6d4465ec2804a8d0cfbb8b48312e67542d7df798329a6e49a367bec3`。解析状态为 2 条 resolved、39 条 raw-only、0 条 unresolved。真实 HTTP 返回 200、`unavailable` 和空指标，核验表记录数为 0。[prepare 和 HTTP 原始结果](prepare-evidence.json)
 
-建议在负责人确认独立路由且人工确认 Data Version 后，登记上述 UTC 半开区间。登记前重新核对候选库的数据版本、Checkpoint 及冲突状态。完成登记后再验证真实 HTTP 的 `complete` 结果及样本回执。后续命令见 Design。[执行顺序](design.md#执行顺序)
+人工授权仅覆盖上述固定窗 Data Version。重新恢复隔离库并使用 `analytics_http` 执行 `prepare`，数据版本一致、已完成 Checkpoint 有效、无解析阻断或冲突。`analytics_migrator` 随后以真实独立取证引用登记 `verified`。同窗 HTTP 200 从 `unavailable` 转为 `complete`，独立回执与响应样本逐项一致。[HTTP 验收](acceptance.md) · [登记及响应归档](fixed-http-acceptance.json.gz)

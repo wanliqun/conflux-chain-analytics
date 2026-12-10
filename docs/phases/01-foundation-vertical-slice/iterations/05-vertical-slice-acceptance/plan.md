@@ -1,16 +1,16 @@
 # Iteration 05 · Vertical Slice Acceptance Plan
 
-**2026-12-10 · I05-T01 固定回归、内部 Core 对账与只读 prepare 完成，等待人工核验** · [Spec](spec.md) · [Design 与执行命令](design.md) · [对账证据](core-reconciliation.md) · [Draft PR #10](https://github.com/wanliqun/conflux-chain-analytics/pull/10)
+**2026-12-10 · I05-T01 完成正式核验及 HTTP 验收** · [Spec](spec.md) · [Design 与执行命令](design.md) · [对账证据](core-reconciliation.md) · [Draft PR #10](https://github.com/wanliqun/conflux-chain-analytics/pull/10)
 
 | Task | 当前进度 | 完成条件 |
 |---|---|---|
-| I05-T01 · 固定回归与首发独立对账 | 三方复算、内部节点枚举和边界校验已完成。已在隔离库执行只读 prepare，待确认实际后端和 Data Version。 | 节点负责人确认后端独立性。人工复核并授权登记，登记后真实 HTTP 统计与独立回执对齐。 |
+| I05-T01 · 固定回归与首发独立对账 | 三方复算、内部节点枚举和边界校验已完成。人工独立性和指定版本获批，隔离库登记及真实 HTTP 验收完成。 | 节点负责人确认后端独立性。人工复核并授权登记，登记后真实 HTTP 统计与独立回执对齐。 |
 | I05-T02 · 增量与恢复验收 | 待 I05-T01 完成。I03 的窄窗同步及故障恢复证据可用于复跑。 | 新增已核验范围在 HTTP 可见，恢复与一次性完整运行结果一致。提交 P1-AC-01–04 供人工验收。 |
 
 ## 固定版本与输入
 
 - Go 参考提交 `6677cb31e5c913da14d6a811b5ff795d80e939bd`。在临时目录导出固定源码，用 Go 1.23.0 执行旧原生 CFX 夹具、零额和 Withdraw topic 测试，再用 `SelectNativeValueLogs` 和 `DecodeScanLogs` 处理 I01 的 41 条原始输入。账本位置中的物理块哈希来自 Go 的原始输入，旧事实本身没有用它作为主键。[Go 回放入口](replay-go.go)
-- TS 候选为 PR #8 合并提交 `e83ecbb5226331e8be62da9640c438072c456bbc`，运行代码与已验收提交 `bc0292f` 一致。Node 24.23.0 和 PostgreSQL 17.12 的最终 I04 回归已通过，本轮对合并候选再次执行存储测试，8 项通过。内部节点对账复用 I03 `9022b4f` 的真实落库归档，SHA-256 为 `9c14234ebe578a6834e8f7a707ec1509bbbabcaaf321ae5ee11554b3979787f0`。I05 评审以 [I04 验收文档 PR #9](https://github.com/wanliqun/conflux-chain-analytics/pull/9) 的分支为基线。[TS 实测归档](../03-cfx-indexing/i03-t05-mainnet-evidence.json.gz) · [I04 复跑](../04-analytics-http/acceptance.md#复跑)
+- TS 候选为 PR #8 合并提交 `e83ecbb5226331e8be62da9640c438072c456bbc`，运行代码与已验收提交 `bc0292f` 一致。Node 24.23.0 和 PostgreSQL 17.12 的最终 I04 回归已通过，本轮对合并候选再次执行存储测试，8 项通过。内部节点对账复用 I03 `9022b4f` 的真实落库归档，SHA-256 为 `9c14234ebe578a6834e8f7a707ec1509bbbabcaaf321ae5ee11554b3979787f0`。[I04 验收文档 PR #9](https://github.com/wanliqun/conflux-chain-analytics/pull/9) 已合入 `main`（`ea2be7d`），Draft PR #10 的基线为 `main`。[TS 实测归档](../03-cfx-indexing/i03-t05-mainnet-evidence.json.gz) · [I04 复跑](../04-analytics-http/acceptance.md#复跑)
 - 固定 I01 的归档、ABI 摘要和标准结果。协议依据为固定 Conflux Rust `6e2e837c8271695b139e491f50e586ebd8ed10c8`、I01-T03 可控执行和两笔旧交易的完整回执。I01-T04 使用独立 ABI 解码复算，但其主网日志来源为 Confura。[协议证据](../../../../research/crossspace-cfx/i01-t03.md) · [固定输入及 SHA-256](../../../../research/crossspace-cfx/i01-t04-expected.json)
 
 ## 实际结果与差异
@@ -52,4 +52,4 @@ python3 "$iteration/reconcile.py" --rpc-capture "$iteration/core-rpc.json.gz" \
 cmp "$iteration/core-reconciliation.json" "$scratch/core-reconciliation.json"
 ```
 
-本轮实时调用及只读 `prepare` 结果见[对账报告](core-reconciliation.md)。P1-AC-02 尚待独立性和核验登记，P1-AC-03 尚待登记后 HTTP 追溯，P1-AC-04 留待 I05-T02。
+本轮实时调用、人工确认及登记见[对账报告](core-reconciliation.md)。P1-AC-01、02 的固定窗证据齐备，P1-AC-03 的内部接口结果及发布缺口见[验收报告](acceptance.md)，P1-AC-04 留待 I05-T02。

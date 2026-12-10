@@ -2,7 +2,7 @@
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
 - Iteration: [05 · Vertical Slice Acceptance](phases/01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/plan.md)
-- Activity: I05-T01 内部 Core 固定窗对账与只读 prepare 完成，等待人工核验
+- Activity: I05-T01 固定窗核验登记及 HTTP 验收完成
 
 ## Context
 
@@ -16,7 +16,7 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-请 Core 节点负责人确认日志和回执方法的后端独立性。人工复核固定窗对账、UTC 边界与待核验 Data Version，取得登记授权后再继续。[I05-T01 证据与状态](phases/01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/core-reconciliation.md)
+按授权继续 I05-T02，验证相邻 finalized 范围的独立对账、HTTP 覆盖推进和进程恢复。[I05-T01 证据与状态](phases/01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/core-reconciliation.md)
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
@@ -26,4 +26,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-目标生产 Confura 部署和扫描契约仍待复验。内部 Core Endpoint 已可用，实际查询路径的独立性待负责人确认，verified 登记待人工授权。[I05 核验条件](phases/01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/core-reconciliation.md#人工核验)
+目标生产 Confura 部署和扫描契约仍待复验。内部 Core 查询独立性已获人工确认，指定固定窗已在隔离库登记 verified。[I05 核验条件](phases/01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/core-reconciliation.md#人工核验)
