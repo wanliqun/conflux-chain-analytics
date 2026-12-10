@@ -10,6 +10,13 @@ const cap = Number(process.env.ACCEPT_CFX_REQUESTS);
 const upstream = globalThis.fetch;
 let attempts = 0;
 let statusRead = false;
+const fault = process.env.ACCEPT_CFX_FAULT;
+let scans = 0;
+
+async function hold(signal) {
+  await delay(60_000, undefined, { signal });
+  throw new Error('acceptance RPC hold timed out');
+}
 
 globalThis.fetch = async (input, init) => {
   assert.equal(new URL(input).href, endpoint);
@@ -39,6 +46,15 @@ globalThis.fetch = async (input, init) => {
       assert.equal(BigInt(page.filter.toEpoch), last);
       assert.equal(page.reverse, false);
       assert.equal(page.filter.address, 'cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv');
+      scans++;
+      if (fault === 'outage') {
+        process.send({ request, injected: fault });
+        throw new TypeError('injected upstream disconnect');
+      }
+      if (fault === 'after-page' && scans === 2) {
+        process.send({ request, injected: fault });
+        await hold(init.signal);
+      }
       break;
     }
     default:
@@ -57,5 +73,9 @@ globalThis.fetch = async (input, init) => {
   const payload = await response.clone().json().catch(() => null);
   if (method === 'cfx_getStatus' && response.ok && payload?.result) statusRead = true;
   process.send({request, httpStatus: response.status, response: payload, elapsedMs: Math.round(performance.now() - start)});
+  if (method === 'cfx_scanLogs' && fault === 'before-page' && response.ok && payload?.result?.logs?.length) {
+    process.send({ request, injected: fault });
+    await hold(init.signal);
+  }
   return response;
 };

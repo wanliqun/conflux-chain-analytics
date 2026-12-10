@@ -4,6 +4,8 @@
 
 先交付可查证的双向 CFX，再扩展到两域核心统计、持续运行和目标环境发布。交付层级与质量要求以已确认文档为准。[Blueprint v1.0](blueprint.md) · [Q4 交付范围与验收](requirements.md#q4-交付范围与验收) · [Product Architecture](architecture.md)
 
+2026-12-10，Phase 1 可信 Vertical Slice 有条件整体验收通过。Phase 2 已获规划授权。目标环境发布条件继续按验收记录跟踪。[Phase 1 人工验收](phases/01-foundation-vertical-slice/acceptance.md)
+
 | Phase | 目标与核心范围 | 主要依赖 | 退出条件 |
 |---|---|---|---|
 | [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md) | 近期 finalized 主网窄窗内打通原生 CFX 的索引、PostgreSQL、分析和 HTTP。 | CrossSpaceCall 完成证据、目标 Confura 分页契约和独立链上来源。 | 双向金额、次数、净量和日趋势可通过实际 HTTP 查验。固定回归、同窗独立对账、增量和恢复满足阶段验收。 |

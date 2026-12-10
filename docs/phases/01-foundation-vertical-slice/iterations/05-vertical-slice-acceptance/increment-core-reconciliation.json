@@ -1,0 +1,92 @@
+{
+  "source": "internal Core RPC",
+  "goCompared": false,
+  "logs": 28,
+  "facts": [
+    {
+      "block_hash": "0xada074e95962f4961005e0a211165786d4254610b85538dfcb5a00310d9f19de",
+      "log_index": "0",
+      "epoch": "162118178",
+      "tx_hash": "0x73f50558775fde37c8fbf1fbf39a4139bfa21f88ae065c73d0a25b4e9249f1f7",
+      "tx_log_index": "0",
+      "event_name": "Call",
+      "amount_drip": "50000000000000000000",
+      "event_timestamp": "1796716892",
+      "physical_timestamp": "1796716892",
+      "pivot_hash": "0xada074e95962f4961005e0a211165786d4254610b85538dfcb5a00310d9f19de",
+      "source_address": "0x2e1dd72b44ce10322aa738785037054ef06829a3",
+      "destination_address": "0x62b0873055bf896dd869e172119871ac24aea305"
+    },
+    {
+      "block_hash": "0xfe88be58b685c77a749a42ce8a2d029f01376abce31e3063683f3788d779fa2d",
+      "log_index": "0",
+      "epoch": "162118169",
+      "tx_hash": "0x08b9f8e73a3b8109ba3faae7005ec1f6c40b4c59a8b210531351233b66e083f4",
+      "tx_log_index": "0",
+      "event_name": "Call",
+      "amount_drip": "30000000000000000000",
+      "event_timestamp": "1796716869",
+      "physical_timestamp": "1796716869",
+      "pivot_hash": "0xfe88be58b685c77a749a42ce8a2d029f01376abce31e3063683f3788d779fa2d",
+      "source_address": "0x2e1dd72b44ce10322aa738785037054ef06829a3",
+      "destination_address": "0x62b0873055bf896dd869e172119871ac24aea305"
+    }
+  ],
+  "comparison": {
+    "missing": [],
+    "extra": [],
+    "duplicates": [
+      0,
+      0
+    ],
+    "payload_conflicts": [],
+    "address_spelling_differences": 28,
+    "transaction_index_differences": []
+  },
+  "daily": {
+    "2026-12-08": {
+      "Call_count": 2,
+      "Call_drip": "80000000000000000000",
+      "net_drip": "80000000000000000000"
+    }
+  },
+  "review": {
+    "utcFrom": "1796716849",
+    "utcTo": "1796716948",
+    "lower": {
+      "at": {
+        "epoch": "162118162",
+        "timestamp": "1796716851",
+        "hash": "0x11a039aae69de07ecce8a9afbe34052e1ab05a15006d8dccbe9f496efb06dc95",
+        "parentHash": "0xeaffc3fa0b42f0592605a9381358eaca59169fcd03bd7f45d3c96b048787dafd"
+      },
+      "previous": {
+        "epoch": "162118161",
+        "timestamp": "1796716848",
+        "hash": "0xeaffc3fa0b42f0592605a9381358eaca59169fcd03bd7f45d3c96b048787dafd",
+        "parentHash": "0xd755af617b6efe939f12d1399375f86f6c0553d1589485812e530b6105caf8db"
+      }
+    },
+    "upper": {
+      "at": {
+        "epoch": "162118194",
+        "timestamp": "1796716948",
+        "hash": "0xc5d9574a420d0b4a0683c06de9fc37a72555569ebdeb23e063d7681551662fe0",
+        "parentHash": "0xd2fae246ae09a937f5f9f7ed446cf4f50405044b2f60fa515cb56eedb6869928"
+      },
+      "previous": {
+        "epoch": "162118193",
+        "timestamp": "1796716946",
+        "hash": "0xd2fae246ae09a937f5f9f7ed446cf4f50405044b2f60fa515cb56eedb6869928",
+        "parentHash": "0x929586739d2a757361f55bdb043d3e44f292e8cd58e73ee9cdcb305b7f714db1"
+      }
+    }
+  },
+  "node": {
+    "chainId": "0x405",
+    "networkId": "0x405",
+    "clientVersion": "conflux-rust/v3.1.1-f98f6c5-20261022/x86_64-linux-gnu/rustc1.94.1",
+    "latestFinalized": "0x9aa79f0"
+  },
+  "receiptPositions": []
+}
