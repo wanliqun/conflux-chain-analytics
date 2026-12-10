@@ -1,7 +1,7 @@
 # Current
 
 - Phase: [02 · Core Analytics & MVP](phases/02-core-analytics-mvp/spec.md)
-- Activity: Phase 2 规划已冻结，I06-T01 成果待评审 · [Spec](phases/02-core-analytics-mvp/spec.md) · [Design](phases/02-core-analytics-mvp/design.md) · [Plan](phases/02-core-analytics-mvp/plan.md)
+- Activity: I06-T01 已通过人工验收，推进 I06-T02 与 I07-T02 · [Spec](phases/02-core-analytics-mvp/spec.md) · [Design](phases/02-core-analytics-mvp/design.md) · [Plan](phases/02-core-analytics-mvp/plan.md)
 
 ## Context
 
@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-人工评审 I06-T01 的实测、扩窗估算与核验自动化建议。并行的 I07-T01 已完成离线复核并独立提交 `26ea422`，成果在 `codex/iteration-07` 工作树，待评审。[CFX 实验结果](phases/02-core-analytics-mvp/iterations/06-cfx-scale/i06-t01.md)
+I06-T02 在隔离库验证有授权的单段程序核验，并对比限界范围参数。已有 Meson 聊天推进 I07-T02，保留原则上通过的 I07-T01 提交 `26ea422`。PR #11 等待人工合并，两条工作流在合并后同步基线。[CFX 实验及验收](phases/02-core-analytics-mvp/iterations/06-cfx-scale/i06-t01.md) · [PR #11](https://github.com/wanliqun/conflux-chain-analytics/pull/11)
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
