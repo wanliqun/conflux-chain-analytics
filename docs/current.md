@@ -1,7 +1,7 @@
 # Current
 
 - Phase: [02 · Core Analytics & MVP](phases/02-core-analytics-mvp/spec.md)
-- Activity: I06-T02 与 I07-T02 成果待人工评审 · [Spec](phases/02-core-analytics-mvp/spec.md) · [Design](phases/02-core-analytics-mvp/design.md) · [Plan](phases/02-core-analytics-mvp/plan.md)
+- Activity: CFX 限界回填与 Meson Archive、Decoder 成果待评审 · [Spec](phases/02-core-analytics-mvp/spec.md) · [Design](phases/02-core-analytics-mvp/design.md) · [Plan](phases/02-core-analytics-mvp/plan.md)
 
 ## Context
 
@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-评审 I06-T02 的单段登记及限界参数，评审 I07-T02 的 PoD 候选、eSpace 历史状态缺口和 7 天 UTC 候选窗。PR #11 已由人工合入 `main`（`a23d76b`），作为两个工作流的已合并基线。Meson 的旧提交 `26ea422` 保留于独立工作树历史。[CFX 单段核验](phases/02-core-analytics-mvp/iterations/06-cfx-scale/i06-t02.md) · [Meson Draft PR #12](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
+评审 CFX 限界实测和 7 天估算、Meson 原生 `eth_getLogs` 与 PoD 窗内证据，以及 I07-T03 Decoder 本地提交 `2279b2e`。两流沿用 PR #11 的合并基线 `a23d76b`。常规业务核验可使用可信主网 RPC 同源证据，CFX 本轮沿用已有双路径。[核验决策](decisions.md#a-06-可信主网数据源与业务核验) · [CFX Draft PR #13](https://github.com/wanliqun/conflux-chain-analytics/pull/13) · [CFX 扩窗](phases/02-core-analytics-mvp/iterations/06-cfx-scale/i06-window.md) · [Meson Draft PR #12](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-冻结共有窗口前，需确认独立 eSpace 历史状态来源或等效证据、Fullnode 后端独立性、PoD 拟交付窗口内的证据，以及 Core finalized 枢轴锚点和预算。CFX 7 天回填仍待授权。目标环境发布仍待确认生产 Confura 部署、ScanLogs 契约、访问控制和运行预算。[目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
+共有 UTC 候选窗的 Core finalized 锚点已核对。冻结仍需评审 PoD 历史映射与换算的生效证据和完整窗口预算。完整 7 天回填等待授权。目标环境发布仍待确认生产端点契约、访问控制和运行预算。[目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
