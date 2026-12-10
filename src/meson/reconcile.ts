@@ -1,3 +1,4 @@
+import { MesonDataConflict } from './conflict.js';
 import { MESON_COMPLETION_TOPICS, MESON_ESPACE_MAINNET_PROXY } from './decoder.js';
 import type { CompletionLog, Receipt } from './prepare.js';
 import { MesonRpcError, isRangeLimit, type MesonRpc } from './rpc.js';
@@ -34,7 +35,7 @@ export function summarizeMeson(segment: MesonSegment) {
     pod++;
     if (event.gross === null) unresolvedAmounts++;
     const chain = event.counterparty;
-    if (chain === null) throw new Error('known PoD asset has no counterparty chain');
+    if (chain === null) throw new MesonDataConflict('known PoD asset has no counterparty chain');
     const key = `${event.direction}/${chain}`;
     const group = groups.get(key) ?? {direction: event.direction, chain, count: '0', raw: '0', unknown: '0'};
     group.count = (BigInt(group.count) + 1n).toString();
@@ -62,12 +63,12 @@ export async function reconcileMeson(segment: MesonSegment, rpc: MesonRpc) {
   const first = BigInt(segment.first), end = BigInt(segment.end);
   const lower = await readBlock(rpc, first), upper = await readBlock(rpc, end);
   if (lower.hash !== segment.anchor.firstHash || upper.hash !== segment.anchor.endHash) {
-    throw new Error(`Meson reconciliation anchor mismatch at ${first}`);
+    throw new MesonDataConflict(`Meson reconciliation anchor mismatch at ${first}`);
   }
   const inventory = await recordedLogs(rpc, first, end);
   if (inventory.length !== segment.events.length ||
     !inventory.every((log, i) => same(payload(log), payload(segment.events[i].raw)))) {
-    throw new Error(`Meson stored events differ from recorded acquisition at ${first}`);
+    throw new MesonDataConflict(`Meson stored events differ from recorded acquisition at ${first}`);
   }
   const receipts = new Map<string, Receipt>();
   const expectedKeys = new Set<string>();
@@ -84,17 +85,17 @@ export async function reconcileMeson(segment: MesonSegment, rpc: MesonRpc) {
       BigInt(block.timestamp).toString() !== event.timestamp || receipt.status !== '0x1' ||
       receipt.transactionHash !== tx || receipt.blockHash !== block.hash || BigInt(receipt.blockNumber) !== n ||
       BigInt(receipt.transactionIndex) !== BigInt(raw.transactionIndex) || !witness || !same(payload(witness), payload(raw)) ||
-      id !== event.id || expectedKeys.has(id)) throw new Error(`Meson independent receipt or identity mismatch: ${id}`);
+      id !== event.id || expectedKeys.has(id)) throw new MesonDataConflict(`Meson independent receipt or identity mismatch: ${id}`);
     expectedKeys.add(id);
 
     const word = BigInt(witness.topics[1]);
     const inbound = witness.topics[0] === MESON_COMPLETION_TOPICS.SwapReleased;
     const direction = inbound ? 'inbound' : 'outbound';
     const version = Number(word >> 248n);
-    if (event.version !== version || event.direction !== direction) throw new Error(`Meson direction/version mismatch: ${id}`);
+    if (event.version !== version || event.direction !== direction) throw new MesonDataConflict(`Meson direction/version mismatch: ${id}`);
     if (version !== 1) {
       if (event.asset !== null || event.gross !== null || event.reason !== 'unsupported_version') {
-        throw new Error(`Meson unsupported version published: ${id}`);
+        throw new MesonDataConflict(`Meson unsupported version published: ${id}`);
       }
       continue;
     }
@@ -105,7 +106,7 @@ export async function reconcileMeson(segment: MesonSegment, rpc: MesonRpc) {
     const gross = (word >> 208n) & UINT40;
     if ((inbound ? outChain : inChain) !== ESPACE || partner === ESPACE ||
       token !== event.index || counterparty !== event.counterparty || gross.toString() !== event.encoded) {
-      throw new Error(`Meson independently decoded layouts differ: ${id}`);
+      throw new MesonDataConflict(`Meson independently decoded layouts differ: ${id}`);
     }
     const tag = hex(n);
     const registry = await rpc.read<string>('eth_call', [{to: PROXY, data: `0xff378719${token.toString(16).padStart(64, '0')}`}, tag]);
@@ -114,9 +115,9 @@ export async function reconcileMeson(segment: MesonSegment, rpc: MesonRpc) {
       /^0x[0-9a-f]{64}$/.test(item.data) && item.topics[inbound ? 1 : 2] === PROXY_WORD);
     const local = receipt.logs.filter(completion).length === 1 && transfers.length === 1 && transfers[0].address === mapped
       ? transfers[0] : undefined;
-    if ((local?.address ?? null) !== event.asset) throw new Error(`Meson asset attribution differs: ${id}`);
+    if ((local?.address ?? null) !== event.asset) throw new MesonDataConflict(`Meson asset attribution differs: ${id}`);
     if (event.asset !== POD) {
-      if (event.gross !== null) throw new Error(`non-PoD event has a published amount: ${id}`);
+      if (event.gross !== null) throw new MesonDataConflict(`non-PoD event has a published amount: ${id}`);
       continue;
     }
     const decimal = await rpc.read<string>('eth_call', [{to: POD, data: '0x313ce567'}, tag]);
@@ -125,14 +126,14 @@ export async function reconcileMeson(segment: MesonSegment, rpc: MesonRpc) {
     const proved = BigInt(decimal) === 6n && meson.endsWith('b4e1a2f4622ae30e7b70b7bbc00467cde289b71b') &&
       tokenImpl.endsWith('98e7e5fac1ed4e1932a0c73559aee28ce72f7d9a') && BigInt(local!.data) === gross;
     if ((proved ? gross.toString() : null) !== event.gross || (proved ? 6 : null) !== event.decimals) {
-      throw new Error(`Meson PoD amount differs from independent receipt calculation: ${id}`);
+      throw new MesonDataConflict(`Meson PoD amount differs from independent receipt calculation: ${id}`);
     }
   }
   // A receipt can reveal a completion omitted by the log response for a transaction already observed.
   for (const receipt of receipts.values()) {
     for (const log of receipt.logs.filter(completion)) {
       const id = `espace:1030:meson:${PROXY}:${receipt.transactionHash}:${BigInt(log.logIndex)}`;
-      if (!expectedKeys.has(id)) throw new Error(`Meson acquisition omitted a completion from a known receipt: ${id}`);
+      if (!expectedKeys.has(id)) throw new MesonDataConflict(`Meson acquisition omitted a completion from a known receipt: ${id}`);
     }
   }
   return summarizeMeson(segment);

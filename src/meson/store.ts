@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type pg from 'pg';
+import { MesonDataConflict } from './conflict.js';
 import type { PreparedEvent } from './prepare.js';
 
 export interface MesonSegment {
@@ -53,7 +54,7 @@ export class MesonStore {
     return BigInt(saved.next_block);
   }
 
-  async save(runFirst: bigint, segment: MesonSegment): Promise<void> {
+  async save(runFirst: bigint, segment: MesonSegment, persistWitness?: (dataVersion: string) => Promise<unknown>): Promise<void> {
     const version = mesonDataVersion(segment);
     await this.db.query('BEGIN');
     try {
@@ -65,7 +66,7 @@ export class MesonStore {
       }
       if (end <= BigInt(progress.next_block)) {
         const prior = await this.readSegment(first);
-        if (!prior || mesonDataVersion(prior) !== version) throw new Error('Meson replay payload conflict');
+        if (!prior || mesonDataVersion(prior) !== version) throw new MesonDataConflict('Meson replay payload conflict', {first: segment.first, version});
       } else {
         if (first !== BigInt(progress.next_block)) throw new Error('Meson segment is not the next checkpoint');
         if (first > runFirst) {
@@ -89,6 +90,7 @@ export class MesonStore {
           [event.id, first, block, event.raw.blockHash, BigInt(event.raw.logIndex), event.raw.transactionHash,
             event.timestamp, event.direction, event.asset, event.counterparty, event.gross, event.reason, event]);
         }
+        if (persistWitness) await persistWitness(version);
         await this.db.query('UPDATE analytics.meson_checkpoint SET next_block=$2 WHERE first_block=$1', [runFirst, end]);
       }
       await this.db.query('COMMIT');
@@ -106,7 +108,7 @@ export class MesonStore {
       'SELECT document FROM analytics.meson_event WHERE segment_first=$1 ORDER BY block_number,log_index', [first]);
     const value = {first: segment.first_block, end: segment.end_block,
       fromTime: segment.from_time, toTime: segment.to_time, anchor: segment.anchor, events: rows.map(x => x.document)};
-    if (mesonDataVersion(value) !== segment.data_version) throw new Error('Meson stored segment version mismatch');
+    if (mesonDataVersion(value) !== segment.data_version) throw new MesonDataConflict('Meson stored segment version mismatch', {first: first.toString(), expected: segment.data_version, observed: mesonDataVersion(value)});
     return value;
   }
 }

@@ -1,3 +1,4 @@
+import { MesonDataConflict } from './conflict.js';
 import { decodeMesonCompletion, MESON_COMPLETION_TOPICS, MESON_ESPACE_MAINNET_PROXY, type MesonLog } from './decoder.js';
 import { isRangeLimit, type MesonRpc } from './rpc.js';
 import { ERC20_TRANSFER, hex, IMPLEMENTATION_SLOT, POD, readBlock } from './window.js';
@@ -119,7 +120,7 @@ export async function prepareEvent(rpc: MesonRpc, log: CompletionLog): Promise<P
     receipt.status !== '0x1' || receipt.blockHash !== block.hash || receipt.transactionHash !== log.transactionHash ||
     BigInt(receipt.transactionIndex) !== BigInt(log.transactionIndex) ||
     !receipt.logs.some(candidate => sameCompletion(log, candidate))) {
-    throw new Error(`canonical Meson receipt differs for ${operation.id}`);
+    throw new MesonDataConflict(`canonical Meson receipt differs for ${operation.id}`, {log, block: {hash: block.hash, timestamp: block.timestamp}, receipt}, 'canonical');
   }
   const evidence: PreparedEvent['evidence'] = {receipt};
   const fact: PreparedEvent = {id: operation.id, raw: log, timestamp: BigInt(block.timestamp).toString(),
