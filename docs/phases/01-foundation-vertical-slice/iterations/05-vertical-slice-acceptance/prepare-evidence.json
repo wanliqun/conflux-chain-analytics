@@ -1,0 +1,63 @@
+{
+  "prepared": {
+    "scans": [
+      {
+        "firstEpoch": "162118060",
+        "lastEpoch": "162118161",
+        "upperPivotHash": "0xeaffc3fa0b42f0592605a9381358eaca59169fcd03bd7f45d3c96b048787dafd",
+        "upperPivotTimestamp": "1796716848",
+        "sourceId": "ace0ad56fd87db84ce09b022d6f6ddf1c9b678627ea0efcd92564e1ab9aa3de7",
+        "finalSourceId": "ace0ad56fd87db84ce09b022d6f6ddf1c9b678627ea0efcd92564e1ab9aa3de7",
+        "contractVersion": "7123574ead353f35a2977275024556c9a0916d065a5de5765e126cb071da5fb7"
+      }
+    ],
+    "dataVersion": "7e0b9c9a6d4465ec2804a8d0cfbb8b48312e67542d7df798329a6e49a367bec3",
+    "resolution": {
+      "resolved": 2,
+      "rawOnly": 39,
+      "unresolved": 0
+    }
+  },
+  "httpBeforeRegistration": {
+    "requested": {
+      "from": "2026-12-08T07:56:01Z",
+      "to": "2026-12-08T08:00:49Z"
+    },
+    "status": "unavailable",
+    "quality": {
+      "observedTimeRange": {
+        "min": "2026-12-08T07:56:01Z",
+        "max": "2026-12-08T08:00:48Z"
+      },
+      "effective": [],
+      "gaps": [
+        {
+          "from": "2026-12-08T07:56:01Z",
+          "to": "2026-12-08T08:00:49Z",
+          "reason": "missing_verification"
+        }
+      ],
+      "verification": [],
+      "resolution": {
+        "unresolvedEpochs": [],
+        "unknown": false
+      },
+      "freshness": {
+        "indexedThrough": {
+          "firstEpoch": "162118060",
+          "lastEpoch": "162118161",
+          "pivotHash": "0xeaffc3fa0b42f0592605a9381358eaca59169fcd03bd7f45d3c96b048787dafd",
+          "timestamp": "2026-12-08T08:00:48Z"
+        },
+        "indexingLagSeconds": "158011",
+        "verifiedThrough": null,
+        "verificationLagSeconds": null,
+        "asOf": "2026-12-10T03:54:19.762Z"
+      }
+    },
+    "metrics": null,
+    "daily": null,
+    "samples": []
+  },
+  "verificationRows": 0
+}

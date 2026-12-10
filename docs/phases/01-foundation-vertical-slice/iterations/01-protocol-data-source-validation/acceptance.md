@@ -34,3 +34,5 @@ Iteration 03 以已确认的解码规则和固定输入准备离线回归。幂�
 | 独立数据完整性 | Release Risk | 获取团队内部 Core Fullnode 只读访问是外部待办。与 I02 并行，使用 T04 固定窗口及预期，可信数据发布前完成真实独立对账。 |
 
 `transactionIndex` 差异作为 Confura 交接事项处理。[最小复现](../../../../research/crossspace-cfx/confura-transaction-index.md)
+
+2026-12-10 补证。I05-T01 在内部 Core 入口完成固定窗逐事件对账，并用节点 pivot 锚点核对 UTC 边界。I01-AC-01 和 02 仍待目标生产部署取证，I01-AC-04 仍待确认查询后端独立性。[内部 Core 对账与验收状态](../05-vertical-slice-acceptance/core-reconciliation.md#来源独立性与验收状态)
