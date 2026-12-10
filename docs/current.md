@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-CFX 公共 Confura 返回 `-32603`，已在第 447 批后停止，原隔离库和 Checkpoint 保留；待确认可从原位置恢复，不重做完成批次。Meson #18 保持已验收内容并待人工合并；持久预算原则验收已记录在独立 #19。联合候选已验证 Meson 历史窗，待 CFX 完成再导入快照。[CFX Draft PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15) · [Meson PR #18](https://github.com/wanliqun/conflux-chain-analytics/pull/18) · [Meson Draft PR #19](https://github.com/wanliqun/conflux-chain-analytics/pull/19)
+CFX 公共 Confura 返回 `-32603`，已在第 447 批后停止，原隔离库和 Checkpoint 保留；待确认可从原位置恢复，不重做完成批次。Meson #18 已人工合并，#19 须保留实际合并版的轮询截止修复后再改向 `main`。联合预检镜像已验证 Meson 历史窗，不用于正式启动。[CFX Draft PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15) · [Meson PR #18](https://github.com/wanliqun/conflux-chain-analytics/pull/18) · [Meson Draft PR #19](https://github.com/wanliqun/conflux-chain-analytics/pull/19)
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 

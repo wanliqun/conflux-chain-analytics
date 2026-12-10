@@ -23,7 +23,7 @@ Meson 运行入口是 `node dist/src/meson/run-live.js`，Indexer 与核验角�
 
 专用 `cca-i08-joint-postgres` 已应用 `001`–`005` 并恢复同一干净 Meson 快照。数据库不发布主机端口，Docker 网络禁止外部访问。导入前后四表摘要一致；有 23 条核验登记，新增 live evidence 和 conflict 均为 0。Meson registrar 可追加核验，不能写事件；HTTP 不可写核验。三个独立数据库会话验证两个流锁可同时持有、各自阻止重复 writer，释放 CFX 锁不影响 Meson 锁。实际 HTTP 验证两个路由；Meson 仍 `complete`，CFX 暂无快照，因此 `unavailable`。未执行模拟增量写入，主网 RPC 为 0。
 
-本地离线候选镜像 `cca-i08-joint:a3ba9d1`：Git SHA `a3ba9d1b959b3f47e60d88ac058d3136aff3599e`，包含父提交 `652821651590e7664ad3b9447382c521e4592bf1`；镜像 ID `sha256:48e411a927f8f3d98b1324d88c4a10db4a2142cc795bae4f7ee809e26a17c8a5`，Node `v24.23.0`。两份运行入口、迁移 005、`/readyz`、两条 OpenAPI 路由及 Meson 固定窗 `complete` 已复查。正式运行前核对人工合并后的树与候选一致；未启动任一增量进程，未初始化正式预算。
+本地离线预检镜像 `cca-i08-joint:a3ba9d1`：Git SHA `a3ba9d1b959b3f47e60d88ac058d3136aff3599e`，包含父提交 `652821651590e7664ad3b9447382c521e4592bf1`；镜像 ID `sha256:48e411a927f8f3d98b1324d88c4a10db4a2142cc795bae4f7ee809e26a17c8a5`，Node `v24.23.0`。两份运行入口、迁移 005、`/readyz`、两条 OpenAPI 路由及 Meson 固定窗 `complete` 已复查。#18 人工合并版另含轮询截止修复 `56b99f7`，此镜像不用于正式启动。同步 #19 后用实际候选重建并记录新 SHA 与镜像 ID。未启动主网增量进程，未初始化正式预算。
 
 ## 联合运行启动条件
 
