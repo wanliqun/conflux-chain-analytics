@@ -1,3 +1,4 @@
+import { MesonDataConflict } from './conflict.js';
 import { MESON_COMPLETION_TOPICS, MESON_ESPACE_MAINNET_PROXY } from './decoder.js';
 import { fetchLogs, prepareEvent, sameCompletion } from './prepare.js';
 import { ESPACE_ARCHIVE, type MesonRpc } from './rpc.js';
@@ -7,12 +8,12 @@ import { checkWindow, MESON_END_BLOCK, MESON_FIRST_BLOCK, MESON_FROM, MESON_RULE
 export const MESON_SEGMENT_BLOCKS = 8000n;
 export const MESON_LOCK = '191670660458870786';
 
-export async function prepareSegment(rpc: MesonRpc, first: bigint, end: bigint, compareSplit = false): Promise<MesonSegment> {
+export async function prepareSegment(rpc: MesonRpc, first: bigint, end: bigint, compareSplit = false, liveFromTime?: bigint): Promise<MesonSegment> {
   const lower = await readBlock(rpc, first);
   const upper = await readBlock(rpc, end);
   // Segment time boundaries include the first equal-timestamp block group across adjacent segments.
-  const fromTime = first === MESON_FIRST_BLOCK ? BigInt(Date.parse(MESON_FROM) / 1000) : BigInt(lower.timestamp);
-  const toTime = end === MESON_END_BLOCK ? BigInt(Date.parse(MESON_TO) / 1000) : BigInt(upper.timestamp);
+  const fromTime = liveFromTime ?? (first === MESON_FIRST_BLOCK ? BigInt(Date.parse(MESON_FROM) / 1000) : BigInt(lower.timestamp));
+  const toTime = liveFromTime === undefined && end === MESON_END_BLOCK ? BigInt(Date.parse(MESON_TO) / 1000) : BigInt(upper.timestamp);
   const logs = await fetchLogs(rpc, first, end);
   if (compareSplit && end - first > 1n) {
     const middle = first + (end - first) / 2n;
@@ -22,12 +23,14 @@ export async function prepareSegment(rpc: MesonRpc, first: bigint, end: bigint, 
     }
   }
   const events = [];
+  let precedingTimestamp = fromTime;
   for (const log of logs) {
     const event = await prepareEvent(rpc, log);
     const timestamp = BigInt(event.timestamp);
-    if (timestamp < fromTime || timestamp > toTime || (end === MESON_END_BLOCK && timestamp === toTime)) {
-      throw new Error(`Meson event timestamp outside its canonical time segment: ${event.id}`);
+    if (timestamp < precedingTimestamp || timestamp > toTime || (liveFromTime === undefined && end === MESON_END_BLOCK && timestamp === toTime)) {
+      throw new MesonDataConflict(`Meson event timestamp outside its canonical time segment: ${event.id}`, {log, fromTime: String(fromTime), toTime: String(toTime)}, 'canonical');
     }
+    precedingTimestamp = timestamp;
     events.push(event);
   }
   return {first: first.toString(), end: end.toString(), fromTime: fromTime.toString(), toTime: toTime.toString(),

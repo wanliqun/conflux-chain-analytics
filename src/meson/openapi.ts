@@ -26,7 +26,7 @@ export const mesonSchemas = {
     samples: array(shape({blockNumber: raw, blockHash: hash, transactionHash: hash, logIndex: raw,
       timestamp, direction, counterpartyChain: chain, encodedGross: ref('MesonEncodedGross')})),
     quality: shape({coverage: shape({effective: array(ref('Interval')),
-      gaps: array(shape({...timeRange, reason: {type: 'string', enum: ['outside_supported_window', 'missing_verification', 'unresolved_events']}}))}),
+      gaps: array(shape({...timeRange, reason: {type: 'string', enum: ['outside_supported_window', 'missing_verification', 'unresolved_events', 'canonical_conflict', 'verification_invalidated']}}))}),
     resolution: shape({unresolvedAssetCount: raw, unresolvedAmountCount: raw}),
     observedTimeRange: shape({min: timestamp, max: timestamp}, true),
     verification: shape({method, segments: array(shape({...timeRange, dataVersion: digest, evidence: digest}))}),
@@ -39,7 +39,7 @@ export const mesonSchemas = {
 const error = (description: string) => ({description, content: {'application/json': {schema: ref('Error')}}});
 export const mesonPath = {get: {
   operationId: 'getMesonPodSummary', summary: 'Get finalized Meson PoD activity on Conflux eSpace',
-  description: 'Counts successful local SwapReleased (inbound) and SwapExecuted (outbound) operations. Amounts are protocol encoded gross, with exact integer PoD raw units and six-decimal display. Counterparty identifiers are Meson chain encodings. Coverage is limited to effective verified time intervals. Unresolved amounts are null with an explicit count. Source is a single eSpace Archive with separate receipt-based business calculation.',
+  description: 'Counts successful local SwapReleased (inbound) and SwapExecuted (outbound) operations. Amounts are protocol encoded gross, with exact integer PoD raw units and six-decimal display. Counterparty identifiers are Meson chain encodings. Coverage comes from current verified checkpoint segments. Conflicting or changed evidence invalidates the affected coverage. Unresolved amounts are null with an explicit count. Source is a single eSpace Archive with separate receipt-based business calculation.',
   parameters: [
     {name: 'from', in: 'query', required: true, schema: timestamp, example: '2026-12-03T00:00:00Z', description: 'Inclusive UTC boundary.'},
     {name: 'to', in: 'query', required: true, schema: timestamp, example: '2026-12-10T00:00:00Z', description: 'Exclusive UTC boundary. Maximum span is 30 days.'},

@@ -36,10 +36,14 @@ const ANCHORS = [
   [MESON_END_BLOCK, '0x6cada27ee2871f902b027ccfa56be68acbba58f16260d258951256ea6008ba3e'],
 ] as const;
 
-export async function checkWindow(rpc: MesonRpc) {
+export async function checkMesonNetwork(rpc: MesonRpc) {
   if (await rpc.read<string>('eth_chainId', [], true) !== '0x406' || (await readBlock(rpc, 0n, true)).hash !== GENESIS) {
     throw new Error('Meson archive network identity mismatch');
   }
+}
+
+export async function checkWindow(rpc: MesonRpc) {
+  await checkMesonNetwork(rpc);
   const finalized = await readBlock(rpc, 'finalized');
   if (BigInt(finalized.number) < MESON_END_BLOCK) throw new Error('Meson window upper anchor is not finalized');
   const checked: CanonicalBlock[] = [];

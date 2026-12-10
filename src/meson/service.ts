@@ -1,7 +1,8 @@
 import type pg from 'pg';
 import { readSnapshot } from '../analytics/snapshot.js';
 import { ceilSeconds, displayInterval, isoUtc, NS, overlap, parseUtc, type Interval } from '../analytics/time.js';
-import { MESON_FIRST_BLOCK, MESON_FROM, MESON_RULE, MESON_TO, POD } from './window.js';
+import { POD } from './window.js';
+import { LIVE_METHOD } from './live.js';
 
 interface ReviewedSegment {
   first_block: string;
@@ -12,6 +13,8 @@ interface ReviewedSegment {
   data_version: string;
   ledger: string | null;
   unresolved_assets: boolean;
+  conflict: string | null;
+  stale_version: boolean;
 }
 interface GroupRow {direction: 'inbound' | 'outbound'; counterparty: string; count: string; raw: string; unresolved: string}
 interface EventRow {
@@ -68,23 +71,18 @@ export class MesonAnalyticsService {
     const request = {from: parseUtc(query.from), to: parseUtc(query.to)};
     const now = this.now();
     return readSnapshot(this.pool, async db => {
-      const {rows: [checkpoint]} = await db.query<{next_block: string}>(
-        'SELECT next_block FROM analytics.meson_checkpoint WHERE first_block=$1', [MESON_FIRST_BLOCK]);
+      const {rows: [indexed]} = await db.query<ReviewedSegment & {stream_start: string}>(`
+        SELECT s.*,(SELECT min(from_time) FROM analytics.meson_reviewed_segment) AS stream_start
+        FROM analytics.meson_reviewed_segment s ORDER BY end_block DESC LIMIT 1`);
       const {rows: segments} = await db.query<ReviewedSegment>(`
-        SELECT s.first_block,s.end_block,s.from_time,s.to_time,s.anchor->>'endHash' AS end_hash,s.data_version,
-          v.evidence->>'ledgerSha256' AS ledger, EXISTS (
-            SELECT FROM analytics.meson_event e WHERE e.segment_first=s.first_block AND e.asset IS NULL
-          ) AS unresolved_assets
-        FROM analytics.meson_segment s
-        LEFT JOIN analytics.meson_verification v ON s.first_block=v.first_block AND s.data_version=v.data_version
-          AND v.evidence->>'asset'=$3 AND v.evidence->>'rule'=$4
-          AND v.evidence->>'method'='single-archive-independent-receipts-v1'
-        WHERE s.first_block >= $1 AND s.end_block <= $2 ORDER BY s.first_block`,
-      [MESON_FIRST_BLOCK, checkpoint?.next_block ?? MESON_FIRST_BLOCK, POD, MESON_RULE]);
-      const reviewed = segments.flatMap((segment, i) => {
+        SELECT s.*, EXISTS (SELECT FROM analytics.meson_event e WHERE e.segment_first=s.first_block AND e.asset IS NULL) AS unresolved_assets
+        FROM analytics.meson_reviewed_segment s WHERE s.to_time >= $1 AND s.from_time <= $2 ORDER BY s.first_block`,
+      [(BigInt(ceilSeconds(request.from)) - 1n).toString(), ceilSeconds(request.to)]);
+      const blockedSeconds = new Set(segments.filter(segment => !segment.ledger).map(segment => segment.to_time));
+      const reviewed = segments.flatMap(segment => {
         if (!segment.ledger) return [];
-        // An unchecked preceding segment could contain events at the same second as this segment's first block.
-        const from = (BigInt(segment.from_time) + (i > 0 && !segments[i - 1].ledger ? 1n : 0n)) * NS;
+        // A timestamp equal to a prior segment's upper anchor may include logs on either side, even across empty-time segments.
+        const from = (BigInt(segment.from_time) + (blockedSeconds.has(segment.from_time) ? 1n : 0n)) * NS;
         const to = BigInt(segment.to_time) * NS;
         return from < to ? [{segment, from, to}] : [];
       });
@@ -95,8 +93,9 @@ export class MesonAnalyticsService {
         SELECT count(*) FILTER (WHERE asset IS NULL)::text AS unknown_assets,
           count(*) FILTER (WHERE asset=$1 AND amount IS NULL)::text AS unknown_amounts,
           min(event_time) FILTER (WHERE asset=$1)::text AS first,max(event_time) FILTER (WHERE asset=$1)::text AS last
-        FROM analytics.meson_event WHERE block_number >= $4 AND event_time >= $2 AND event_time < $3`,
-      [POD, ceilSeconds(request.from), ceilSeconds(request.to), MESON_FIRST_BLOCK]);
+        FROM analytics.meson_event e WHERE event_time >= $2 AND event_time < $3
+          AND EXISTS (SELECT FROM analytics.meson_reviewed_segment s WHERE s.first_block=e.segment_first)`,
+      [POD, ceilSeconds(request.from), ceilSeconds(request.to)]);
       let metrics: ReturnType<typeof rollup> | null = null;
       let samples: Array<{blockNumber: string; blockHash: string; transactionHash: string; logIndex: string;
         timestamp: string; direction: string; counterpartyChain: string; encodedGross: ReturnType<typeof gross> | null}> = [];
@@ -120,19 +119,26 @@ export class MesonAnalyticsService {
           logIndex: x.log_index, timestamp: isoUtc(BigInt(x.event_time) * NS), direction: x.direction,
           counterpartyChain: x.counterparty, encodedGross: x.amount === null ? null : gross(BigInt(x.amount))}));
       }
-      const indexed = segments.at(-1), verified = reviewed.at(-1);
-      const verifiedThrough = verified ? isoUtc(verified.to) : null;
+      const {rows: [latestVerification]} = await db.query<{to_time: string}>(`
+        SELECT s.to_time FROM analytics.meson_reviewed_segment s WHERE s.ledger IS NOT NULL AND s.to_time > s.from_time +
+          CASE WHEN EXISTS (SELECT FROM analytics.meson_reviewed_segment previous WHERE previous.ledger IS NULL
+            AND previous.to_time=s.from_time) THEN 1 ELSE 0 END
+        ORDER BY s.end_block DESC LIMIT 1`);
+      const verifiedThrough = latestVerification ? isoUtc(BigInt(latestVerification.to_time) * NS) : null;
       const indexedThrough = indexed ? {blockExclusive: indexed.end_block, blockHash: indexed.end_hash,
         timestamp: isoUtc(BigInt(indexed.to_time) * NS)} : null;
-      const approved = {from: parseUtc(MESON_FROM), to: parseUtc(MESON_TO)};
+      const observed = indexed ? {from: BigInt(indexed.stream_start) * NS, to: BigInt(indexed.to_time) * NS} : null;
       const gaps = missingRanges.flatMap(range => {
-        const inside = overlap(range, approved);
+        const inside = observed && overlap(range, observed);
         if (!inside) return [{...displayInterval(range), reason: 'outside_supported_window'}];
         const result = [];
         if (range.from < inside.from) result.push({...displayInterval({from: range.from, to: inside.from}), reason: 'outside_supported_window'});
-        const unresolvedSegment = segments.some(segment => segment.unresolved_assets &&
-          overlap(inside, {from: BigInt(segment.from_time) * NS, to: BigInt(segment.to_time) * NS}));
-        result.push({...displayInterval(inside), reason: unresolvedSegment ? 'unresolved_events' : 'missing_verification'});
+        const affected = segments.filter(segment => !segment.ledger && overlap(inside,
+          {from: BigInt(segment.from_time) * NS, to: (BigInt(segment.to_time) + 1n) * NS}));
+        const reason = affected.some(s => s.conflict === 'canonical') ? 'canonical_conflict' :
+          affected.some(s => s.conflict || s.stale_version) ? 'verification_invalidated' :
+          affected.some(s => s.unresolved_assets) ? 'unresolved_events' : 'missing_verification';
+        result.push({...displayInterval(inside), reason});
         if (inside.to < range.to) result.push({...displayInterval({from: inside.to, to: range.to}), reason: 'outside_supported_window'});
         return result;
       });
