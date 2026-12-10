@@ -2,7 +2,7 @@
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
 - Iteration: [04 · Analytics & HTTP API](phases/01-foundation-vertical-slice/iterations/04-analytics-http/plan.md)
-- Activity: Iteration 04 核心业务已通过人工验收，契约修正已验证
+- Activity: Iteration 04 已通过人工整体验收并合并至 `main`
 
 ## Context
 
@@ -16,7 +16,7 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-PR #8 进入人工评审。Iteration 05 先执行固定回归和首发独立对账准备。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
+Iteration 05 从合并提交 `e83ecbb` 开展固定回归和首发独立对账。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
 Iteration 03 已由用户有条件整体验收通过，PR #7 已合入 `main`。[整体验收报告](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/acceptance.md) · [PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
 

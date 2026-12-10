@@ -7,7 +7,7 @@
 | I04-T01 · Trusted CFX Analytics | 无 HTTP 依赖的单快照服务，实测核验范围及手动登记边界。 | 隔离 PostgreSQL 验证固定主网事实、超 78 位金额、日与半开窗、空窗、缺口、证据及读一致性。 |
 | I04-T02 · HTTP & OpenAPI | GET 概览、参数及权限、OpenAPI 和调用示例。依赖 I04-T01。 | 启动实际 HTTP 验证结构化业务结果与错误契约。 |
 
-I04-T01 提交为 `6922198`，I04-T02 提交为 `0136f43`。2026-12-10 用户确认 Iteration 04 核心业务功能验收通过，授权完成契约修正后进入 Iteration 05。契约修正与发布待验收条件见[整体验收报告](acceptance.md)。[PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
+I04-T01 提交为 `6922198`，I04-T02 提交为 `0136f43`，最终契约修正为 `bc0292f`。2026-12-10 用户确认 Iteration 04 整体验收通过。PR #8 已由人工合入 `main`（`e83ecbb`）。[整体验收报告](acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
 ## I04-T01 执行结果
 

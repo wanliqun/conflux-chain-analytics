@@ -1,6 +1,8 @@
 # Iteration 04 · Analytics & HTTP API 整体验收
 
-**2026-12-10 · 用户确认核心业务功能验收通过；最终契约修正通过自动化验证，提交人工评审** · [Spec](spec.md) · [Design](design.md) · [Plan](plan.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
+**2026-12-10 · 用户确认 Iteration 04 整体验收通过** · [Spec](spec.md) · [Design](design.md) · [Plan](plan.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
+
+人工验收覆盖核心 CFX 查询、最终 HTTP/OpenAPI 契约、流级 Freshness 与数据库故障边界。验收候选为 `bc0292f`。PR #8 已由人工合入 `main`，合并提交 `e83ecbb`。
 
 ## 交付结果
 
@@ -62,6 +64,6 @@ TMPDIR=/private/tmp CCA_DB_VERIFY_PORT=19380 bash test/verify-db-roles.sh
 
 所有核验记录由隔离测试插入，引用带有 `test-only` 前缀，不构成真实主网独立核验结果。生产 Confura 契约、内部 Core Fullnode 独立对账和 I01-AC-01、I01-AC-02、I01-AC-04 仍是发布待办。
 
-## 人工复核条件
+## 发布待验收条件
 
-合并前在 PR #8 复核导出的契约、额外参数拒绝和统一错误结构，并核对流级 Freshness 与请求级 Coverage 的字段语义。当前接口仅供受控内部网络使用，应用尚无鉴权。数据库连接、单条 SQL 和完整请求各有独立预算。生产的访问控制和完整请求预算仍须在目标环境验收。
+当前接口仅供受控内部网络使用，应用尚无鉴权。数据库连接、单条 SQL 和完整请求各有独立预算。生产访问控制和完整请求预算仍须在目标环境验收。
