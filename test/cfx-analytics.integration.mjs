@@ -7,7 +7,9 @@ import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
 import { readSnapshot } from '../dist/src/analytics/snapshot.js';
 import { CfxAnalyticsService } from '../dist/src/analytics/cfx-service.js';
-import { prepareCfxVerification, registerCfxVerification } from '../dist/src/analytics/cfx-verification.js';
+import {
+  prepareCfxVerification, registerCfxVerification, snapshotCfxVerification, stableCfxReviewKind,
+} from '../dist/src/analytics/cfx-verification.js';
 
 const dsn = role => `postgres://analytics_${role}:local_${role}@postgres:5432/analytics`;
 const pool = role => new pg.Pool({connectionString: dsn(role)});
@@ -351,5 +353,42 @@ test('I04-T01 Analytics and controlled verification on PostgreSQL', {timeout: 30
     const history = await analytics.summary(historicalQuery);
     assert.equal(history.status, 'complete');
     assert.equal(history.metrics.netToEspace.display, '-549.99958');
+  });
+
+  await t.test('legacy approval and stable JSONB replay coexist with idempotence and transactional invalidation', async () => {
+    await reset();
+    await fixed();
+    const formPivot = ({epoch, timestamp, hash, parentHash}) => ({epoch, timestamp, hash, parentHash});
+    const form = (bound) => ({at: formPivot(bound.at), previous: formPivot(bound.previous)});
+    const input = {...historical, lower: form(historical.lower), upper: form(historical.upper)};
+    const legacy = await prepareCfxVerification(reader, input);
+    assert.equal(legacy.dataVersion, '7e0b9c9a6d4465ec2804a8d0cfbb8b48312e67542d7df798329a6e49a367bec3');
+    await registerCfxVerification(migrator, input, legacy.dataVersion, 'test-only: Phase 1 legacy version');
+    const prepared = await snapshotCfxVerification(reader, input);
+    const {rows: [{form: jsonbInput}]} = await reader.query('SELECT $1::jsonb AS form', [input]);
+    assert.notEqual(JSON.stringify(jsonbInput), JSON.stringify(input));
+    assert.deepEqual(await snapshotCfxVerification(reader, jsonbInput), prepared);
+    assert.notEqual(prepared.dataVersion, legacy.dataVersion);
+    const reference = 'test-only: stable approval';
+    const stable = await registerCfxVerification(migrator, jsonbInput, prepared.dataVersion, reference, stableCfxReviewKind);
+    const repeated = await registerCfxVerification(migrator, input, prepared.dataVersion, 'test-only: second replay', stableCfxReviewKind);
+    assert.deepEqual(repeated, stable);
+    const verified = await analytics.summary(historicalQuery);
+    assert.equal(verified.status, 'complete');
+    assert.equal(verified.metrics.coreToEspace.count, '1');
+    assert.deepEqual(verified.quality.verification.map(row => row.dataVersion).sort(),
+      [legacy.dataVersion, prepared.dataVersion].sort());
+    await assert.rejects(snapshotCfxVerification(reader, {...input, upper: {...input.upper, previous: null}}), /predecessor/);
+    await migrator.query(`
+      BEGIN;
+      UPDATE analytics.cfx_fact SET amount_drip = 1 WHERE event_name = 'Call';
+      UPDATE analytics.cfx_verification SET status = 'invalidated' WHERE status = 'verified';
+      COMMIT;
+    `);
+    await assert.rejects(registerCfxVerification(migrator, input, prepared.dataVersion, reference, stableCfxReviewKind), /version changed/);
+    const invalidated = await analytics.summary(historicalQuery);
+    assert.equal(invalidated.status, 'unavailable');
+    assert.equal(invalidated.quality.gaps[0].reason, 'verification_invalidated');
+    assert.equal((await reader.query("SELECT count(*) FROM analytics.cfx_verification WHERE status = 'verified'")).rows[0].count, '0');
   });
 });

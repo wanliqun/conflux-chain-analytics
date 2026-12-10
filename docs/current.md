@@ -1,7 +1,7 @@
 # Current
 
 - Phase: [02 · Core Analytics & MVP](phases/02-core-analytics-mvp/spec.md)
-- Activity: I06-T01 已通过人工验收，推进 I06-T02 与 I07-T02 · [Spec](phases/02-core-analytics-mvp/spec.md) · [Design](phases/02-core-analytics-mvp/design.md) · [Plan](phases/02-core-analytics-mvp/plan.md)
+- Activity: I06-T02 与 I07-T02 成果待人工评审 · [Spec](phases/02-core-analytics-mvp/spec.md) · [Design](phases/02-core-analytics-mvp/design.md) · [Plan](phases/02-core-analytics-mvp/plan.md)
 
 ## Context
 
@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-I06-T02 在隔离库验证有授权的单段程序核验，并对比限界范围参数。已有 Meson 聊天推进 I07-T02，保留原则上通过的 I07-T01 提交 `26ea422`。PR #11 等待人工合并，两条工作流在合并后同步基线。[CFX 实验及验收](phases/02-core-analytics-mvp/iterations/06-cfx-scale/i06-t01.md) · [PR #11](https://github.com/wanliqun/conflux-chain-analytics/pull/11)
+评审 I06-T02 的单段登记及限界参数，评审 I07-T02 的 PoD 候选、eSpace 历史状态缺口和 7 天 UTC 候选窗。PR #11 已由人工合入 `main`（`a23d76b`），作为两个工作流的已合并基线。Meson 的旧提交 `26ea422` 保留于独立工作树历史。[CFX 单段核验](phases/02-core-analytics-mvp/iterations/06-cfx-scale/i06-t02.md) · [Meson Draft PR #12](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-CFX 7 天回填依赖后续授权和两流共有的验收窗口。Meson 动态核验依赖 eSpace 来源独立性、实际契约及首发资产证据。目标环境发布仍待确认生产 Confura 部署、ScanLogs 契约、访问控制和运行预算。[目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
+冻结共有窗口前，需确认独立 eSpace 历史状态来源或等效证据、Fullnode 后端独立性、PoD 拟交付窗口内的证据，以及 Core finalized 枢轴锚点和预算。CFX 7 天回填仍待授权。目标环境发布仍待确认生产 Confura 部署、ScanLogs 契约、访问控制和运行预算。[目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
