@@ -4,8 +4,13 @@ import { openApiDocument } from './openapi.js';
 
 const MAX_QUERY_SPAN_SECONDS = 30n * 86_400n;
 
+interface SummaryService {
+  summary(query: {from: string; to: string}): Promise<unknown>;
+}
+
 interface AppOptions {
-  analytics?: {summary: (query: {from: string; to: string}) => Promise<unknown>};
+  analytics?: SummaryService;
+  meson?: SummaryService;
   maxQuerySpanSeconds?: bigint;
 }
 
@@ -34,47 +39,52 @@ export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOpti
 
   app.get('/openapi.json', async () => openApiDocument);
 
-  app.get<{Querystring: {from: string; to: string}}>(
-    '/v1/cross-space/cfx/summary',
-    {
-      schema: {
-        querystring: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['from', 'to'],
-          properties: {
-            from: {type: 'string'},
-            to: {type: 'string'},
+  function registerSummary(path: string, service: SummaryService | undefined) {
+    app.get<{Querystring: {from: string; to: string}}>(
+      path,
+      {
+        schema: {
+          querystring: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['from', 'to'],
+            properties: {
+              from: {type: 'string'},
+              to: {type: 'string'},
+            },
           },
         },
       },
-    },
-    async (request, reply) => {
-      if (!options.analytics) return reply.code(503).send({error: {code: 'unavailable', message: 'analytics service unavailable'}});
-      let from: bigint;
-      let to: bigint;
-      try {
-        from = parseUtc(request.query.from);
-        to = parseUtc(request.query.to);
-      } catch {
-        return reply.code(400).send({error: {code: 'invalid_request', message: 'from and to must be UTC RFC 3339 timestamps'}});
-      }
-      const maxSpan = options.maxQuerySpanSeconds ?? MAX_QUERY_SPAN_SECONDS;
-      if (from >= to) return reply.code(400).send({error: {code: 'invalid_request', message: 'from must precede to'}});
-      if (to - from > maxSpan * 1_000_000_000n) {
-        return reply.code(400).send({error: {code: 'query_too_large', message: 'query span exceeds the 30 day limit'}});
-      }
-      try {
-        return await options.analytics.summary({from: request.query.from, to: request.query.to});
-      } catch (error) {
-        if (error instanceof RangeError) {
-          return reply.code(400).send({error: {code: 'invalid_request', message: error.message}});
+      async (request, reply) => {
+        if (!service) return reply.code(503).send({error: {code: 'unavailable', message: 'analytics service unavailable'}});
+        let from: bigint;
+        let to: bigint;
+        try {
+          from = parseUtc(request.query.from);
+          to = parseUtc(request.query.to);
+        } catch {
+          return reply.code(400).send({error: {code: 'invalid_request', message: 'from and to must be UTC RFC 3339 timestamps'}});
         }
-        app.log.error({err: error}, 'analytics query failed');
-        return reply.code(503).send({error: {code: 'unavailable', message: 'analytics data is unavailable'}});
-      }
-    },
-  );
+        const maxSpan = options.maxQuerySpanSeconds ?? MAX_QUERY_SPAN_SECONDS;
+        if (from >= to) return reply.code(400).send({error: {code: 'invalid_request', message: 'from must precede to'}});
+        if (to - from > maxSpan * 1_000_000_000n) {
+          return reply.code(400).send({error: {code: 'query_too_large', message: 'query span exceeds the 30 day limit'}});
+        }
+        try {
+          return await service.summary({from: request.query.from, to: request.query.to});
+        } catch (error) {
+          if (error instanceof RangeError) {
+            return reply.code(400).send({error: {code: 'invalid_request', message: error.message}});
+          }
+          app.log.error({err: error}, 'analytics query failed');
+          return reply.code(503).send({error: {code: 'unavailable', message: 'analytics data is unavailable'}});
+        }
+      },
+    );
+  }
+
+  registerSummary('/v1/cross-space/cfx/summary', options.analytics);
+  registerSummary('/v1/cross-chain/meson/summary', options.meson);
 
   return app;
 }

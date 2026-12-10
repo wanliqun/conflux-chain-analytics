@@ -1,3 +1,5 @@
+import { mesonPath, mesonSchemas } from './meson/openapi.js';
+
 const unsigned = {type: 'string', pattern: '^(0|[1-9][0-9]*)$'};
 const hash = {type: 'string', pattern: '^0x[0-9a-f]{64}$'};
 const utc = {type: 'string', format: 'date-time', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|\\+00:00)$'};
@@ -18,6 +20,7 @@ export const openApiDocument = {
     description: 'Read-only API for controlled internal environments. Access is restricted at the environment boundary. The application has no built-in authentication.',
   },
   paths: {
+    '/v1/cross-chain/meson/summary': mesonPath,
     '/v1/cross-space/cfx/summary': {
       get: {
         operationId: 'getCrossSpaceCfxSummary',
@@ -38,6 +41,7 @@ export const openApiDocument = {
   },
   components: {
     schemas: {
+      ...mesonSchemas,
       Error: {
         type: 'object', additionalProperties: false, required: ['error'], properties: {
           error: {
