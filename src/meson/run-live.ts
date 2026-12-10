@@ -1,4 +1,3 @@
-import { setTimeout as wait } from 'node:timers/promises';
 import pg from 'pg';
 import { createDatabasePool } from '../database.js';
 import { MESON_LOCK } from './indexing.js';
@@ -40,7 +39,7 @@ try {
         rpc.checkBudget();
         const result = await runMesonCycle(db, registrar, rpc, config);
         console.info(JSON.stringify({meson: result, rpc: rpc.snapshot()}));
-        if (result.state === 'waiting_finality') await wait(config.pollMs, undefined, {signal: stop.signal});
+        if (result.state === 'waiting_finality') await rpc.waitForFinality(config.pollMs);
       }
     } finally { registrar.release(true); }
   } finally { db.release(true); }

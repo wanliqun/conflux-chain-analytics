@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import { setTimeout as wait } from 'node:timers/promises';
+import timers from 'node:timers/promises';
 import { ESPACE_ARCHIVE, isRangeLimit, MesonRpcError, type MesonRpc, type ReadMethod } from './rpc.js';
 
 type Params = Array<string | boolean | object>;
@@ -87,12 +87,24 @@ export class LiveMesonRpc implements MesonRpc {
     private readonly endpoint = new URL(ESPACE_ARCHIVE)) {}
 
   snapshot() { return {requests: this.sent, methods: Object.fromEntries(this.stats)}; }
+
+  private remainingRuntimeMs() {
+    return this.start + this.limits.maxRuntimeMs - performance.now();
+  }
+
   checkBudget() {
     this.signal?.throwIfAborted();
     if (this.stopped) throw new Error('Meson RPC paused; coordinate before restart');
-    if (this.sent >= this.limits.requests || performance.now() - this.start >= this.limits.maxRuntimeMs) {
+    if (this.sent >= this.limits.requests || this.remainingRuntimeMs() <= 0) {
       throw new MesonRunLimit('Meson session reached its approved request or wall-time limit');
     }
+  }
+
+  async waitForFinality(pollMs: number) {
+    this.checkBudget();
+    const delayMs = Math.min(pollMs, Math.ceil(this.remainingRuntimeMs()));
+    await timers.setTimeout(delayMs, undefined, {signal: this.signal});
+    this.checkBudget();
   }
 
   async read<T>(method: ReadMethod, params: Params): Promise<T> {
@@ -103,10 +115,10 @@ export class LiveMesonRpc implements MesonRpc {
     try {
       // The first call also waits so a restart cannot instantly send after its predecessor.
       while (performance.now() < this.last + this.limits.intervalMs) {
-        await wait(Math.ceil(this.last + this.limits.intervalMs - performance.now()), undefined, {signal: this.signal});
+        await timers.setTimeout(Math.ceil(this.last + this.limits.intervalMs - performance.now()), undefined, {signal: this.signal});
       }
       this.checkBudget();
-      const remaining = Math.floor(this.start + this.limits.maxRuntimeMs - performance.now());
+      const remaining = Math.floor(this.remainingRuntimeMs());
       if (remaining < this.limits.timeoutMs) throw new MesonRunLimit('insufficient approved wall time for another Meson request');
       this.last = performance.now();
       const id = ++this.sent;
