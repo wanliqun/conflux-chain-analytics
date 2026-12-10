@@ -1,8 +1,9 @@
 import { buildApp } from './app.js';
+import { CfxAnalyticsService } from './analytics/cfx-service.js';
 import { createDatabasePool } from './database.js';
 
 const pool = createDatabasePool('cca-http');
-const app = buildApp(() => pool.query('SELECT 1'));
+const app = buildApp(() => pool.query('SELECT 1'), {analytics: new CfxAnalyticsService(pool)});
 app.addHook('onClose', () => pool.end());
 pool.on('error', (error) => {
   app.log.error({ err: error }, 'idle database connection failed');

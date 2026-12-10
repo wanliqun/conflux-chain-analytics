@@ -1,8 +1,8 @@
 # Current
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
-- Iteration: [03 · CFX Indexing](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/plan.md)
-- Activity: Iteration 03 有条件整体验收通过
+- Iteration: [04 · Analytics & HTTP API](phases/01-foundation-vertical-slice/iterations/04-analytics-http/plan.md)
+- Activity: Iteration 04 核心业务已通过人工验收，契约修正已验证
 
 ## Context
 
@@ -16,10 +16,12 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-PR #7 待人工合并。以已验收提交开展 Iteration 04，首先实施可信 CFX 查询和核验范围。[整体验收报告](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/acceptance.md) · [PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
+PR #8 进入人工评审。Iteration 05 先执行固定回归和首发独立对账准备。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
-Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以合并提交 `e2d3154` 为基线。[PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
+Iteration 03 已由用户有条件整体验收通过，PR #7 已合入 `main`。[整体验收报告](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/acceptance.md) · [PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
+
+Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 的有条件验收提交为基线。[PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
 
 ## Blockers
 
-目标生产 Confura 部署仍待确认。公共主网契约用于候选开发基线。Core 业务时间已确认采用 Epoch Pivot Timestamp。团队内部 Core Fullnode 访问作为发布前的并行外部待办。[风险与最晚解决时机](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md#验收条件与最晚解决时机)
+目标生产 Confura 部署仍待确认。公共主网契约用于候选开发基线。Core 业务时间已确认采用 Epoch Pivot Timestamp。团队内部 Core Fullnode 访问作为发布前的并行外部待办。I04-T01 的核验记录仅用于隔离 PostgreSQL 测试，不能替代发布前的独立 Core 对账。[风险与最晚解决时机](phases/01-foundation-vertical-slice/iterations/01-protocol-data-source-validation/acceptance.md#验收条件与最晚解决时机)
