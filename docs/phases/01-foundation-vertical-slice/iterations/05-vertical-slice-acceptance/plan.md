@@ -1,6 +1,6 @@
 # Iteration 05 · Vertical Slice Acceptance Plan
 
-**2026-12-10 · I05-T01 固定回归、内部 Core 对账与只读 prepare 完成，等待人工核验** · [Spec](spec.md) · [Design 与执行命令](design.md) · [对账证据](core-reconciliation.md)
+**2026-12-10 · I05-T01 固定回归、内部 Core 对账与只读 prepare 完成，等待人工核验** · [Spec](spec.md) · [Design 与执行命令](design.md) · [对账证据](core-reconciliation.md) · [Draft PR #10](https://github.com/wanliqun/conflux-chain-analytics/pull/10)
 
 | Task | 当前进度 | 完成条件 |
 |---|---|---|
