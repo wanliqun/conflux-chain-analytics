@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-CFX 共同窗回填按批准预算运行，索引完成后进行分段独立核验与隔离登记。Meson 已授权从 Decoder 连续推进索引、持久化、7 天回填和 HTTP。两流具备运行候选后可提前观察 UTC 日切。I06-T02 和 I07-T02 已通过人工验收，PR 交人工合并。[核验决策](decisions.md#a-06-可信主网数据源与业务核验) · [CFX PR #13](https://github.com/wanliqun/conflux-chain-analytics/pull/13) · [Meson PR #12](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
+CFX 正在索引共同窗，之后在隔离库按闭合 UTC 分段核验和登记。Meson 已验证真实小窗，从保存的 Checkpoint 继续共同窗回填，同时完成 HTTP。两流具备持续运行候选后可提前观察 UTC 日切。[CFX Draft PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15) · [Meson Decoder Draft PR #14](https://github.com/wanliqun/conflux-chain-analytics/pull/14) · [实际进度](phases/02-core-analytics-mvp/plan.md#实际进度)
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 

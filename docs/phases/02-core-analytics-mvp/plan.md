@@ -42,11 +42,11 @@ Iteration 06 与 07 的前置 Task 可独立推进。两流具备可运行候选
 ## 实际进度
 
 - **I06-T01 人工验收通过。** 两个 256-epoch 样本完成索引、独立对账及性能测量。PR #11 已由人工合入 `main`（`a23d76b`）。[实验及验收](iterations/06-cfx-scale/i06-t01.md) · [PR #11](https://github.com/wanliqun/conflux-chain-analytics/pull/11)
-- **I07-T01 历史回归通过。** 原提交 `26ea422` 保留在独立工作树历史。[Draft PR #12](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
-- **I06-T02 人工验收通过。** 单段独立对账及程序登记、v1/v2 兼容和失效回归已验收。[实测及复跑](iterations/06-cfx-scale/i06-t02.md) · [PR #13](https://github.com/wanliqun/conflux-chain-analytics/pull/13)
-- **I06-T03 执行中。** 约 65 分钟的限界实验获人工验收，已启动共同窗隔离回填。完成索引后按闭合 UTC 段独立核验与程序登记。[限界结果](iterations/06-cfx-scale/i06-window.md)
-- **I07-T02 Archive 人工验收通过。** `4593851` 完成目标高度 Archive 实测，原内部节点取证保留。PoD、原生 `eth_getLogs` 和共享窗口获得人工确认。[PR #12](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
-- **I07-T03 和 T04 已授权连续推进。** Decoder `2279b2e` 原则上通过。75 个固定事件、26 组预期及近期 PoD 继续用作回归。完成 T03 实现、持久化和真实小窗核验后直接继续 T04 全窗和 HTTP 交付。
+- **I07-T01 历史回归通过。** 原提交 `26ea422` 保留在独立工作树历史。包含历史证据的 PR #12 已由人工合入 `main`（`19ac07d`）。[PR #12](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
+- **I06-T02 人工验收通过。** 单段独立对账及程序登记、v1/v2 兼容和失效回归已验收。PR #13 已由人工合入 `main`（`fd5fea0`）。[实测及复跑](iterations/06-cfx-scale/i06-t02.md) · [PR #13](https://github.com/wanliqun/conflux-chain-analytics/pull/13)
+- **I06-T03 执行中。** 约 65 分钟的限界实验获人工验收，已启动共同窗隔离回填。完成索引后按闭合 UTC 段独立核验与程序登记。[运行记录](iterations/06-cfx-scale/i06-t03.md) · [限界结果](iterations/06-cfx-scale/i06-window.md) · [Draft PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15)
+- **I07-T02 Archive 人工验收通过。** `4593851` 完成目标高度 Archive 实测，原内部节点取证保留。PoD、原生 `eth_getLogs` 和共享窗口获得人工确认，证据随 PR #12 合入。
+- **I07-T03/T04 执行中。** Decoder `2279b2e` 原则上通过。Meson 工作流报告首段 8,000 块取得 9 条完成事件，其中 6 条 PoD，独立业务复算无差异，隔离库回滚、恢复、幂等及越权拒绝检查通过。已从 Checkpoint 继续共同窗回填，实际可信覆盖和真实 HTTP 尚待验证。[Decoder Draft PR #14](https://github.com/wanliqun/conflux-chain-analytics/pull/14)
 
 ## 执行授权与后续决策
 
