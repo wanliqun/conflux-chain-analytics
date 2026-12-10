@@ -16,10 +16,12 @@ const endpoint = 'https://main.confluxrpc.com/';
 const emitter = 'cfx:aaejuaaaaaaaaaaaaaaaaaaaaaaaaaaaa2sn102vjv';
 const publicJournal = `${evidence}/public.jsonl`;
 const batchJournal = `${evidence}/batches.jsonl`;
+const resultFile = `${evidence}/index-${target}.json`;
 const append = (file, row) => appendFileSync(file, JSON.stringify(row) + '\n');
 const lines = file => existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
 const publicRows = lines(publicJournal);
 const completedRows = lines(batchJournal);
+const previousRun = existsSync(resultFile) ? JSON.parse(readFileSync(resultFile, 'utf8')) : null;
 const reader = new pg.Pool({connectionString:'postgres://analytics_http:local_http@postgres:5432/analytics'});
 const {rows: [position]} = await reader.query(`SELECT
   max(last_epoch) FILTER (WHERE scan_completed) AS closed, min(first_epoch) AS origin,
@@ -53,8 +55,8 @@ const baseWarn = console.warn;
 let previousStart = publicRows.filter(row => row.kind === 'attempt').at(-1)?.started ?? 0;
 let count = publicRows.filter(row => row.kind === 'attempt').length;
 let responseBytes = publicRows.filter(row => row.kind === 'result').reduce((total, row) => total + (row.bytes || 0), 0);
-let changedRows = completedRows.at(-1)?.changedRows ?? 0;
-let writes = completedRows.at(-1)?.writes ?? 0;
+let changedRows = Math.max(completedRows.at(-1)?.changedRows ?? 0, previousRun?.changedRows ?? 0);
+let writes = Math.max(completedRows.at(-1)?.writes ?? 0, previousRun?.writes ?? 0);
 let checkpoint = {n: 0, rows: 0, durationMs: 0};
 let stopReason;
 let done = false;
@@ -106,6 +108,7 @@ globalThis.fetch = async (url, init) => {
     if (response.ok) {
       const payload = JSON.parse(body);
       result.errorCode = payload.error?.code ?? null;
+      if (typeof payload.error?.message === 'string') result.errorMessage = payload.error.message.slice(0, 500);
       result.logs = payload.result?.logs?.length ?? null;
       if (result.errorCode === -32005) guard('shared RPC rate limit -32005');
       if (method === 'cfx_epochNumber' && payload.result && Number(BigInt(payload.result)) < end) guard('finalized upper anchor unavailable');
@@ -165,7 +168,7 @@ try {
   clearTimeout(timer);
   pg.Client.prototype.query = baseQuery;
   globalThis.fetch = baseFetch;
-  writeFileSync(`${evidence}/index-${target}.json`, JSON.stringify({done, stopReason, before, after:await state(), writes, changedRows,
+  writeFileSync(resultFile, JSON.stringify({done, stopReason, before, after:await state(), writes, changedRows,
     publicAttempts:count, responseBytes}, null, 2) + '\n');
   await reader.end();
 }
