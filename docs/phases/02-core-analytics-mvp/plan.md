@@ -39,6 +39,12 @@ Iteration 06 与 07 的前置 Task 可独立推进。两流具备可运行候选
 | [独立 Core 对账脚本](../01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/reconcile.py) · [UTC 覆盖规则](../../research/crossspace-cfx/utc-coverage.md) · [CFX 核验命令](../../../src/analytics/review-cfx.ts) | 复用独立复算、原始归档、边界与事实版本校验。Phase 1 的人工批准和已登记范围仍按原对象追溯。 |
 | [固定基线三方复算](../01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/plan.md#固定版本与输入) · [真实 HTTP 和恢复证据](../01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/acceptance.md) | 将原 CFX 查询和受控故障作为回归，复用真实 HTTP 及证据采集脚手架。两个 UTC 日切与 7 天成本须补新实测。 |
 
+## 实际进度
+
+- **I06-T01 人工验收通过。** 两个 256-epoch 样本完成索引、独立对账及性能测量。PR #11 交人工合并。[实验及验收](iterations/06-cfx-scale/i06-t01.md) · [PR #11](https://github.com/wanliqun/conflux-chain-analytics/pull/11)
+- **I07-T01 人工原则上通过。** 保留并行工作树 `codex/iteration-07` 的 `26ea422`。PR #11 合并后，从实际 `main` 基线独立交付 Meson 独占目录成果。共享 Plan 和 Current 在主工作流更新。
+- I06-T02、I07-T02 已获授权。I06-T03、I07-T03、I07-T04 和 Iteration 08 尚未启动。
+
 ## 执行授权与后续决策
 
 1. **首批执行。** 2026-12-10 人工评审通过并授权 **I06-T01** 与 **I07-T01**。CFX 在预检条件满足后直接执行限界实验，交付止于 I06-T01 成果评审。Meson 使用独立 Worktree 和 Codex 聊天离线复核。7 天回填、扩大真实核验登记权限及后续 Task 另行授权。

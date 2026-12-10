@@ -1,7 +1,7 @@
 # Current
 
 - Phase: [02 · Core Analytics & MVP](phases/02-core-analytics-mvp/spec.md)
-- Activity: Phase 2 规划已冻结，启动 I06-T01 与 I07-T01 · [Spec](phases/02-core-analytics-mvp/spec.md) · [Design](phases/02-core-analytics-mvp/design.md) · [Plan](phases/02-core-analytics-mvp/plan.md)
+- Activity: I06-T01 已通过人工验收，推进 I06-T02 与 I07-T02 · [Spec](phases/02-core-analytics-mvp/spec.md) · [Design](phases/02-core-analytics-mvp/design.md) · [Plan](phases/02-core-analytics-mvp/plan.md)
 
 ## Context
 
@@ -11,11 +11,11 @@ Q4 Product Requirements 已于 2026-12-08 完成人工评审，Q4-01、Q4-02、Q
 
 Product Architecture 已于 2026-12-08 完成集中评审，A-01 至 A-05 纳入正式基线。本项目独立验收到真实 HTTP API，Hub 接入由其负责人独立推进。[Product Architecture](architecture.md) · [架构评审决策](decisions.md#product-architecture-集中评审)
 
-Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过。Iteration 05 已关闭，PR #10 已合入 `main`（`ddaedfd`），已核对当前规划基线的文件树与该提交一致。[Phase 1 人工验收](phases/01-foundation-vertical-slice/acceptance.md) · [Iteration 05 验收](phases/01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/acceptance.md) · [PR #10](https://github.com/wanliqun/conflux-chain-analytics/pull/10)
+Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过。Iteration 05 已关闭，PR #10 已合入 `main`（`ddaedfd`），该提交是 Phase 2 冻结规划 `40827a0` 的父提交。[Phase 1 人工验收](phases/01-foundation-vertical-slice/acceptance.md) · [Iteration 05 验收](phases/01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/acceptance.md) · [PR #10](https://github.com/wanliqun/conflux-chain-analytics/pull/10)
 
 ## Next Action
 
-I06-T01 完成预检后执行已授权的 CFX 限界实验。I07-T01 在独立分支和 Worktree 离线复核 Meson 历史证据。[执行授权与后续决策](phases/02-core-analytics-mvp/plan.md#执行授权与后续决策)
+I06-T02 在隔离库验证有授权的单段程序核验，并对比限界范围参数。已有 Meson 聊天推进 I07-T02，保留原则上通过的 I07-T01 提交 `26ea422`。PR #11 等待人工合并，两条工作流在合并后同步基线。[CFX 实验及验收](phases/02-core-analytics-mvp/iterations/06-cfx-scale/i06-t01.md) · [PR #11](https://github.com/wanliqun/conflux-chain-analytics/pull/11)
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-Meson 动态核验依赖 eSpace 来源独立性、实际契约及首发资产证据。目标环境发布仍待确认生产 Confura 部署及 ScanLogs 契约，另需验证权限拒绝和运行预算。[目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
+CFX 7 天回填依赖后续授权和两流共有的验收窗口。Meson 动态核验依赖 eSpace 来源独立性、实际契约及首发资产证据。目标环境发布仍待确认生产 Confura 部署、ScanLogs 契约、访问控制和运行预算。[目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
