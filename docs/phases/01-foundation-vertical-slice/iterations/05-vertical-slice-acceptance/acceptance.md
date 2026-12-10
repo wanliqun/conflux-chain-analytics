@@ -1,5 +1,7 @@
 # Iteration 05 · Vertical Slice Acceptance
 
+**2026-12-10 · 已关闭**。项目用户有条件验收 Phase 1，并确认本轮固定窗、相邻增量及恢复的实测证据。内部 HTTP 业务及契约通过，目标环境的权限拒绝仍待验收。[人工验收记录](../../acceptance.md)
+
 ## I05-T01 · 固定窗及真实 HTTP
 
 2026-12-10 人工确认内部 Core 取证路径独立，并授权固定 Data Version `7e0b9c9a6d4465ec2804a8d0cfbb8b48312e67542d7df798329a6e49a367bec3`。在隔离 PostgreSQL 17.12 上重做 `prepare`，得到相同版本，完成 Checkpoint 有效，未解决事件 0。使用本地数据库所有者登记，数据库 `verified` 行保留对账引用、epoch、UTC 和数据版本。[对账报告](core-reconciliation.md) · [原始 HTTP、OpenAPI、回执追溯和登记行](fixed-http-acceptance.json.gz)
@@ -23,7 +25,14 @@ curl -fsS 'http://127.0.0.1:19382/openapi.json'
 
 从已核验固定窗接续两个各 16 epoch 的 finalized 批次 `162118162–162118177`、`162118178–162118193`。正式 Indexer 使用公共 Confura；内部 Core 独立枚举和回执复算。新增 UTC 窗为 `[2026-12-08T08:00:49Z,2026-12-08T08:02:28Z)`。右边界前驱、pivot 分别为 `08:02:26Z`、`08:02:28Z`。核对父子哈希、finalized 上界及两端不等式。独立枚举 28 条原始事件和 2 条正金额 Call，缺失、多出、重复和核心载荷冲突均为 0。28 条地址拼写差异归一后等价。两个 Call 分别为 30 和 50 CFX，均进入 UTC 12 月 8 日，内部 Core 回执均成功。[独立逐事件对账](increment-core-reconciliation.json) · [14 次内部 Core RPC](increment-core-rpc.json.gz)
 
-首跑发现正常写入相邻 epoch `162118162` 的事件会误撤销固定窗核验，因为该 epoch 是上一窗口时间证明的右边界锚点。修复将普通插入的失效条件限定在已核验的半开事件范围内，规范冲突继续使用包含锚点的证据范围。修复后的同款真实写入保持固定窗有效。两隔离库从干净快照复跑，均复现人工批准的固定 Data Version。一次并行对照触发公共 Confura `-32005`，保存原始响应后单独复跑通过。[原始缺陷、限流和成功对照](increment-recovery-evidence.json.gz)
+一次并行对照触发公共 Confura `-32005`，保存原始响应后单独复跑通过。[限流和成功对照](increment-recovery-evidence.json.gz)
+
+### Event Range 与 Proof Range
+
+- **Event Range（事件范围）** 是 UTC 两端映射到的半开 epoch 区间 `[first, end)`。范围内的原始事件、解析状态和业务事实参与 Data Version 计算。固定窗的 Event Range 为 `[162118060, 162118162)`。
+- **Proof Range（证据范围）** 还包含证明 UTC 边界所需的相邻 pivot 锚点。范围为 `[max(0, first - 1), end]`，两端均包含。固定窗的 Proof Range 为 `[162118059, 162118162]`。
+
+首跑将普通事件插入按 Proof Range 处理。相邻批次写入 `162118162` 时，该 epoch 虽在固定窗的 Proof Range 中，却在 Event Range 之外。固定窗的数据版本未受这次写入影响，HTTP 却将它报告为 `verification_invalidated`。`f29fcc8` 将普通插入的失效条件限定在 Event Range。规范冲突仍按 Proof Range 判断，以保护边界锚点。修复后，两个隔离库从干净快照复跑，均复现获批的固定 Data Version。相邻事件写入后，固定窗核验仍有效，新增窗在单独登记前保持 `unavailable`，合并查询只统计固定窗。现有端到端回归保留这些断言。[原始缺陷及复跑对照](increment-recovery-evidence.json.gz) · [端到端回归](../../../../../test/accept-cfx-phase1-increment.mjs)
 
 | 检查 | 实际结果 |
 |---|---|

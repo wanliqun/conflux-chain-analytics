@@ -1,6 +1,6 @@
 # Iteration 05 · Vertical Slice Acceptance Plan
 
-**2026-12-10 · I05-T01、I05-T02 完成，提交 Phase 1 人工整体验收** · [Spec](spec.md) · [Design 与执行命令](design.md) · [对账证据](core-reconciliation.md) · [Draft PR #10](https://github.com/wanliqun/conflux-chain-analytics/pull/10)
+**2026-12-10 · I05-T01、I05-T02 完成，Iteration 05 已关闭** · [Spec](spec.md) · [Design 与执行命令](design.md) · [验收与证据](acceptance.md) · [PR #10](https://github.com/wanliqun/conflux-chain-analytics/pull/10)
 
 | Task | 当前进度 | 完成条件 |
 |---|---|---|
@@ -10,7 +10,7 @@
 ## 固定版本与输入
 
 - Go 参考提交 `6677cb31e5c913da14d6a811b5ff795d80e939bd`。在临时目录导出固定源码，用 Go 1.23.0 执行旧原生 CFX 夹具、零额和 Withdraw topic 测试，再用 `SelectNativeValueLogs` 和 `DecodeScanLogs` 处理 I01 的 41 条原始输入。账本位置中的物理块哈希来自 Go 的原始输入，旧事实本身没有用它作为主键。[Go 回放入口](replay-go.go)
-- TS 候选为 PR #8 合并提交 `e83ecbb5226331e8be62da9640c438072c456bbc`，运行代码与已验收提交 `bc0292f` 一致。Node 24.23.0 和 PostgreSQL 17.12 的最终 I04 回归已通过，本轮对合并候选再次执行存储测试，8 项通过。内部节点对账复用 I03 `9022b4f` 的真实落库归档，SHA-256 为 `9c14234ebe578a6834e8f7a707ec1509bbbabcaaf321ae5ee11554b3979787f0`。[I04 验收文档 PR #9](https://github.com/wanliqun/conflux-chain-analytics/pull/9) 已合入 `main`（`ea2be7d`），Draft PR #10 的基线为 `main`。[TS 实测归档](../03-cfx-indexing/i03-t05-mainnet-evidence.json.gz) · [I04 复跑](../04-analytics-http/acceptance.md#复跑)
+- 固定窗的 TS 候选为 PR #8 合并提交 `e83ecbb5226331e8be62da9640c438072c456bbc`，运行代码与已验收提交 `bc0292f` 一致。Node 24.23.0 和 PostgreSQL 17.12 的最终 I04 回归已通过，本轮对合并候选再次执行存储测试，8 项通过。内部节点对账复用 I03 `9022b4f` 的真实落库归档，SHA-256 为 `9c14234ebe578a6834e8f7a707ec1509bbbabcaaf321ae5ee11554b3979787f0`。增量验收将核验边界修复和端到端回归记录于 `f29fcc8`。PR #10 以含 PR #9（`ea2be7d`）的 `main` 为基线。[TS 实测归档](../03-cfx-indexing/i03-t05-mainnet-evidence.json.gz) · [I04 复跑](../04-analytics-http/acceptance.md#复跑)
 - 固定 I01 的归档、ABI 摘要和标准结果。协议依据为固定 Conflux Rust `6e2e837c8271695b139e491f50e586ebd8ed10c8`、I01-T03 可控执行和两笔旧交易的完整回执。I01-T04 使用独立 ABI 解码复算，但其主网日志来源为 Confura。[协议证据](../../../../research/crossspace-cfx/i01-t03.md) · [固定输入及 SHA-256](../../../../research/crossspace-cfx/i01-t04-expected.json)
 
 ## 实际结果与差异
@@ -52,4 +52,4 @@ python3 "$iteration/reconcile.py" --rpc-capture "$iteration/core-rpc.json.gz" \
 cmp "$iteration/core-reconciliation.json" "$scratch/core-reconciliation.json"
 ```
 
-本轮实时调用、人工确认及登记见[对账报告](core-reconciliation.md)。P1-AC-01、02 的固定窗证据齐备，P1-AC-03 的内部接口结果及发布缺口见[验收报告](acceptance.md)，P1-AC-04 的结果及被动限流记录见同一报告。
+本轮实时调用、人工确认及登记见[对账报告](core-reconciliation.md)。2026-12-10，项目用户在 Phase 1 有条件整体验收时关闭本迭代。合并由人工执行。目标环境权限拒绝随生产发版验收。[阶段人工验收](../../acceptance.md)

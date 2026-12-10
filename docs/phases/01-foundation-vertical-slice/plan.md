@@ -1,6 +1,6 @@
 # Phase 1 Plan
 
-**规划原则上通过评审 · Iteration 05 提交人工整体验收** · [Phase 1](phase.md) · [验收条件](spec.md#阶段验收)
+**2026-12-10 · Phase 1 人工有条件验收通过 · Iteration 05 已关闭** · [Phase 1](phase.md) · [验收条件](spec.md#阶段验收)
 
 先做专项验证。工程基础在单独获授权后可与取证交错进行，其迁移和运行入口不依赖具体完成证据。CFX 生产索引依赖已复核的取证结论。HTTP 的契约和固定输入试验可在索引期间推进，完整业务交付依赖实际落库事实和核验记录。
 
@@ -28,6 +28,6 @@
 
 ## 当前进度
 
-Iteration 01 和 03 已有条件验收，Iteration 02 已通过人工验收。Iteration 04 已通过人工整体验收，PR #8 已由人工合并。I05-T01 固定窗已完成独立对账、隔离库登记和真实 HTTP 验收。I05-T02 的连续批次和故障恢复已验证。阶段验收与生产发布按实际证据分别评审。[Iteration 04 整体验收报告](iterations/04-analytics-http/acceptance.md) · [Phase 1 验收](acceptance.md) · [Iteration 05 Plan](iterations/05-vertical-slice-acceptance/plan.md)
+Iteration 01 和 03 已有条件验收，Iteration 02、04 已通过人工验收。Iteration 05 已关闭，PR #10 等待人工合并。Phase 1 完成可信 Vertical Slice，目标环境发布仍待验收。人工已授权 Phase 2 规划。[Phase 1 人工验收及发布待办](acceptance.md) · [Iteration 05 Plan](iterations/05-vertical-slice-acceptance/plan.md) · [PR #10](https://github.com/wanliqun/conflux-chain-analytics/pull/10)
 
 [Current](../../current.md) · [Workflow 的 Task 和 PR 约定](../../workflow.md#5-task-与-pr)
