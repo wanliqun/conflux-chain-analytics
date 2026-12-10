@@ -42,12 +42,28 @@ interface ScanReference {
 }
 
 export interface ReviewEvidence {
-  kind: 'cfx-reviewed-v1';
+  kind: 'cfx-reviewed-v1' | 'cfx-reviewed-v2';
   reference: string;
   dataVersion: string;
   boundary: CfxReviewInput;
   scans: ScanReference[];
   resolution: { resolved: number; rawOnly: number; unresolved: 0 };
+}
+
+const legacyKind = 'cfx-reviewed-v1';
+export const stableCfxReviewKind = 'cfx-reviewed-v2';
+
+function orderedJson(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+    const record = item as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(record).sort().map(key => [key, record[key]]));
+  });
+}
+
+function digest(value: unknown, kind: ReviewEvidence['kind']) {
+  const json = kind === stableCfxReviewKind ? orderedJson(value) : JSON.stringify(value);
+  return createHash('sha256').update(json).digest('hex');
 }
 
 const id = /^0x[0-9a-f]{64}$/;
@@ -112,17 +128,17 @@ export async function completedCheckpoints(db: DbReader) {
   return rows;
 }
 
-function scanReference(row: Checkpoint): ScanReference {
+function scanReference(row: Checkpoint, kind: ReviewEvidence['kind']): ScanReference {
   return {
     firstEpoch: row.first_epoch, lastEpoch: row.last_epoch,
     upperPivotHash: row.upper_pivot_hash, upperPivotTimestamp: row.upper_pivot_timestamp,
     sourceId: row.scan_contract.sourceId,
     finalSourceId: row.final_scan_contract.sourceId,
-    contractVersion: createHash('sha256').update(JSON.stringify([row.scan_contract, row.final_scan_contract])).digest('hex'),
+    contractVersion: digest([row.scan_contract, row.final_scan_contract], kind),
   };
 }
 
-function coveringScans(input: CfxReviewInput, checkpoints: Checkpoint[]) {
+function coveringScans(input: CfxReviewInput, checkpoints: Checkpoint[], kind: ReviewEvidence['kind']) {
   const scope = chainScope(input);
   let pending = scope.scanFirst;
   const scans: ScanReference[] = [];
@@ -140,7 +156,7 @@ function coveringScans(input: CfxReviewInput, checkpoints: Checkpoint[]) {
       if (!version.test(checkpoint.scan_contract.sourceId) || !version.test(checkpoint.final_scan_contract.sourceId)) {
         throw new Error('invalid Checkpoint source identity');
       }
-      scans.push(scanReference(checkpoint));
+      scans.push(scanReference(checkpoint, kind));
       pending = last + 1n;
     }
   }
@@ -153,7 +169,7 @@ export function readCfxEvidence(
   checkpoints: Checkpoint[],
 ): ReviewEvidence | null {
   const evidence = input as ReviewEvidence | null;
-  if (!evidence || evidence.kind !== 'cfx-reviewed-v1' || !version.test(evidence.dataVersion) ||
+  if (!evidence || (evidence.kind !== legacyKind && evidence.kind !== stableCfxReviewKind) || !version.test(evidence.dataVersion) ||
     typeof evidence.reference !== 'string' || !evidence.reference.trim() || evidence.resolution?.unresolved !== 0 ||
     !Array.isArray(evidence.scans)) return null;
   try {
@@ -161,7 +177,7 @@ export function readCfxEvidence(
     const scope = chainScope(proof);
     if (proof.utcFrom !== row.utc_from || proof.utcTo !== row.utc_to ||
       scope.proofFirst !== BigInt(row.first_epoch) || scope.proofLast !== BigInt(row.last_epoch)) return null;
-    const current = coveringScans(proof, checkpoints);
+    const current = coveringScans(proof, checkpoints, evidence.kind);
     if (current.length !== evidence.scans.length || current.some((scan, index) =>
       Object.entries(scan).some(([key, value]) => evidence.scans[index]?.[key as keyof ScanReference] !== value))) return null;
     return evidence;
@@ -170,9 +186,9 @@ export function readCfxEvidence(
   }
 }
 
-async function review(db: DbReader, input: CfxReviewInput) {
+async function review(db: DbReader, input: CfxReviewInput, kind: ReviewEvidence['kind']) {
   const scope = chainScope(input);
-  const scans = coveringScans(input, await completedCheckpoints(db));
+  const scans = coveringScans(input, await completedCheckpoints(db), kind);
   const conflict = await db.query(`
     SELECT 1 FROM analytics.cfx_verification WHERE status = 'conflict'
     AND first_epoch <= $2 AND last_epoch >= $1 LIMIT 1
@@ -180,7 +196,9 @@ async function review(db: DbReader, input: CfxReviewInput) {
   if (conflict.rowCount) throw new Error('verification intersects an unresolved canonical conflict');
 
   const {rows} = await db.query<{
-    epoch: string; parse_status: string; fact: {event_timestamp: string; pivot_hash: string} | null;
+    block_hash: string; log_index: string; epoch: string; tx_hash: string; tx_log_index: string;
+    physical_timestamp: string | null; raw_log: unknown; parse_status: string; parse_error: string | null;
+    fact: {event_timestamp: string; pivot_hash: string} | null;
   }>(`
     SELECT e.*, CASE WHEN f.block_hash IS NOT NULL THEN
       to_jsonb(f) || jsonb_build_object('event_timestamp', f.event_timestamp::text, 'amount_drip', f.amount_drip::text)
@@ -203,20 +221,24 @@ async function review(db: DbReader, input: CfxReviewInput) {
     }
   }
   // Bind exact facts and raw/parse state to the reviewed interval and the completed scan identities.
-  const dataVersion = createHash('sha256').update(JSON.stringify({
-    kind: 'cfx-reviewed-v1', input, scans, rows,
-  })).digest('hex');
-  return {scope, scans, dataVersion, resolution: {resolved, rawOnly: rows.length - resolved, unresolved: 0 as const}};
+  const dataVersion = digest({kind, input, scans, rows}, kind);
+  return {scope, scans, rows, dataVersion, resolution: {resolved, rawOnly: rows.length - resolved, unresolved: 0 as const}};
 }
 
 export async function prepareCfxVerification(pool: Pick<pg.Pool, 'connect'>, input: CfxReviewInput) {
-  const {scope: _scope, ...reviewed} = await readSnapshot(pool, client => review(client, input));
+  const {scope: _scope, rows: _rows, ...reviewed} = await readSnapshot(pool, client => review(client, input, legacyKind));
   return reviewed;
+}
+
+export async function snapshotCfxVerification(pool: Pick<pg.Pool, 'connect'>, input: CfxReviewInput) {
+  const {scope: _scope, ...snapshot} = await readSnapshot(pool, client => review(client, input, stableCfxReviewKind));
+  return snapshot;
 }
 
 // Run after independent evidence has been reviewed, using an authorized database owner.
 export async function registerCfxVerification(
   pool: Pick<pg.Pool, 'connect'>, input: CfxReviewInput, expectedVersion: string, reference: string,
+  kind: ReviewEvidence['kind'] = legacyKind,
 ) {
   if (!version.test(expectedVersion) || !reference.trim()) throw new RangeError('review version and evidence reference are required');
   const client = await pool.connect();
@@ -227,9 +249,20 @@ export async function registerCfxVerification(
       LOCK TABLE analytics.cfx_checkpoint, analytics.cfx_raw_event, analytics.cfx_fact, analytics.cfx_verification
       IN SHARE ROW EXCLUSIVE MODE
     `);
-    const {scope, scans, dataVersion, resolution} = await review(client, input);
+    const {scope, scans, dataVersion, resolution} = await review(client, input, kind);
     if (dataVersion !== expectedVersion) throw new Error('data version changed after review');
-    const evidence: ReviewEvidence = {kind: 'cfx-reviewed-v1', dataVersion, reference, boundary: input, scans, resolution};
+    const evidence: ReviewEvidence = {kind, dataVersion, reference, boundary: input, scans, resolution};
+    if (kind === stableCfxReviewKind) {
+      const {rows: [existing]} = await client.query<{evidence: ReviewEvidence}>(`
+        SELECT evidence FROM analytics.cfx_verification WHERE status = 'verified'
+        AND first_epoch = $1 AND last_epoch = $2 AND utc_from = $3 AND utc_to = $4
+        AND evidence ->> 'kind' = $5 AND evidence ->> 'dataVersion' = $6 LIMIT 1
+      `, [scope.proofFirst, scope.proofLast, input.utcFrom, input.utcTo, kind, dataVersion]);
+      if (existing) {
+        await client.query('COMMIT');
+        return existing.evidence;
+      }
+    }
     await client.query(`
       INSERT INTO analytics.cfx_verification (first_epoch, last_epoch, status, utc_from, utc_to, evidence)
       SELECT $1, $2, 'verified', $3, $4, $5::jsonb

@@ -41,12 +41,16 @@ Iteration 06 与 07 的前置 Task 可独立推进。两流具备可运行候选
 
 ## 实际进度
 
-- **I06-T01 人工验收通过。** 两个 256-epoch 样本完成索引、独立对账及性能测量。PR #11 交人工合并。[实验及验收](iterations/06-cfx-scale/i06-t01.md) · [PR #11](https://github.com/wanliqun/conflux-chain-analytics/pull/11)
-- **I07-T01 人工原则上通过。** 保留并行工作树 `codex/iteration-07` 的 `26ea422`。PR #11 合并后，从实际 `main` 基线独立交付 Meson 独占目录成果。共享 Plan 和 Current 在主工作流更新。
-- I06-T02、I07-T02 已获授权。I06-T03、I07-T03、I07-T04 和 Iteration 08 尚未启动。
+- **I06-T01 人工验收通过。** 两个 256-epoch 样本完成索引、独立对账及性能测量。PR #11 已由人工合入 `main`（`a23d76b`）。[实验及验收](iterations/06-cfx-scale/i06-t01.md) · [PR #11](https://github.com/wanliqun/conflux-chain-analytics/pull/11)
+- **I07-T01 人工原则上通过。** 原提交 `26ea422` 保留在独立工作树历史。Iteration 07 已同步 `a23d76b`，Draft PR 只交付 Meson 独占目录。共享 Plan 和 Current 由主工作流维护。[Draft PR #12](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
+- **I06-T02 待成果评审。** 以批准的隔离库样本 A 实测单段独立对账及程序登记，保留 v1 兼容。Confura 64／256 epoch 和独立枚举 16／64／256 epoch 结果一致。下一段参数、预算与核验权限待决定。[实测及复跑](iterations/06-cfx-scale/i06-t02.md)
+- **I07-T02 待成果评审。** `ea7f00f` 记录 eSpace ScanLogs 实际契约、历史数据边界及 PoD 双向样本候选。eSpace 内部 Fullnode 独立性待确认，实际状态下界晚于 7 天候选窗，需独立归档状态或等效历史证据。候选窗为 UTC `[2026-12-03T00:00:00Z,2026-12-10T00:00:00Z)`，Core 尚未验证该窗上下锚点。资产与窗口待确认。[Draft PR #12](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
+- I06-T03、I07-T03、I07-T04 和 Iteration 08 尚未启动。
 
 ## 执行授权与后续决策
 
 1. **首批执行。** 2026-12-10 人工评审通过并授权 **I06-T01** 与 **I07-T01**。CFX 在预检条件满足后直接执行限界实验，交付止于 I06-T01 成果评审。Meson 使用独立 Worktree 和 Codex 聊天离线复核。7 天回填、扩大真实核验登记权限及后续 Task 另行授权。
 2. **Meson 首发资产与数据源。** 节点负责人确认内部 eSpace 实际数据路径。以 T02 证据确认资产和范围。历史状态不可用、版本边界不明或双向证据不足会限制相关验证。可以补独立来源或候选资产。范围要调整时带证据返回人工评审。
 3. **核验授权和阶段验收。** 根据实测批准核验规则、数据源、可运行范围及登记写入权限。提前确定可持续运行的验收环境与 HTTP 实验预算。记录真实成本和所有未验证项后，由人工验收 MVP。生产端点、访问策略及运行预算按发布待办单独确认。[Phase 1 发布待办](../01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
+
+2026-12-10，用户批准 I06-T02 单段方案和 I07-T02 限界只读取证。CFX 登记限已独立对账且符合预算的小窗为隔离数据库执行，本次为 T01 样本 A。Meson 只确认候选及证据缺口。两个工作流各自串行，RPC 请求起点至少隔 1 秒。授权止于两项成果评审。[CFX 授权与预检](iterations/06-cfx-scale/i06-t02.md#核验流程与权限) · [Meson 取证预算和证据](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
