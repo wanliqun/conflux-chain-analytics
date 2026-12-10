@@ -48,7 +48,7 @@ Iteration 06 与 07 的前置 Task 可独立推进。两流具备可运行候选
 - **I07-T02 Archive 人工验收通过。** `4593851` 完成目标高度 Archive 实测，原内部节点取证保留。PoD、原生 `eth_getLogs` 和共享窗口获得人工确认，证据随 PR #12 合入。
 - **I07-T03 固定七天业务交付已获人工原则验收。** Decoder `2279b2e` 与索引 `26bd5cd` 交付原生 RPC、独立 Checkpoint 和原子写入。首段 8,000 块取得 9 条完成事件，其中 6 条 PoD，独立业务复算无差异。隔离库回滚、恢复、幂等及越权拒绝检查通过。[Decoder PR #14](https://github.com/wanliqun/conflux-chain-analytics/pull/14) · [Indexer PR #16](https://github.com/wanliqun/conflux-chain-analytics/pull/16)
 - **I07-T04 固定七天业务交付已获人工原则验收。** `bbc3b32` 在隔离库登记共同窗全部 23 段，核对 209 条完成事件（155 条 PoD），未发现未知资产或金额。入向 56 笔，编码毛额 2,409,443.59825 PoD；出向 99 笔，2,521,224.335716 PoD。真实 HTTP 全窗 `complete`，并发 4 为 40/40、p95 11.75 ms。累计 1,144 次 RPC，三次超时均按原 Checkpoint 恢复，空库重放一致。数据源为同一 Archive，独立的是业务复算。[成果与证据 PR #17](https://github.com/wanliqun/conflux-chain-analytics/pull/17)
-- **I08-T01 准备中。** Meson 按 #14 → #16 → #17 维护评审依赖，父 PR 由人工合并后核对血缘并调整子 PR 基线。增量运行与可靠性独立交付，保留 Meson `005` 迁移编号及独立运行入口。干净 Meson 快照已恢复并通过同一 HTTP 服务，CFX 数据待七天任务结束后再恢复。[联合运行预检](iterations/08-mvp-acceptance/runtime-preflight.md)
+- **I08-T01 准备中。** Meson 增量候选 `6528216` 通过本地动态 finalized、恢复、同秒跨段和事务失效测试，不增加主网 RPC。[Meson Draft PR #18](https://github.com/wanliqun/conflux-chain-analytics/pull/18) 基于 #17；#14 → #16 → #17 均已转为 Ready for Review，父 PR 人工合并后再核对血缘和调整子 PR 基线。CFX 数据待七天任务结束后再恢复。联合持续运行和真实日切均未开始。[联合运行预检](iterations/08-mvp-acceptance/runtime-preflight.md)
 
 ## 执行授权与后续决策
 

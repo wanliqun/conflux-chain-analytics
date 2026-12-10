@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-CFX 继续使用原容器、隔离数据库、Checkpoint 和预算运行，不随代码评审或 Git 合并切换版本。Meson 的 I07-T03/T04 固定七天业务交付已获人工原则验收，按依赖顺序交人工合并。已有 Meson 工作流并行推进 I08 增量、失效和超时验证；主工作流准备联合隔离环境。[CFX PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15) · [Meson PR #17](https://github.com/wanliqun/conflux-chain-analytics/pull/17) · [实际进度](phases/02-core-analytics-mvp/plan.md#实际进度)
+CFX 继续使用原容器、隔离数据库、Checkpoint 和预算运行，不随代码评审或 Git 合并切换版本。Meson 固定七天 PR #14 → #16 → #17 均已就绪，待人工依序合并；I08 增量、覆盖失效和超时的隔离候选已提交，未开始主网持续观测。[CFX Draft PR #15](https://github.com/wanliqun/conflux-chain-analytics/pull/15) · [Meson I08 Draft PR #18](https://github.com/wanliqun/conflux-chain-analytics/pull/18) · [实际进度](phases/02-core-analytics-mvp/plan.md#实际进度)
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-CFX 七天可信覆盖与真实 HTTP 尚待完成。I08 需两流增量与登记候选、联合快照恢复验证，以及适用的新时间范围和 RPC 预算，之后才开始记录两个真实 UTC 日切。目标环境发布待确认生产端点契约、访问控制和运行预算。[目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
+CFX 七天可信覆盖与真实 HTTP 尚待完成。I08 待 CFX 快照与增量核验接续、两流联合验证，以及适用的新时间范围和 RPC 预算。两个真实 UTC 日切尚未开始。[联合预检](phases/02-core-analytics-mvp/iterations/08-mvp-acceptance/runtime-preflight.md) · [目标环境发布待办](phases/01-foundation-vertical-slice/acceptance.md#目标环境发布验收)
