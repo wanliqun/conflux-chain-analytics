@@ -41,7 +41,7 @@ Iteration 06 与 07 的前置 Task 可独立推进。两流具备可运行候选
 
 ## 实际进度
 
-- **I06-T01 待成果评审。** 两个 256-epoch 样本已完成主网索引、独立对账、只读核验准备和真实 HTTP 测量。可信聚合复用 Phase 1 已批准的隔离快照。实测未触及预算。7 天估算和后续自动化建议已记录。[实验及证据](iterations/06-cfx-scale/i06-t01.md)
+- **I06-T01 待成果评审。** 两个 256-epoch 样本已完成主网索引、独立对账、只读核验准备和真实 HTTP 测量。可信聚合复用 Phase 1 已批准的隔离快照。实测未触及预算。7 天估算和后续自动化建议已记录。[实验及证据](iterations/06-cfx-scale/i06-t01.md) · [Draft PR #11](https://github.com/wanliqun/conflux-chain-analytics/pull/11)
 - **I07-T01 待成果评审。** 并行工作树 `codex/iteration-07` 独立提交 `26ea422`，包含归档回归、A0 反例和 I07-T02 取证交接。当前分支仅记录状态，Meson 成果由其工作树独立交付。
 - I06-T02、I06-T03、I07-T02 至 I07-T04 和 Iteration 08 尚未启动。
 
