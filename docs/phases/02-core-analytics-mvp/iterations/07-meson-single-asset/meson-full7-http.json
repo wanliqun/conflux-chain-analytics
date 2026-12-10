@@ -1,0 +1,557 @@
+{
+  "summary": {
+    "requested": {
+      "from": "2026-12-03T00:00:00Z",
+      "to": "2026-12-10T00:00:00Z"
+    },
+    "asset": {
+      "network": "conflux-espace-mainnet",
+      "address": "0xdd3d867db5ca13e5f055dd4484648fdddf3248eb",
+      "symbol": "PoD"
+    },
+    "status": "complete",
+    "metrics": [
+      {
+        "direction": "inbound",
+        "count": "56",
+        "encodedGross": {
+          "raw": "2409443598250",
+          "display": "2409443.59825",
+          "decimals": 6,
+          "unit": "PoD",
+          "stage": "encodedGross"
+        },
+        "amountUnresolved": "0",
+        "counterparties": [
+          {
+            "chain": "0x003c",
+            "count": "4",
+            "encodedGross": {
+              "raw": "140341559827",
+              "display": "140341.559827",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x00c3",
+            "count": "17",
+            "encodedGross": {
+              "raw": "1436024793357",
+              "display": "1436024.793357",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x00c4",
+            "count": "3",
+            "encodedGross": {
+              "raw": "17949451192",
+              "display": "17949.451192",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x01f5",
+            "count": "4",
+            "encodedGross": {
+              "raw": "156732953260",
+              "display": "156732.95326",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x02ca",
+            "count": "19",
+            "encodedGross": {
+              "raw": "568023858138",
+              "display": "568023.858138",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x03c6",
+            "count": "5",
+            "encodedGross": {
+              "raw": "51900273329",
+              "display": "51900.273329",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x2105",
+            "count": "3",
+            "encodedGross": {
+              "raw": "29528633665",
+              "display": "29528.633665",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x2328",
+            "count": "1",
+            "encodedGross": {
+              "raw": "8942075482",
+              "display": "8942.075482",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          }
+        ]
+      },
+      {
+        "direction": "outbound",
+        "count": "99",
+        "encodedGross": {
+          "raw": "2521224335716",
+          "display": "2521224.335716",
+          "decimals": 6,
+          "unit": "PoD",
+          "stage": "encodedGross"
+        },
+        "amountUnresolved": "0",
+        "counterparties": [
+          {
+            "chain": "0x003c",
+            "count": "20",
+            "encodedGross": {
+              "raw": "615000000000",
+              "display": "615000",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x00c3",
+            "count": "1",
+            "encodedGross": {
+              "raw": "30000000000",
+              "display": "30000",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x00c4",
+            "count": "3",
+            "encodedGross": {
+              "raw": "50000000000",
+              "display": "50000",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x00cc",
+            "count": "2",
+            "encodedGross": {
+              "raw": "4500000000",
+              "display": "4500",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x01f5",
+            "count": "18",
+            "encodedGross": {
+              "raw": "321014000000",
+              "display": "321014",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x0266",
+            "count": "2",
+            "encodedGross": {
+              "raw": "11847190292",
+              "display": "11847.190292",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x02ca",
+            "count": "9",
+            "encodedGross": {
+              "raw": "530000000000",
+              "display": "530000",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x03c6",
+            "count": "10",
+            "encodedGross": {
+              "raw": "124000000000",
+              "display": "124000",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x2105",
+            "count": "2",
+            "encodedGross": {
+              "raw": "15000000000",
+              "display": "15000",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x2328",
+            "count": "5",
+            "encodedGross": {
+              "raw": "39863145424",
+              "display": "39863.145424",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          },
+          {
+            "chain": "0x2329",
+            "count": "27",
+            "encodedGross": {
+              "raw": "780000000000",
+              "display": "780000",
+              "decimals": 6,
+              "unit": "PoD",
+              "stage": "encodedGross"
+            },
+            "amountUnresolved": "0"
+          }
+        ]
+      }
+    ],
+    "samples": [
+      {
+        "blockNumber": "162153405",
+        "blockHash": "0xe64c1ce603f1ce8e3bb72469fe6b3a4bf6998a784c160b04e54520eb62d99049",
+        "transactionHash": "0xe2473ec83e408993fa1c58bb890bdd9bcde3ad1d53f4c0c51bffad7709857131",
+        "logIndex": "3",
+        "timestamp": "2026-12-09T17:40:36Z",
+        "direction": "inbound",
+        "counterpartyChain": "0x00c3",
+        "encodedGross": {
+          "raw": "54998000000",
+          "display": "54998",
+          "decimals": 6,
+          "unit": "PoD",
+          "stage": "encodedGross"
+        }
+      },
+      {
+        "blockNumber": "162153400",
+        "blockHash": "0xef745f766fc077dca42becf3ad829f5a81127f03a373dd384750a4da8e04af0d",
+        "transactionHash": "0xc524d2ac9a6860292e6615c898fd6aa9605cffc566d37d1b3eacd46a12ac549f",
+        "logIndex": "1",
+        "timestamp": "2026-12-09T17:40:14Z",
+        "direction": "inbound",
+        "counterpartyChain": "0x03c6",
+        "encodedGross": {
+          "raw": "9999880000",
+          "display": "9999.88",
+          "decimals": 6,
+          "unit": "PoD",
+          "stage": "encodedGross"
+        }
+      },
+      {
+        "blockNumber": "162153230",
+        "blockHash": "0xf23c15c1640302e1d7faa0bd09dd307e40c51c34916a2f9a597c72458fd81d22",
+        "transactionHash": "0x8221507ec15efb634bf34529fb8659737558dbd1655b9b7fa5d1ebb06af01793",
+        "logIndex": "1",
+        "timestamp": "2026-12-09T17:27:47Z",
+        "direction": "outbound",
+        "counterpartyChain": "0x003c",
+        "encodedGross": {
+          "raw": "15000000000",
+          "display": "15000",
+          "decimals": 6,
+          "unit": "PoD",
+          "stage": "encodedGross"
+        }
+      },
+      {
+        "blockNumber": "162153225",
+        "blockHash": "0x5c7e313f63802c51b7b202b2486f09fd2a36963fb53fcd75a22728aff9b1d23b",
+        "transactionHash": "0xa10c6ed31f8305c9ce50f120d6c1186f42dbf21ebf500690c0a8de1f49252282",
+        "logIndex": "1",
+        "timestamp": "2026-12-09T17:27:26Z",
+        "direction": "outbound",
+        "counterpartyChain": "0x2105",
+        "encodedGross": {
+          "raw": "10000000000",
+          "display": "10000",
+          "decimals": 6,
+          "unit": "PoD",
+          "stage": "encodedGross"
+        }
+      },
+      {
+        "blockNumber": "162153215",
+        "blockHash": "0x66a7348d097ec60e2f67a48c6d3d36da50be15ed82d2ccbc1ecb1ca2a8d2ac87",
+        "transactionHash": "0xaf136051cfe3f7b8ea4950f7796d3f87f8db08cb7445c62a26068c32c1c6935d",
+        "logIndex": "1",
+        "timestamp": "2026-12-09T17:26:57Z",
+        "direction": "outbound",
+        "counterpartyChain": "0x2329",
+        "encodedGross": {
+          "raw": "40000000000",
+          "display": "40000",
+          "decimals": 6,
+          "unit": "PoD",
+          "stage": "encodedGross"
+        }
+      },
+      {
+        "blockNumber": "162149385",
+        "blockHash": "0xe889f7a3f11105caa0333307e326215c0109bd82792710d78b16ec22f010e83e",
+        "transactionHash": "0x5402b41d4015f0ec5f8c88b011e5bc7a0e579cc82738989e14ee1171066f1d45",
+        "logIndex": "1",
+        "timestamp": "2026-12-09T13:48:21Z",
+        "direction": "inbound",
+        "counterpartyChain": "0x02ca",
+        "encodedGross": {
+          "raw": "20000000000",
+          "display": "20000",
+          "decimals": 6,
+          "unit": "PoD",
+          "stage": "encodedGross"
+        }
+      }
+    ],
+    "quality": {
+      "coverage": {
+        "effective": [
+          {
+            "from": "2026-12-03T00:00:00Z",
+            "to": "2026-12-10T00:00:00Z"
+          }
+        ],
+        "gaps": []
+      },
+      "resolution": {
+        "unresolvedAssetCount": "0",
+        "unresolvedAmountCount": "0"
+      },
+      "observedTimeRange": {
+        "min": "2026-12-03T02:20:08Z",
+        "max": "2026-12-09T17:40:36Z"
+      },
+      "verification": {
+        "method": "single-archive-independent-receipts-v1",
+        "segments": [
+          {
+            "from": "2026-12-03T00:00:00Z",
+            "to": "2026-12-03T07:24:12Z",
+            "dataVersion": "0c1ef75022eef474513cedf19775d259e50ff145974924e3761d2967577d142f",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-03T07:24:12Z",
+            "to": "2026-12-03T14:30:27Z",
+            "dataVersion": "7529705fb44b78b1ec138050be8d80c0f71502606af496088347ecef00961259",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-03T14:30:27Z",
+            "to": "2026-12-03T21:45:55Z",
+            "dataVersion": "74f4bd65fac73fbe026d80a37e33aa37752d216214abe5ea766f219a85098c31",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-03T21:45:55Z",
+            "to": "2026-12-04T04:46:37Z",
+            "dataVersion": "cc25af601bc9ba06aa65830e0e0a8218df3bbd995a70d6ed47513a0577854f81",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-04T04:46:37Z",
+            "to": "2026-12-04T11:55:27Z",
+            "dataVersion": "619b22af0a094fa19f0db500a3f91b9a82763a78eb71b6a19f95e8c8c26151f0",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-04T11:55:27Z",
+            "to": "2026-12-04T18:32:19Z",
+            "dataVersion": "a24fd1c38f9a3ff5cd1c6690564294a9bbd4c95c7e2e8b4775c053dd3f2b6801",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-04T18:32:19Z",
+            "to": "2026-12-05T02:05:44Z",
+            "dataVersion": "993e5486106fe460328865ab905b2d6bfc5864a9eeb81e2a3349f60550fcbd60",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-05T02:05:44Z",
+            "to": "2026-12-05T09:39:28Z",
+            "dataVersion": "21f25b2505bdb65a949cf108be5d562c55ba4feb285730d69baf6e197de6ab13",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-05T09:39:28Z",
+            "to": "2026-12-05T17:09:05Z",
+            "dataVersion": "d0817e582815ae57a812f6a6c2319f284199c929fe302eab58d6496b249410ac",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-05T17:09:05Z",
+            "to": "2026-12-06T00:27:21Z",
+            "dataVersion": "925fc41faec26ceefa49ff955c2620712493c3b53b5987f0f4dc438768346c8d",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-06T00:27:21Z",
+            "to": "2026-12-06T08:08:41Z",
+            "dataVersion": "b6e2f47c20322fe2eeecddd5c66c740cf814be64befb1e16c8ab0a84eaa042dd",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-06T08:08:41Z",
+            "to": "2026-12-06T15:37:48Z",
+            "dataVersion": "6e868da27638c1d205e6fe8fe2cd889abf3e09bcfdf7a7cf4bad4abcf4070bc9",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-06T15:37:48Z",
+            "to": "2026-12-06T22:48:42Z",
+            "dataVersion": "9280298551a0e9302e2acf51926237b4d0a3b350911fde3dc8626e817eda6da9",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-06T22:48:42Z",
+            "to": "2026-12-07T06:54:17Z",
+            "dataVersion": "65bf5198cfc13e342c91e13cefafadafd653f99f396e7ad4dbc89db306b8a9ee",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-07T06:54:17Z",
+            "to": "2026-12-07T14:53:01Z",
+            "dataVersion": "66a0d5fa2412f088e9dffd29cd446cf6b4deb306b3173cccdb315cdf986a0819",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-07T14:53:01Z",
+            "to": "2026-12-07T22:39:31Z",
+            "dataVersion": "ff047ba3ed4c77445dc19b1746406210c2beae4d949553532b31b6d2d5c42192",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-07T22:39:31Z",
+            "to": "2026-12-08T05:41:07Z",
+            "dataVersion": "4c67e533e44bd1fae243cfffe566056f339a152f7006da9aa1c62ff785b733b1",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-08T05:41:07Z",
+            "to": "2026-12-08T12:43:05Z",
+            "dataVersion": "25505c64565be2609470f666958b5f152239b90e59fbe6faa109220ccc2a5564",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-08T12:43:05Z",
+            "to": "2026-12-08T19:54:27Z",
+            "dataVersion": "f9b36b6399d82ff5247dba8338d453513ddc7324378a1ae612ee73bb0aa46a1c",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-08T19:54:27Z",
+            "to": "2026-12-09T03:55:10Z",
+            "dataVersion": "ea14946e362ccdc03c7da8ed4ced6370f9e268f31fc8e6728b3f7f889a5d7ab4",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-09T03:55:10Z",
+            "to": "2026-12-09T11:52:35Z",
+            "dataVersion": "fa49a60c240fdefd4cfbfc006adf97c6f6054dfee8d663649f11c1fbbe2cd1d1",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-09T11:52:35Z",
+            "to": "2026-12-09T19:43:11Z",
+            "dataVersion": "e4bf4b5c7ed72b0490e554e30761ca809187e3ac68d25eb5999606f6216dd9e5",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          },
+          {
+            "from": "2026-12-09T19:43:11Z",
+            "to": "2026-12-10T00:00:00Z",
+            "dataVersion": "bece2a67897092b5a24df2d31728d8270035345ed70ac283a9a0928d57430898",
+            "evidence": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4"
+          }
+        ]
+      },
+      "freshness": {
+        "indexedThrough": {
+          "blockExclusive": "162160037",
+          "blockHash": "0x6cada27ee2871f902b027ccfa56be68acbba58f16260d258951256ea6008ba3e",
+          "timestamp": "2026-12-10T00:00:00Z"
+        },
+        "verifiedThrough": "2026-12-10T00:00:00Z",
+        "asOf": "2026-12-10T09:43:33.13Z",
+        "indexingLagSeconds": "35013",
+        "verificationLagSeconds": "35013"
+      }
+    }
+  },
+  "http": {
+    "origin": "http://127.0.0.1:53629",
+    "concurrency": 4,
+    "success": 40,
+    "p95Ms": 11.74679199999997,
+    "timeoutMs": 2000
+  },
+  "cases": {
+    "zero": "complete",
+    "partial": "partial",
+    "outside": "unavailable",
+    "invalid": 400,
+    "unavailable": 503
+  }
+}

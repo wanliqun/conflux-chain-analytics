@@ -1,9 +1,10 @@
 import { buildApp } from './app.js';
 import { CfxAnalyticsService } from './analytics/cfx-service.js';
+import { MesonAnalyticsService } from './meson/service.js';
 import { createDatabasePool } from './database.js';
 
 const pool = createDatabasePool('cca-http');
-const app = buildApp(() => pool.query('SELECT 1'), {analytics: new CfxAnalyticsService(pool)});
+const app = buildApp(() => pool.query('SELECT 1'), {analytics: new CfxAnalyticsService(pool), meson: new MesonAnalyticsService(pool)});
 app.addHook('onClose', () => pool.end());
 pool.on('error', (error) => {
   app.log.error({ err: error }, 'idle database connection failed');

@@ -1,0 +1,102 @@
+{
+  "requests": 1144,
+  "minStartGapMs": 1049,
+  "started": "2026-12-10T09:10:02.836000+00:00",
+  "ended": "2026-12-10T09:38:33.756000+00:00",
+  "wallSeconds": 1710.92,
+  "bytes": 1115447,
+  "activeMs": 217257,
+  "methods": {
+    "eth_call": {
+      "requests": 354,
+      "bytes": 37179,
+      "activeMs": 49787,
+      "errors": 1
+    },
+    "eth_chainId": {
+      "requests": 4,
+      "bytes": 174,
+      "activeMs": 1080,
+      "errors": 0
+    },
+    "eth_getBlockByNumber": {
+      "requests": 250,
+      "bytes": 429960,
+      "activeMs": 29296,
+      "errors": 0
+    },
+    "eth_getLogs": {
+      "requests": 25,
+      "bytes": 116058,
+      "activeMs": 1841,
+      "errors": 0
+    },
+    "eth_getStorageAt": {
+      "requests": 302,
+      "bytes": 31613,
+      "activeMs": 121632,
+      "errors": 2
+    },
+    "eth_getTransactionReceipt": {
+      "requests": 209,
+      "bytes": 500463,
+      "activeMs": 13621,
+      "errors": 0
+    }
+  },
+  "errors": [
+    {
+      "method": "eth_getStorageAt",
+      "params": [
+        "0x25ab3efd52e6470681ce037cd546dc60726948d3",
+        "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc",
+        "0x9a944db"
+      ],
+      "status": null,
+      "error": {
+        "code": -1,
+        "message": "The operation was aborted due to timeout"
+      },
+      "elapsedMs": 90243
+    },
+    {
+      "method": "eth_call",
+      "params": [
+        {
+          "to": "0x25ab3efd52e6470681ce037cd546dc60726948d3",
+          "data": "0xff3787190000000000000000000000000000000000000000000000000000000000000020"
+        },
+        "0x9a9ce74"
+      ],
+      "status": 200,
+      "error": {
+        "code": -32000,
+        "message": "eth_call (-32000): failed after 0 retries: timeout"
+      },
+      "elapsedMs": 3372
+    },
+    {
+      "method": "eth_getStorageAt",
+      "params": [
+        "0x25ab3efd52e6470681ce037cd546dc60726948d3",
+        "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc",
+        "0x9a9ce74"
+      ],
+      "status": 200,
+      "error": {
+        "code": -32000,
+        "message": "eth_getStorageAt (-32000): failed after 0 retries: timeout"
+      },
+      "elapsedMs": 3246
+    }
+  ],
+  "fullContinuation": {
+    "segments": 22,
+    "next": "162160037",
+    "events": 200,
+    "pod": 149,
+    "issues": []
+  },
+  "ledgerSha256": "032b00e7e6ac06806ae2666c37b1ab1826360bac1a0983fa3f8be5601045dde4",
+  "archiveSha256": "1afada1f1cf90a6646e17e48436eb9af382f76a0362088f63bcee7f23e3071e7"
+}

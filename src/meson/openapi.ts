@@ -1,0 +1,54 @@
+const ref = (schema: string) => ({$ref: `#/components/schemas/${schema}`});
+const text = {type: 'string'};
+const raw = {type: 'string', pattern: '^(0|[1-9][0-9]*)$'};
+const hash = {type: 'string', pattern: '^0x[0-9a-f]{64}$'};
+const timestamp = {type: 'string', format: 'date-time', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|\\+00:00)$'};
+const timeRange = {from: timestamp, to: timestamp};
+const chain = {type: 'string', pattern: '^0x[0-9a-f]{4}$'};
+const direction = {type: 'string', enum: ['inbound', 'outbound']};
+const method = {type: 'string', enum: ['single-archive-independent-receipts-v1']};
+const digest = {type: 'string', pattern: '^[0-9a-f]{64}$'};
+const shape = (properties: Record<string, unknown>, nullable = false) => ({type: 'object', additionalProperties: false,
+  required: Object.keys(properties), properties, ...(nullable ? {nullable: true} : {})});
+const array = (items: object) => ({type: 'array', items});
+const amount = shape({raw, display: {type: 'string', pattern: '^(0|[1-9][0-9]*)(\\.[0-9]{1,6})?$'},
+  decimals: {type: 'integer', enum: [6]}, unit: {type: 'string', enum: ['PoD']},
+  stage: {type: 'string', enum: ['encodedGross']}}, true);
+const measures = {count: raw, encodedGross: ref('MesonEncodedGross'), amountUnresolved: raw};
+
+export const mesonSchemas = {
+  MesonEncodedGross: amount,
+  MesonSummary: shape({
+    requested: ref('Interval'), asset: shape({network: text, address: text, symbol: text}),
+    status: {type: 'string', enum: ['complete', 'partial', 'unavailable']},
+    // OpenAPI 3.0 cannot make a $ref nullable, so this uses a nullable array directly.
+    metrics: {...array(shape({direction, ...measures, counterparties: array(shape({chain, ...measures}))})), nullable: true},
+    samples: array(shape({blockNumber: raw, blockHash: hash, transactionHash: hash, logIndex: raw,
+      timestamp, direction, counterpartyChain: chain, encodedGross: ref('MesonEncodedGross')})),
+    quality: shape({coverage: shape({effective: array(ref('Interval')),
+      gaps: array(shape({...timeRange, reason: {type: 'string', enum: ['outside_supported_window', 'missing_verification', 'unresolved_events']}}))}),
+    resolution: shape({unresolvedAssetCount: raw, unresolvedAmountCount: raw}),
+    observedTimeRange: shape({min: timestamp, max: timestamp}, true),
+    verification: shape({method, segments: array(shape({...timeRange, dataVersion: digest, evidence: digest}))}),
+    freshness: shape({indexedThrough: shape({blockExclusive: raw, blockHash: hash, timestamp}, true),
+      verifiedThrough: {...timestamp, nullable: true}, asOf: timestamp,
+      indexingLagSeconds: {...raw, nullable: true}, verificationLagSeconds: {...raw, nullable: true}})}),
+  }),
+};
+
+const error = (description: string) => ({description, content: {'application/json': {schema: ref('Error')}}});
+export const mesonPath = {get: {
+  operationId: 'getMesonPodSummary', summary: 'Get finalized Meson PoD activity on Conflux eSpace',
+  description: 'Counts successful local SwapReleased (inbound) and SwapExecuted (outbound) operations. Amounts are protocol encoded gross, with exact integer PoD raw units and six-decimal display. Counterparty identifiers are Meson chain encodings. Coverage is limited to effective verified time intervals. Unresolved amounts are null with an explicit count. Source is a single eSpace Archive with separate receipt-based business calculation.',
+  parameters: [
+    {name: 'from', in: 'query', required: true, schema: timestamp, example: '2026-12-03T00:00:00Z', description: 'Inclusive UTC boundary.'},
+    {name: 'to', in: 'query', required: true, schema: timestamp, example: '2026-12-10T00:00:00Z', description: 'Exclusive UTC boundary. Maximum span is 30 days.'},
+  ],
+  responses: {
+    '200': {description: 'Requested range, verified coverage, bidirectional totals and representative event samples.',
+      content: {'application/json': {schema: ref('MesonSummary')}}},
+    '400': error('Invalid query parameters.'),
+    '500': error('Unexpected HTTP service failure.'),
+    '503': error('Database or analytics service unavailable.'),
+  },
+}};
