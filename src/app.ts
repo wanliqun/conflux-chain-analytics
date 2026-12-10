@@ -10,7 +10,7 @@ interface AppOptions {
 }
 
 export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOptions = {}) {
-  const app = Fastify();
+  const app = Fastify({ajv: {customOptions: {removeAdditional: false, coerceTypes: false}}});
 
   app.setErrorHandler((error, _request, reply) => {
     const fault = error as {validation?: unknown; statusCode?: number};

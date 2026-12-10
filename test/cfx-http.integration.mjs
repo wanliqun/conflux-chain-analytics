@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
+import SwaggerParser from '@apidevtools/swagger-parser';
+import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
 import pg from 'pg';
 import { prepareCfxVerification, registerCfxVerification } from '../dist/src/analytics/cfx-verification.js';
 
@@ -21,6 +24,30 @@ const historical = {
 const from = '2026-12-08T07:56:01Z';
 const to = '2026-12-08T08:00:49Z';
 const endpoint = 'http://http:3000';
+const route = '/v1/cross-space/cfx/summary';
+
+async function responseValidators() {
+  const exported = await fetch(`${endpoint}/openapi.json`);
+  assert.equal(exported.status, 200);
+  const document = await SwaggerParser.validate(await exported.json());
+  assert.equal(document.openapi, '3.0.3');
+  const operation = document.paths[route].get;
+  assert.equal(operation.operationId, 'getCrossSpaceCfxSummary');
+  const ajv = addFormats(new Ajv({allErrors: true}));
+  return Object.fromEntries(Object.entries(operation.responses).map(([status, response]) => [
+    status, ajv.compile(response.content['application/json'].schema),
+  ]));
+}
+
+async function query(validators, expectedStatus, search = `from=${from}&to=${to}`) {
+  const response = await fetch(`${endpoint}${route}?${search}`);
+  assert.equal(response.status, expectedStatus);
+  assert.match(response.headers.get('content-type'), /^application\/json\b/);
+  const body = await response.json();
+  const validate = validators[expectedStatus];
+  assert.ok(validate(body), JSON.stringify(validate.errors));
+  return body;
+}
 
 async function seed() {
   await migrator.query('TRUNCATE analytics.cfx_fact, analytics.cfx_raw_event, analytics.cfx_checkpoint, analytics.cfx_verification');
@@ -47,10 +74,16 @@ async function seed() {
 }
 
 test('I04-T02 real HTTP and OpenAPI contract', {timeout: 30000}, async t => {
+  const validators = await responseValidators();
+  if (process.env.CCA_HTTP_TEST_DB_DOWN === '1') {
+    assert.equal((await query(validators, 503)).error.code, 'unavailable');
+    assert.equal((await fetch(`${endpoint}/healthz`)).status, 200);
+    assert.equal((await fetch(`${endpoint}/readyz`)).status, 503);
+    return;
+  }
+
   await seed();
-  const complete = await fetch(`${endpoint}/v1/cross-space/cfx/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
-  assert.equal(complete.status, 200);
-  const summary = await complete.json();
+  const summary = await query(validators, 200);
   assert.equal(summary.status, 'complete');
   assert.equal(summary.metrics.coreToEspace.amount.raw, '50000000000000000000');
   assert.equal(summary.metrics.espaceToCore.amount.raw, '599999580000000000000');
@@ -59,32 +92,42 @@ test('I04-T02 real HTTP and OpenAPI contract', {timeout: 30000}, async t => {
   assert.equal(summary.quality.freshness.verifiedThrough.timestamp, to);
   assert.equal(summary.samples.length, 2);
   assert.equal(summary.samples[0].network, 'conflux-mainnet');
+  assert.equal(summary.daily[0].day, '2026-12-08');
+  const malformed = structuredClone(summary);
+  delete malformed.samples[0].logIndex;
+  assert.equal(validators[200](malformed), false);
 
   await t.test('partial and unavailable are successful business responses', async () => {
-    const partial = await fetch(`${endpoint}/v1/cross-space/cfx/summary?from=2026-12-08T07:56:00Z&to=2026-12-08T08:01:00Z`);
-    assert.equal(partial.status, 200);
-    assert.equal((await partial.json()).status, 'partial');
-    const unavailable = await fetch(`${endpoint}/v1/cross-space/cfx/summary?from=2026-12-09T00:00:00Z&to=2026-12-09T00:00:01Z`);
-    assert.equal(unavailable.status, 200);
-    const body = await unavailable.json();
+    const partial = await query(validators, 200, 'from=2026-12-08T07:56:00Z&to=2026-12-08T08:01:00Z');
+    assert.equal(partial.status, 'partial');
+    assert.equal(partial.quality.gaps.length, 2);
+    const body = await query(validators, 200, 'from=2026-12-09T00:00:00Z&to=2026-12-09T00:00:01Z');
     assert.equal(body.status, 'unavailable');
     assert.equal(body.metrics, null);
-    assert.equal(body.quality.freshness.verifiedThrough, null);
+    assert.equal(body.daily, null);
+    assert.deepEqual(body.quality.freshness.verifiedThrough, summary.quality.freshness.verifiedThrough);
   });
 
-  await t.test('OpenAPI, parameter limits and health probes are consistent', async () => {
-    const openapi = await (await fetch(`${endpoint}/openapi.json`)).json();
-    assert.equal(openapi.openapi, '3.0.3');
-    assert.equal(openapi.paths['/v1/cross-space/cfx/summary'].get.operationId, 'getCrossSpaceCfxSummary');
-    assert.equal((await fetch(`${endpoint}/v1/cross-space/cfx/summary?from=bad&to=2026-12-08T00:00:01Z`)).status, 400);
-    assert.equal((await fetch(`${endpoint}/v1/cross-space/cfx/summary?from=2026-12-01T00:00:00Z&to=2027-01-01T00:00:00Z`)).status, 400);
+  await t.test('verified zero activity returns zero totals and no samples', async () => {
+    const body = await query(validators, 200, 'from=2026-12-08T07:56:02Z&to=2026-12-08T08:00:48Z');
+    assert.equal(body.status, 'complete');
+    assert.equal(body.metrics.netToEspace.raw, '0');
+    assert.equal(body.daily[0].coreToEspace.count, '0');
+    assert.deepEqual(body.samples, []);
+  });
+
+  await t.test('invalid, extra, duplicate and over-limit parameters return the documented error', async () => {
+    for (const search of [
+      `from=bad&to=${to}`, `from=${from}`, `from=${from}&to=${to}&extra=1`,
+      `from=${from}&from=${from}&to=${to}`, `from=${to}&to=${from}`,
+    ]) assert.equal((await query(validators, 400, search)).error.code, 'invalid_request');
+    const overLimit = await query(validators, 400, 'from=2026-12-01T00:00:00Z&to=2026-12-31T00:00:00.000000001Z');
+    assert.equal(overLimit.error.code, 'query_too_large');
     assert.equal((await fetch(`${endpoint}/healthz`)).status, 200);
     assert.equal((await fetch(`${endpoint}/readyz`)).status, 200);
   });
 
   await t.test('Indexer stop does not remove valid historical HTTP reads', async () => {
-    const response = await fetch(`${endpoint}/v1/cross-space/cfx/summary?from=${from}&to=${to}`);
-    assert.equal(response.status, 200);
-    assert.equal((await response.json()).metrics.netToEspace.display, '-549.99958');
+    assert.equal((await query(validators, 200)).metrics.netToEspace.display, '-549.99958');
   });
 });

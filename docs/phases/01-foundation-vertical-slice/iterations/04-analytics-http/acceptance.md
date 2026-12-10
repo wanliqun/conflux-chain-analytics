@@ -1,12 +1,12 @@
 # Iteration 04 · Analytics & HTTP API 整体验收
 
-**2026-12-09 · 实现和自动化验证完成，等待人工整体验收** · [Spec](spec.md) · [Design](design.md) · [Plan](plan.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
+**2026-12-10 · 用户确认核心业务功能验收通过；最终契约修正通过自动化验证，提交人工评审** · [Spec](spec.md) · [Design](design.md) · [Plan](plan.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
 ## 交付结果
 
 I04-T01 提供独立于 HTTP Framework 的可信 CFX Analytics Service。I04-T02 提供 Fastify 只读路由 `GET /v1/cross-space/cfx/summary`、OpenAPI 3.0 文档 `/openapi.json`、稳定 operationId `getCrossSpaceCfxSummary`、错误响应及调用示例。统计只消费已核验有效区间内的正金额 `Call` 和 `Withdraw`，`Create` 不生成业务事实，Core Event Timestamp 使用 Epoch Pivot Timestamp。
 
-Resolution 独立表达可映射 unresolved epoch 和未知状态。Freshness 分别表达 indexedThrough、indexingLagSeconds、verifiedThrough 和 verificationLagSeconds。Observed Time Range 在查询时从事实的 Event Timestamp 派生。Coverage 继续表达有效区间和缺口，Freshness 不代表完整历史覆盖。
+Resolution 表达可映射 unresolved epoch 和未知状态。Freshness 的索引与核验截止及延迟描述整个 CFX 流，核验截止可跨越历史缺口。有效区间、缺口及 Observed Time Range 描述当前请求。
 
 ## HTTP 示例
 
@@ -41,12 +41,16 @@ curl 'http://127.0.0.1:3000/openapi.json'
 | unresolved 与核验失效 | 通过，Resolution 保留 epoch 或明确 unknown |
 | 精确金额、最大 uint256、超过 78 位合计 | 通过 |
 | 交易样本与统计范围一致 | 通过 |
-| 非法参数、反向时间和超过 30 天 | 通过，HTTP 400 |
-| OpenAPI 导出与路由 operationId | 通过 |
+| 非法、额外、重复参数、反向时间和超过 30 天 | 实际 HTTP 返回 400，响应通过 Schema 校验 |
+| OpenAPI 3.0.3 及实际响应 Schema | Swagger Parser 校验导出规范，Ajv 校验 complete、partial、unavailable、已核验零活动、400 和停库 503 的实际响应。删去交易样本必填字段的反例校验失败。 |
+| 流级 Freshness | 同一快照条件下，完整、裁剪、相离的查询返回同样的截止与延迟。最新核验被冲突阻断后回退至更早的有效边界。 |
+| 服务端 SQL 超时 | 只读事务设置 2 秒 `statement_timeout`，PostgreSQL 以 `57014` 取消超时语句，事务回滚后连接仍可查询。 |
 | Indexer 停止后的历史查询 | 通过 |
 | PostgreSQL 不可用、readiness 和 liveness | 通过，业务路由／readiness 为 503，liveness 为 200 |
 
 ## 复跑
+
+Node 24.23.0 构建与 18 项测试通过。隔离 PostgreSQL 17.12 上，Analytics 10 项、HTTP 正常与停库共 6 项、存储 8 项、Indexer 16 项及角色权限和故障检查均通过。
 
 ```sh
 TMPDIR=/private/tmp bash test/verify-cfx-analytics.sh
@@ -57,3 +61,7 @@ TMPDIR=/private/tmp CCA_DB_VERIFY_PORT=19380 bash test/verify-db-roles.sh
 ```
 
 所有核验记录由隔离测试插入，引用带有 `test-only` 前缀，不构成真实主网独立核验结果。生产 Confura 契约、内部 Core Fullnode 独立对账和 I01-AC-01、I01-AC-02、I01-AC-04 仍是发布待办。
+
+## 人工复核条件
+
+合并前在 PR #8 复核导出的契约、额外参数拒绝和统一错误结构，并核对流级 Freshness 与请求级 Coverage 的字段语义。当前接口仅供受控内部网络使用，应用尚无鉴权。数据库连接、单条 SQL 和完整请求各有独立预算。生产的访问控制和完整请求预算仍须在目标环境验收。

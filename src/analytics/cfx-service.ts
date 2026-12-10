@@ -153,8 +153,8 @@ export class CfxAnalyticsService {
     return readSnapshot(this.pool, async client => {
       const checkpoints = await completedCheckpoints(client);
       const {rows: source} = await client.query<VerificationRow>(`
-        SELECT * FROM analytics.cfx_verification WHERE status = 'conflict' OR (utc_from < $2 AND utc_to >= $1)
-      `, [ceilSeconds(request.from), ceilSeconds(request.to)]);
+        SELECT * FROM analytics.cfx_verification
+      `);
       const {rows: unresolved} = await client.query<{epoch: string}>(`
         SELECT DISTINCT epoch FROM analytics.cfx_raw_event WHERE parse_status = 'unresolved' ORDER BY epoch
       `);
@@ -167,19 +167,22 @@ export class CfxAnalyticsService {
       const blocked: Gap[] = [];
       const knownUnresolvedEpochs = new Set<string>();
       let hasKnownResolutionScope = false;
+      let verifiedThrough: bigint | null = null;
       for (const row of source) {
         if (row.utc_from === null || row.utc_to === null) continue;
-        const interval = overlap(request, {from: BigInt(row.utc_from) * NS, to: BigInt(row.utc_to) * NS});
-        if (!interval) continue;
         const evidence = readCfxEvidence(row.evidence, { ...row, utc_from: row.utc_from, utc_to: row.utc_to }, checkpoints);
         if (!evidence) continue;
         const scope = chainScope(evidence.boundary);
-        hasKnownResolutionScope = true;
-        for (const event of unresolved) {
-          if (BigInt(event.epoch) >= scope.first && BigInt(event.epoch) < scope.end) knownUnresolvedEpochs.add(event.epoch);
-        }
         const conflict = source.some(record => record.status === 'conflict' && intersects(scope.proofFirst, scope.proofLast, record));
         const affected = unresolved.filter(record => BigInt(record.epoch) >= scope.first && BigInt(record.epoch) < scope.end);
+        if (row.status === 'verified' && !conflict && affected.length === 0) {
+          const end = BigInt(row.utc_to) * NS;
+          verifiedThrough = verifiedThrough === null || end > verifiedThrough ? end : verifiedThrough;
+        }
+        const interval = overlap(request, {from: BigInt(row.utc_from) * NS, to: BigInt(row.utc_to) * NS});
+        if (!interval) continue;
+        hasKnownResolutionScope = true;
+        for (const event of affected) knownUnresolvedEpochs.add(event.epoch);
         if (conflict || affected.length || row.status !== 'verified') {
           blocked.push({interval, reason: conflict ? 'canonical_conflict'
             : affected.length > 0 ? 'unresolved_events' : 'verification_invalidated'});
@@ -189,10 +192,6 @@ export class CfxAnalyticsService {
       }
       const {status, effective, gaps} = partition(request, covered, blocked);
       const resolutionUnknown = unresolved.length > knownUnresolvedEpochs.size || !hasKnownResolutionScope && unresolved.length > 0;
-      const verifiedThrough = covered.reduce<bigint | null>((latest, row) => {
-        const end = row.interval.to;
-        return latest === null || end > latest ? end : latest;
-      }, null);
       const quality = {
         observedTimeRange: observed.first === null || observed.last === null ? null : {
           min: isoUtc(BigInt(observed.first) * NS), max: isoUtc(BigInt(observed.last) * NS),

@@ -1,13 +1,13 @@
 # Iteration 04 · Analytics & HTTP API Plan
 
-从 PR #7 已验收提交 `9de9092` 派生独立分支。[Spec](spec.md) · [Design](design.md) · [Iteration 03 PR](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
+从 PR #7 已验收提交 `9de9092` 派生。Iteration 03 已合入 `main`，PR #8 以 `main` 为基线。[Spec](spec.md) · [Design](design.md) · [Iteration 03 PR](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
 
 | Task | 范围 | 验证 |
 |---|---|---|
 | I04-T01 · Trusted CFX Analytics | 无 HTTP 依赖的单快照服务，实测核验范围及手动登记边界。 | 隔离 PostgreSQL 验证固定主网事实、超 78 位金额、日与半开窗、空窗、缺口、证据及读一致性。 |
 | I04-T02 · HTTP & OpenAPI | GET 概览、参数及权限、OpenAPI 和调用示例。依赖 I04-T01。 | 启动实际 HTTP 验证结构化业务结果与错误契约。 |
 
-I04-T01 已完成实现和隔离验证，提交为 `6922198`，Draft PR 为 [#8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)，以 PR #7 的 `codex/iteration-03` 为基线堆叠。用户确认 I04-T01 核心统计能力验收通过，授权直接执行 I04-T02。
+I04-T01 提交为 `6922198`，I04-T02 提交为 `0136f43`。2026-12-10 用户确认 Iteration 04 核心业务功能验收通过，授权完成契约修正后进入 Iteration 05。契约修正与发布待验收条件见[整体验收报告](acceptance.md)。[PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
 ## I04-T01 执行结果
 
@@ -34,7 +34,7 @@ TMPDIR=/private/tmp CCA_DB_VERIFY_PORT=19380 bash test/verify-db-roles.sh
 
 - 已满足 I04-T01 的代码、精确计算、覆盖状态、证据引用、权限边界和回归验证要求。
 - 生产 Confura 部署契约和团队内部 Core Fullnode 独立对账仍是发布条件。I01-AC-01、I01-AC-02、I01-AC-04 不因本 Task 的同源固定夹具或隔离测试而改变状态。
-- I04-T02 已在 I04-T01 核心统计验收授权后实现，并等待 Iteration 04 整体验收。
+- I04-T02 已在 I04-T01 核心统计验收授权后实现。
 
 ## I04-T01 修正与 I04-T02 执行结果
 

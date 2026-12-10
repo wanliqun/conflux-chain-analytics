@@ -2,7 +2,7 @@
 
 - Phase: [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md)
 - Iteration: [04 · Analytics & HTTP API](phases/01-foundation-vertical-slice/iterations/04-analytics-http/plan.md)
-- Activity: Iteration 04 Analytics & HTTP API 已完成，等待整体验收
+- Activity: Iteration 04 核心业务已通过人工验收，契约修正已验证
 
 ## Context
 
@@ -16,9 +16,9 @@ Roadmap 修订已确认，Phase 1 规划原则上通过。I01-T01 至 T03 阶段
 
 ## Next Action
 
-进行 Iteration 04 整体验收，核对真实 HTTP、OpenAPI、覆盖状态、Resolution、Freshness、故障探针及隔离测试证据。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
+PR #8 进入人工评审。Iteration 05 先执行固定回归和首发独立对账准备。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
-Iteration 03 已由用户有条件整体验收通过。PR #7 待人工合并。[整体验收报告](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/acceptance.md) · [PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
+Iteration 03 已由用户有条件整体验收通过，PR #7 已合入 `main`。[整体验收报告](phases/01-foundation-vertical-slice/iterations/03-cfx-indexing/acceptance.md) · [PR #7](https://github.com/wanliqun/conflux-chain-analytics/pull/7)
 
 Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 的有条件验收提交为基线。[PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
 

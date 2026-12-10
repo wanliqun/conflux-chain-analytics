@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { after, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
+import { readSnapshot } from '../dist/src/analytics/snapshot.js';
 import { CfxAnalyticsService } from '../dist/src/analytics/cfx-service.js';
 import { prepareCfxVerification, registerCfxVerification } from '../dist/src/analytics/cfx-verification.js';
 
@@ -172,6 +173,10 @@ test('I04-T01 Analytics and controlled verification on PostgreSQL', {timeout: 30
     assert.equal(boundaryOnly.status, 'complete');
     assert.equal(boundaryOnly.metrics.netToEspace.display, '50');
     assert.equal(boundaryOnly.samples.length, 1);
+    assert.deepEqual(boundaryOnly.quality.freshness, result.quality.freshness);
+    const outside = await analytics.summary({from: '2026-12-07T00:00:00Z', to: '2026-12-07T00:00:01Z'});
+    assert.equal(outside.status, 'unavailable');
+    assert.deepEqual(outside.quality.freshness, result.quality.freshness);
     assert.equal((await analytics.summary({from: historicalQuery.from, to: '2026-12-08T08:00:48Z'})).samples[0].event, 'Withdraw');
   });
 
@@ -208,6 +213,7 @@ test('I04-T01 Analytics and controlled verification on PostgreSQL', {timeout: 30
     assert.equal(newSnapshot.status, 'unavailable');
     assert.equal(newSnapshot.metrics, null);
     assert.equal(newSnapshot.quality.gaps[0].reason, 'verification_invalidated');
+    assert.equal(newSnapshot.quality.freshness.verifiedThrough, null);
     assert.deepEqual(newSnapshot.quality.observedTimeRange, snapshot.quality.observedTimeRange);
   });
 
@@ -261,6 +267,21 @@ test('I04-T01 Analytics and controlled verification on PostgreSQL', {timeout: 30
     assert.equal(rawOnly.status, 'complete');
     assert.equal(rawOnly.metrics.coreToEspace.count, '0');
     assert.equal(rawOnly.quality.observedTimeRange, null);
+
+    await indexer.query(`INSERT INTO analytics.cfx_verification (first_epoch, last_epoch, status, evidence)
+      VALUES ($1, $1, 'conflict', '{}')`, [String(start + 4n)]);
+    const afterConflict = await analytics.summary({from: utc(midnight), to: utc(midnight + 2n)});
+    assert.equal(afterConflict.status, 'complete');
+    assert.equal(afterConflict.quality.freshness.verifiedThrough.timestamp, utc(midnight + 5n));
+  });
+
+  await t.test('PostgreSQL cancels an over-budget statement and the read transaction rolls back', async () => {
+    await assert.rejects(readSnapshot(reader, async client => {
+      const {rows: [settings]} = await client.query('SHOW statement_timeout');
+      assert.equal(settings.statement_timeout, '2s');
+      await client.query('SELECT pg_sleep(4)');
+    }), {code: '57014'});
+    await reader.query('SELECT 1');
   });
 
   await t.test('resolution reports unknown when an unresolved event cannot be mapped to the request time', async () => {

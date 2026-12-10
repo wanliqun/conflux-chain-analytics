@@ -5,6 +5,7 @@ export async function readSnapshot<T>(pool: Pick<pg.Pool, 'connect'>, read: (cli
   let discard = false;
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    await client.query("SET LOCAL statement_timeout = '2000ms'");
     const result = await read(client);
     await client.query('COMMIT');
     return result;
