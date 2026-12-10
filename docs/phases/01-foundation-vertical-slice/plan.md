@@ -1,6 +1,6 @@
 # Phase 1 Plan
 
-**规划原则上通过评审 · Iteration 05 进行中** · [Phase 1](phase.md) · [验收条件](spec.md#阶段验收)
+**规划原则上通过评审 · Iteration 05 提交人工整体验收** · [Phase 1](phase.md) · [验收条件](spec.md#阶段验收)
 
 先做专项验证。工程基础在单独获授权后可与取证交错进行，其迁移和运行入口不依赖具体完成证据。CFX 生产索引依赖已复核的取证结论。HTTP 的契约和固定输入试验可在索引期间推进，完整业务交付依赖实际落库事实和核验记录。
 
@@ -28,6 +28,6 @@
 
 ## 当前进度
 
-Iteration 01 和 03 已有条件验收，Iteration 02 已通过人工验收。Iteration 04 已通过人工整体验收，PR #8 已由人工合并。I05-T01 已完成固定回归、内部 Core 窄窗对账及只读核验准备，后端独立性和登记待人工确认。[Iteration 04 整体验收报告](iterations/04-analytics-http/acceptance.md) · [Iteration 05 Plan](iterations/05-vertical-slice-acceptance/plan.md)
+Iteration 01 和 03 已有条件验收，Iteration 02 已通过人工验收。Iteration 04 已通过人工整体验收，PR #8 已由人工合并。I05-T01 固定窗已完成独立对账、隔离库登记和真实 HTTP 验收。I05-T02 的连续批次和故障恢复已验证。阶段验收与生产发布按实际证据分别评审。[Iteration 04 整体验收报告](iterations/04-analytics-http/acceptance.md) · [Phase 1 验收](acceptance.md) · [Iteration 05 Plan](iterations/05-vertical-slice-acceptance/plan.md)
 
 [Current](../../current.md) · [Workflow 的 Task 和 PR 约定](../../workflow.md#5-task-与-pr)

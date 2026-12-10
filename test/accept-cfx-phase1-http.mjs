@@ -34,6 +34,42 @@ if (process.env.CCA_HTTP_UNAVAILABLE === '1') {
   assert.equal(evidence.health, 200);
   assert.equal(evidence.readiness, 503);
   console.log(JSON.stringify(evidence));
+} else if (process.env.CCA_HTTP_INCREMENT === '1') {
+  const from = '2026-12-08T07:56:01Z';
+  const middle = '2026-12-08T08:00:49Z';
+  const to = '2026-12-08T08:02:28Z';
+  const archived = load('increment-core-reconciliation');
+  const fixed = load('core-reconciliation');
+  const registered = load('increment-registered');
+  const run = load('increment-run');
+  for (const response of [run.beforeAdjacentReview, run.adjacentUnavailable]) {
+    assert.ok(validate[200](response), JSON.stringify(validate[200].errors));
+  }
+  const adjacent = await query('adjacent', middle, to);
+  const union = await query('union', from, to);
+  for (const [response, facts, start] of [[adjacent, archived.facts, middle], [union, [...fixed.facts, ...archived.facts], from]]) {
+    assert.equal(response.status, 'complete');
+    assert.deepEqual(response.quality.effective, [{from: start, to}]);
+    assert.deepEqual(response.quality.gaps, []);
+    assert.deepEqual(response.quality.resolution, {unresolvedEpochs: [], unknown: false});
+    assert.equal(response.quality.freshness.indexedThrough.lastEpoch, '162118193');
+    assert.equal(response.quality.freshness.indexedThrough.timestamp, '2026-12-08T08:02:26Z');
+    assert.equal(response.quality.freshness.verifiedThrough.timestamp, to);
+    assert.equal(response.quality.verification.at(-1).dataVersion, registered.dataVersion);
+    assert.equal(response.quality.verification.at(-1).reference, registered.reference);
+    const call = facts.filter(row => row.event_name === 'Call');
+    const withdraw = facts.filter(row => row.event_name === 'Withdraw');
+    const sum = rows => rows.reduce((total, row) => total + BigInt(row.amount_drip), 0n);
+    const {coreToEspace, espaceToCore, netToEspace} = response.metrics;
+    assert.deepEqual([coreToEspace.amount.raw, coreToEspace.count, espaceToCore.amount.raw, espaceToCore.count, netToEspace.raw],
+      [String(sum(call)), String(call.length), String(sum(withdraw)), String(withdraw.length), String(sum(call) - sum(withdraw))]);
+    assert.deepEqual(response.daily, [{day: '2026-12-08', effective: [{from: start, to}], coreToEspace, espaceToCore, netToEspace}]);
+    assert.deepEqual(response.samples.map(sample => `${sample.transactionHash}:${sample.logIndex}:${sample.amount.raw}`).sort(),
+      facts.map(fact => `${fact.tx_hash}:${fact.log_index}:${fact.amount_drip}`).sort());
+  }
+  assert.equal(adjacent.quality.verification.length, 1);
+  assert.equal(union.quality.verification.length, 2);
+  console.log(JSON.stringify(evidence));
 } else {
   const from = '2026-12-08T07:56:01Z';
   const to = '2026-12-08T08:00:49Z';

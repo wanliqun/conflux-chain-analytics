@@ -10,3 +10,5 @@
 发布仍要求生产 Confura 契约复验、内部 Core Fullnode 独立对账及 I01-AC-01、02、04 的原有证据。生产访问控制和请求预算随目标环境验收。
 
 I05-T01 的登记 Gate 要求核对内部 Core 方法的实际路由、原始事件差异和 UTC 锚点，再由人工确认 `prepare` 输出的 Data Version。人工确认前对账和 `prepare` 为只读，verified 登记及登记后的 HTTP 验收待授权。[本轮证据与验收状态](core-reconciliation.md)
+
+2026-12-10 人工批准的固定登记仅覆盖指定 Data Version。I05-T02 的登记授权限定于隔离环境中逐范围独立对账、证明 UTC 边界且 Data Version 匹配的验收数据。[实际登记及范围](acceptance.md)

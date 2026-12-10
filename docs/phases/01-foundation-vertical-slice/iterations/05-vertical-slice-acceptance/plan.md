@@ -1,11 +1,11 @@
 # Iteration 05 · Vertical Slice Acceptance Plan
 
-**2026-12-10 · I05-T01 完成正式核验及 HTTP 验收** · [Spec](spec.md) · [Design 与执行命令](design.md) · [对账证据](core-reconciliation.md) · [Draft PR #10](https://github.com/wanliqun/conflux-chain-analytics/pull/10)
+**2026-12-10 · I05-T01、I05-T02 完成，提交 Phase 1 人工整体验收** · [Spec](spec.md) · [Design 与执行命令](design.md) · [对账证据](core-reconciliation.md) · [Draft PR #10](https://github.com/wanliqun/conflux-chain-analytics/pull/10)
 
 | Task | 当前进度 | 完成条件 |
 |---|---|---|
 | I05-T01 · 固定回归与首发独立对账 | 三方复算、内部节点枚举和边界校验已完成。人工独立性和指定版本获批，隔离库登记及真实 HTTP 验收完成。 | 节点负责人确认后端独立性。人工复核并授权登记，登记后真实 HTTP 统计与独立回执对齐。 |
-| I05-T02 · 增量与恢复验收 | 待 I05-T01 完成。I03 的窄窗同步及故障恢复证据可用于复跑。 | 新增已核验范围在 HTTP 可见，恢复与一次性完整运行结果一致。提交 P1-AC-01–04 供人工验收。 |
+| I05-T02 · 增量与恢复验收 | 32 个相邻 finalized epoch 独立对账并登记。进程故障恢复与无故障对照一致。 | 新增已核验范围在 HTTP 可见，恢复与一次性完整运行结果一致。提交 P1-AC-01–04 供人工验收。 |
 
 ## 固定版本与输入
 
@@ -52,4 +52,4 @@ python3 "$iteration/reconcile.py" --rpc-capture "$iteration/core-rpc.json.gz" \
 cmp "$iteration/core-reconciliation.json" "$scratch/core-reconciliation.json"
 ```
 
-本轮实时调用、人工确认及登记见[对账报告](core-reconciliation.md)。P1-AC-01、02 的固定窗证据齐备，P1-AC-03 的内部接口结果及发布缺口见[验收报告](acceptance.md)，P1-AC-04 留待 I05-T02。
+本轮实时调用、人工确认及登记见[对账报告](core-reconciliation.md)。P1-AC-01、02 的固定窗证据齐备，P1-AC-03 的内部接口结果及发布缺口见[验收报告](acceptance.md)，P1-AC-04 的结果及被动限流记录见同一报告。

@@ -125,6 +125,19 @@ async function invalidate(client: pg.PoolClient, low: string, high: string) {
   `, [low, high]);
 }
 
+async function invalidateAfterInsert(client: pg.PoolClient, epoch: bigint) {
+  // The proof includes adjacent pivot anchors. Inserting their logs only changes
+  // a data version when the epoch is inside its reviewed half-open event range.
+  await client.query(`
+    UPDATE analytics.cfx_verification SET status = 'invalidated'
+    WHERE status = 'verified' AND first_epoch <= $1 AND last_epoch >= $1
+      AND CASE WHEN evidence->>'kind' = 'cfx-reviewed-v1' THEN
+        $1 >= (evidence #>> '{boundary,lower,at,epoch}')::bigint
+        AND $1 < (evidence #>> '{boundary,upper,at,epoch}')::bigint
+      ELSE true END
+  `, [epoch]);
+}
+
 async function saveEvent(client: pg.PoolClient, event: PreparedCfxEvent, advancing: boolean, first: bigint, last: bigint) {
   const raw = event.raw;
   const epoch = BigInt(raw.epochNumber);
@@ -257,8 +270,7 @@ export class CfxStore {
       try {
         for (const event of page.events) {
           if (await saveEvent(client, event, advancing, first, last)) {
-            const epoch = BigInt(event.raw.epochNumber).toString();
-            await invalidate(client, epoch, epoch);
+            await invalidateAfterInsert(client, BigInt(event.raw.epochNumber));
           }
         }
         if (advancing) {

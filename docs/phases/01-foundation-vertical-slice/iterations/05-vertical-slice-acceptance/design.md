@@ -4,7 +4,7 @@
 
 首发核验使用 epoch `162118060–162118161`，对应 `[2026-12-08T07:56:01Z, 2026-12-08T08:00:49Z)`。以 Core mainnet chain ID `1029`、创世哈希及 finalized 数值上界确认网络。取首尾边界 pivot 和各自直接前驱，核对父哈希与 `previous.timestamp < target <= at.timestamp`。在已确认 pivot 时间单调的前提下，这四个相邻锚点证明该固定窗口的两次 lower bound，包含相同时间戳处理。
 
-内部 Core Endpoint 的访问和该段历史留存已实测。发布核验要求与 Confura 独立的后端。基础方法为 `cfx_getStatus`、`cfx_clientVersion`、`cfx_epochNumber`、`cfx_getBlockByEpochNumber`、`cfx_getLogs` 和 `cfx_getTransactionReceipt`，缺少物理块时间时补 `cfx_getBlockByHash`。分段 `getLogs` 每段至多 16 个 epoch，要求返回完整结果或显式错误。若节点限制导致截断，按受影响范围改用已实测可用的 `cfx_getEpochReceipts`。本轮额外在两端 epoch 用该方法复算块内日志位置。[权限与独立性状态](core-reconciliation.md#来源独立性与验收状态)
+内部 Core Endpoint 的访问和该段历史留存已实测。用户已确认相关 RPC 直接读取独立节点。基础方法为 `cfx_getStatus`、`cfx_clientVersion`、`cfx_epochNumber`、`cfx_getBlockByEpochNumber`、`cfx_getLogs` 和 `cfx_getTransactionReceipt`，缺少物理块时间时补 `cfx_getBlockByHash`。分段 `getLogs` 每段至多 16 个 epoch，要求返回完整结果或显式错误。若节点限制导致截断，按受影响范围改用已实测可用的 `cfx_getEpochReceipts`。本轮额外在两端 epoch 用该方法复算块内日志位置。[权限与独立性状态](core-reconciliation.md#来源独立性与验收状态)
 
 按 CrossSpaceCall 地址枚举全部日志，逐 `(blockHash, logIndex)` 对齐发出者、原始 topics/data、交易身份、交易内位置和物理时间。独立脚本用协议签名重算 topic、严格解码并复核正金额交易回执，用独立 pivot 时钟和任意精度整数复算方向、金额、次数和 UTC 日。允许已记录的地址格式和 `transactionIndex` 差异。记录差异的实际原因，未知或核心载荷差异须处理后才能登记核验。[I01-T04](../../../../research/crossspace-cfx/i01-t04.md) · [UTC 决策](../../../../decisions.md#utc-coverage-与-confura-开发基线)
 
@@ -71,4 +71,55 @@
      and (.samples | length == 2)' "$evidence/after-review.json"
    ```
 
-5. I05-T02 获得首发证据后，在可复用数据库上推进连续范围。使用 [I03 恢复用例](../03-cfx-indexing/plan.md#i03-t04-验证) 比较故障注入与完整扫描，核对 HTTP 在新增核验前后的覆盖和统计变化。保留验收证据后清理隔离环境。
+5. I05-T02 在首发核验后的隔离数据库上推进连续范围。使用 [I03 恢复用例](../03-cfx-indexing/plan.md#i03-t04-验证) 比较故障注入与完整扫描，核对 HTTP 在新增核验前后的覆盖和统计变化。保留验收证据后清理隔离环境。
+
+## 复跑增量与恢复
+
+先按上文在两个隔离 Compose project 恢复固定快照，分别使用回环端口 `19382`、`19383`。用同一个固定 `review.json` 执行只读 `prepare`。登记前确认审批仍适用于隔离库及精确 Data Version。真实 HTTP 拟合从容器内访问 `http:3000`。以下命令在仓库根目录以 `set -e` 执行。示例的 project 名称为 `cca-i05-recovery`、`cca-i05-clean`，`evidence` 为可读的宿主机临时路径。`before-review.json`、`registered.json` 由上文的固定窗步骤生成。
+
+```sh
+docker build --target build -t cca-phase1-acceptance .
+cp "$iteration/core-reconciliation.json" "$iteration/core-rpc.json.gz" "$evidence/"
+docker run --rm --network cca-i05-recovery_default -v "$evidence:/evidence:ro" \
+  cca-phase1-acceptance node test/accept-cfx-phase1-http.mjs /evidence > "$evidence/fixed-http.json"
+docker run --rm --network cca-i05-recovery_default cca-phase1-acceptance \
+  node test/accept-cfx-phase1-increment.mjs recover > "$evidence/recovered.json"
+docker run --rm --network cca-i05-clean_default cca-phase1-acceptance \
+  node test/accept-cfx-phase1-increment.mjs clean > "$evidence/clean.json"
+jq -S '.db' "$evidence/recovered.json" > "$evidence/recovered-db.json"
+jq -S '.db' "$evidence/clean.json" > "$evidence/clean-db.json"
+cmp "$evidence/recovered-db.json" "$evidence/clean-db.json"
+jq '.adjacent' "$evidence/recovered.json" > "$evidence/adjacent.json"
+```
+
+每个进程只允许固定范围、最多 16 次公共 RPC。两条扫描路径顺序执行。脚本在到达目标 Checkpoint 后停止 Indexer，用测试预加载器控制断点及注入断源，并保存实际请求和退出状态。另用 `TMPDIR=/private/tmp bash test/verify-cfx-indexer.sh` 补跑事务内中断与幂等重扫。只重放独立核验证据时，可直接从压缩归档提取 `.recovered.adjacent`，避免任何在线请求。
+
+```sh
+python3 "$iteration/reconcile.py" --rpc-capture "$iteration/increment-core-rpc.json.gz" \
+  --window 162118162 162118193 1796716849 1796716948 --snapshot "$evidence/adjacent.json" \
+  > "$evidence/increment-core-reconciliation.json"
+cmp "$iteration/increment-core-reconciliation.json" "$evidence/increment-core-reconciliation.json"
+jq '.review' "$evidence/increment-core-reconciliation.json" > "$evidence/increment-review.json"
+```
+
+在线复跑独立对账用 `--fullnode --trace "$evidence/increment-core-rpc.json"` 替换 `--rpc-capture`，并注入获授权的 `CCA_INDEPENDENT_CORE_ENDPOINT`。三个分离的检查分别为比较缺失、多出、重复和载荷，核对四个 UTC 边界锚点，再对本地快照执行 `prepare`。在两库都用只读角色核对版本后，按当次授权的版本与真实证据引用登记。下面是恢复库的示例，干净库只需替换 project 与端口。
+
+```sh
+export CCA_HTTP_PORT=19382
+version=c5cc8558248a9e621f6ec817777386a21a9f5a72551b1b8b3b5e53bcdf37c50f
+docker compose -p cca-i05-recovery run --rm -T --no-deps \
+  -e DATABASE_URL=postgres://analytics_http:local_http@postgres:5432/analytics \
+  -v "$evidence/increment-review.json:/tmp/review.json:ro" migrate \
+  node dist/src/analytics/review-cfx.js prepare /tmp/review.json > "$evidence/increment-prepared.json"
+jq -e --arg version "$version" '.dataVersion == $version and .resolution.unresolved == 0 and (.scans | length == 2)' \
+  "$evidence/increment-prepared.json"
+docker compose -p cca-i05-recovery run --rm -T --no-deps \
+  -v "$evidence/increment-review.json:/tmp/review.json:ro" migrate \
+  node dist/src/analytics/review-cfx.js register /tmp/review.json \
+  "$version" "${CCA_REVIEW_REFERENCE:?}" > "$evidence/increment-registered.json"
+cp "$evidence/recovered.json" "$evidence/increment-run.json"
+docker run --rm --network cca-i05-recovery_default -e CCA_HTTP_INCREMENT=1 -v "$evidence:/evidence:ro" \
+  cca-phase1-acceptance node test/accept-cfx-phase1-http.mjs /evidence > "$evidence/increment-http.json"
+```
+
+导出核验行与结果后，用 `docker compose -p <隔离项目名> down --volumes` 清理对应验收库。核验与故障证据归档见 [Acceptance](acceptance.md)。

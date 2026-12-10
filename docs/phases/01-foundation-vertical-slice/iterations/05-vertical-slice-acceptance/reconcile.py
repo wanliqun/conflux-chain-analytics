@@ -30,7 +30,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def decoded_facts(logs, pivots):
+def decoded_facts(logs, pivots, utc_from, utc_to):
     topics = {subprocess.check_output(["cast", "keccak", signature], text=True).strip(): name
               for name, signature in oracle.ABI.items()}
     facts = []
@@ -42,7 +42,7 @@ def decoded_facts(logs, pivots):
         epoch = int(log["epochNumber"], 16)
         pivot = pivots[epoch]
         timestamp = int(pivot["timestamp"], 16)
-        assert UTC_FROM <= timestamp < UTC_TO
+        assert utc_from <= timestamp < utc_to
         facts.append({
             "block_hash": log["blockHash"], "log_index": str(int(log["logIndex"], 16)),
             "epoch": str(epoch), "tx_hash": log["transactionHash"],
@@ -70,7 +70,7 @@ def statistics(facts):
             for day, counts in sorted(days.items())}
 
 
-def cfx_review_input(pivots):
+def cfx_review_input(pivots, first, last, utc_from, utc_to):
     def convert(epoch):
         pivot = pivots[epoch]
         assert int(pivot["epochNumber"], 16) == epoch
@@ -83,8 +83,8 @@ def cfx_review_input(pivots):
         assert int(previous["timestamp"]) < target <= int(at["timestamp"])
         return dict(at=at, previous=previous)
 
-    return dict(utcFrom=str(UTC_FROM), utcTo=str(UTC_TO),
-                lower=boundary(FIRST, UTC_FROM), upper=boundary(LAST + 1, UTC_TO))
+    return dict(utcFrom=str(utc_from), utcTo=str(utc_to),
+                lower=boundary(first, utc_from), upper=boundary(last + 1, utc_to))
 
 
 def core_rpc(endpoint, trace, captured=None):
@@ -121,9 +121,9 @@ def core_rpc(endpoint, trace, captured=None):
     return call
 
 
-def check_epoch_receipts(call, logs, pivots):
+def check_epoch_receipts(call, logs, pivots, first, last):
     positions = []
-    for epoch in (FIRST, LAST):
+    for epoch in dict.fromkeys((first, last)):
         pivot = pivots[epoch]
         block_receipts = call("cfx_getEpochReceipts", [hex(epoch), False])
         for block in block_receipts:
@@ -149,22 +149,22 @@ def check_epoch_receipts(call, logs, pivots):
                                               getLogsTransactionIndex=int(raw["transactionIndex"], 16)))
                     log_index += 1
     assert {(row["blockHash"], row["logIndex"]) for row in positions} == {
-        oracle.event_key(log) for log in logs if int(log["epochNumber"], 16) in (FIRST, LAST)}
+        oracle.event_key(log) for log in logs if int(log["epochNumber"], 16) in (first, last)}
     return positions
 
 
-def read_fullnode(call):
+def read_fullnode(call, first, last, utc_from, utc_to):
     status = call("cfx_getStatus", [])
     assert int(status["chainId"], 16) == int(status["networkId"], 16) == 1029
     version = call("cfx_clientVersion", [])
     assert isinstance(version, str) and version
     assert call("cfx_getBlockByEpochNumber", ["0x0", False])["hash"] == GENESIS
-    assert int(call("cfx_epochNumber", ["latest_finalized"]), 16) >= LAST + 1
+    assert int(call("cfx_epochNumber", ["latest_finalized"]), 16) >= last + 1
     pivots = {epoch: call("cfx_getBlockByEpochNumber", [hex(epoch), False])
-              for epoch in (FIRST - 1, FIRST, LAST, LAST + 1)}
+              for epoch in dict.fromkeys((first - 1, first, last, last + 1))}
     logs = []
-    for start in range(FIRST, LAST + 1, 16):
-        end = min(start + 15, LAST)
+    for start in range(first, last + 1, 16):
+        end = min(start + 15, last)
         chunk = call("cfx_getLogs", [dict(fromEpoch=hex(start), toEpoch=hex(end), address=oracle.EMITTER)])
         assert isinstance(chunk, list) and all(start <= int(log["epochNumber"], 16) <= end for log in chunk)
         logs.extend(dict(log) for log in chunk)
@@ -184,7 +184,7 @@ def read_fullnode(call):
             pivots[epoch] = call("cfx_getBlockByEpochNumber", [hex(epoch), False])
             assert int(pivots[epoch]["epochNumber"], 16) == epoch
     receipts = {}
-    for fact in decoded_facts(logs, pivots):
+    for fact in decoded_facts(logs, pivots, utc_from, utc_to):
         tx_hash = fact["tx_hash"]
         if tx_hash not in receipts:
             receipts[tx_hash] = call("cfx_getTransactionReceipt", [tx_hash])
@@ -234,7 +234,13 @@ def main():
     source.add_argument("--rpc-capture", type=Path, help="Replay captured internal Core JSON-RPC from JSON or gzip")
     parser.add_argument("--trace", type=Path, help="Record fullnode requests and responses, including RPC errors")
     parser.add_argument("--with-epoch-receipts", action="store_true", help="Check block log positions at the two boundary epochs")
+    parser.add_argument("--window", type=int, nargs=4, metavar=("FIRST", "LAST", "UTC_FROM", "UTC_TO"),
+                        help="Compare a real finalized window of at most 128 epochs with UTC boundaries in Unix seconds")
     args = parser.parse_args()
+    first, last, utc_from, utc_to = args.window or (FIRST, LAST, UTC_FROM, UTC_TO)
+    if args.window and (not (args.fullnode or args.rpc_capture) or not args.snapshot or args.go
+                        or not (last - 127 <= first <= last and first > 0 and 0 <= utc_from < utc_to)):
+        parser.error("--window requires a bounded epoch and UTC range, a fullnode capture and a snapshot")
     endpoint = os.environ.get("CCA_INDEPENDENT_CORE_ENDPOINT")
     if args.fullnode and (not endpoint or not args.trace or not args.snapshot):
         parser.error("--fullnode requires CCA_INDEPENDENT_CORE_ENDPOINT, --snapshot and --trace")
@@ -257,9 +263,9 @@ def main():
                 captured = json.load(capture)
         call = core_rpc(endpoint, trace, captured)
         try:
-            logs, pivots, node_info = read_fullnode(call)
+            logs, pivots, node_info = read_fullnode(call, first, last, utc_from, utc_to)
             if args.with_epoch_receipts:
-                receipt_positions = check_epoch_receipts(call, logs, pivots)
+                receipt_positions = check_epoch_receipts(call, logs, pivots, first, last)
             if captured is not None:
                 assert len(captured) == len(trace), "unconsumed RPC responses"
         finally:
@@ -270,14 +276,17 @@ def main():
     comparison = oracle.compare([item["raw_log"] for item in snapshot["raw"]], logs)
     assert not any(comparison[key] for key in ("missing", "extra", "payload_conflicts")), comparison
     assert comparison["duplicates"] == [0, 0], comparison
-    facts = decoded_facts(logs, pivots)
-    assert len(logs) == 41 and len(facts) == 2, "unexpected fixed-window event or fact count"
+    facts = decoded_facts(logs, pivots, utc_from, utc_to)
+    if not args.window:
+        assert len(logs) == 41 and len(facts) == 2, "unexpected fixed-window event or fact count"
     expected_keys = {(fact["block_hash"], int(fact["log_index"])) for fact in facts}
     for item in snapshot["raw"]:
         expected = "resolved" if oracle.event_key(item["raw_log"]) in expected_keys else "raw-only"
         assert item["parse_status"] == expected and item["parse_error"] is None
-    keys = facts[0].keys()
-    assert sort_facts(facts) == sort_facts([{key: item[key] for key in keys} for item in snapshot["facts"]])
+    assert len(facts) == len(snapshot["facts"])
+    if facts:
+        keys = facts[0].keys()
+        assert sort_facts(facts) == sort_facts([{key: item[key] for key in keys} for item in snapshot["facts"]])
     if args.go:
         compare_go(args.go, facts)
     daily = statistics(facts)
@@ -293,7 +302,7 @@ def main():
         for row in comparison["transaction_index_differences"]:
             row["internal_getLogs"] = row.pop("backup_getLogs")
     print(json.dumps(dict(source=source_name, goCompared=bool(args.go), logs=len(logs), facts=sort_facts(facts),
-                          comparison=comparison, daily=daily, review=cfx_review_input(pivots), **metadata), indent=2))
+                          comparison=comparison, daily=daily, review=cfx_review_input(pivots, first, last, utc_from, utc_to), **metadata), indent=2))
 
 
 if __name__ == "__main__":
