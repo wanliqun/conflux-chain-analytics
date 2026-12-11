@@ -49,7 +49,7 @@ Iteration 06 与 07 的前置 Task 独立推进。I08 联合增量不等待 I06 
 - **I07-T03 固定七天业务交付已获人工原则验收。** Decoder `2279b2e` 与索引 `26bd5cd` 交付原生 RPC、独立 Checkpoint 和原子写入。首段 8,000 块取得 9 条完成事件，其中 6 条 PoD，独立业务复算无差异。隔离库回滚、恢复、幂等及越权拒绝检查通过。[Decoder PR #14](https://github.com/wanliqun/conflux-chain-analytics/pull/14) · [Indexer PR #16](https://github.com/wanliqun/conflux-chain-analytics/pull/16)
 - **I07-T04 固定七天业务交付已获人工原则验收。** `bbc3b32` 在隔离库登记共同窗全部 23 段，核对 209 条完成事件（155 条 PoD），未发现未知资产或金额。入向 56 笔，编码毛额 2,409,443.59825 PoD；出向 99 笔，2,521,224.335716 PoD。真实 HTTP 全窗 `complete`，并发 4 为 40/40、p95 11.75 ms。累计 1,144 次 RPC，三次超时均按原 Checkpoint 恢复，空库重放一致。数据源为同一 Archive，独立的是业务复算。[成果与证据 PR #17](https://github.com/wanliqun/conflux-chain-analytics/pull/17)
 - **I08-T01 按修订范围交付。** `2d1540f` 包含已人工合并的 #18、#19、#20。两流从一致快照出发，真实增量已登记，主网上的长时间任务已停止。真实日切未发生。恢复和版本重放证据见[验收报告](acceptance.md#逐项结果)。
-- **I08-T02 验收候选。** 两路真实 HTTP、OpenAPI、事实和样本核对、缺口、零活动和错误响应验证完成；运行指南和报告已交最终 PR。待人工决定阶段是否有条件通过，未启动 Phase 3。[运行指南](iterations/08-mvp-acceptance/runbook.md) · [验收报告](acceptance.md)
+- **I08-T02 人工验收通过。** 2026-12-11，用户确认按修订范围验收通过。两路真实 HTTP、OpenAPI、事实和样本核对、缺口、零活动和错误响应验证完成。[最终交付 PR #21](https://github.com/wanliqun/conflux-chain-analytics/pull/21) 待人工合并，未启动 Phase 3。[运行指南](iterations/08-mvp-acceptance/runbook.md) · [验收报告](acceptance.md)
 
 ## 执行授权与后续决策
 
