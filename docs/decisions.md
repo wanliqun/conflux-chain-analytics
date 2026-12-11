@@ -189,6 +189,12 @@ Meson 统一使用 `https://evm.confluxrpc.com`。用户确认其 Full State 和
 
 2026-12-10，用户验收 I06-T02、CFX 限界扩窗及 I07-T02 Archive 取证，原则上通过 I07-T03 Decoder。批准两流继续实施并在隔离库登记。冻结的首发资产、入口、参数和共同验收范围以 Phase 2 Spec 和 Design 为准。PoD 映射与金额按完成事件的实际位置取证，其他索引也须检查。7 天目标范围与实际完成的覆盖分别报告。[Phase 2 Spec](phases/02-core-analytics-mvp/spec.md#交付范围) · [Phase 2 Design](phases/02-core-analytics-mvp/design.md)
 
+#### Phase 2 阶段关闭范围调整
+
+**2026-12-11 · 人工确认范围调整，并在交付评审后按修订范围验收通过。** 原计划要求 CFX 七天全量独立核验并观测连续两个真实 UTC 日切。CFX 七天索引完成、独立核验在部分覆盖后超时，Meson 固定窗通过，两流已取得真实增量及已有受控恢复证据。考虑 Q4 的剩余业务开发时间，保留两流的真实交付数据，结束长时间主网验证，不重跑、不追加预算。
+
+P2-AC-01 按实际可信范围，P2-AC-03 按真实增量和已有恢复及跨日测试，P2-AC-05 按已发生的实测成本。P2-AC-02、04、06 不变；不改变金额、去重、finalized、核验失效和缺口披露要求。CFX 剩余历史缺口不作可信声明，两个真实 UTC 日切移交发布验收。此调整只解除 Phase 2 关闭条件，不把原目标标为已完成，不解除目标环境的数据源、权限或运行预算评审。[修订 Spec](phases/02-core-analytics-mvp/spec.md#阶段验收) · [实际结果](phases/02-core-analytics-mvp/acceptance.md)
+
 ### A-04 Service Interface & Delivery Boundary
 
 本项目交付 Analytics Service、只读 HTTP API、OpenAPI Schema、API 文档、调用示例和真实 HTTP 验收。接口负责表达业务语义、参数约束、错误与数据质量。Vertical Slice 独立验收从真实主网数据经过 Indexer、数据库和 Analytics Service，到实际 HTTP 响应。[AD-06](architecture.md#ad-06-service-interface) · [项目验收](requirements.md#q4-交付范围与验收)
