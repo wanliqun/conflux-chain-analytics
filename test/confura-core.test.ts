@@ -34,7 +34,7 @@ async function collect(scan: AsyncIterable<CoreScanPage>) {
   return pages;
 }
 
-function service(handle: (request: Request) => unknown, options?: CoreRpcOptions) {
+function service(handle: (request: Request) => unknown, options?: CoreRpcOptions, signal?: AbortSignal) {
   const requests: Request[] = [];
   const fetcher: typeof fetch = async (input, init) => {
     assert.equal(input, endpoint);
@@ -46,7 +46,7 @@ function service(handle: (request: Request) => unknown, options?: CoreRpcOptions
     if (result instanceof Response) return result;
     return Response.json({ jsonrpc: '2.0', id: rpc.id, result });
   };
-  return { requests, connect: () => FinalizedCore.connect(endpoint, fetcher, undefined, options) };
+  return { requests, connect: () => FinalizedCore.connect(endpoint, fetcher, signal, options) };
 }
 
 function block(epoch: bigint, timestamp: bigint) {
@@ -259,7 +259,7 @@ function rpcError(request: Request, code: number, message: string, data?: unknow
     {status, headers: {'x-request-id': 'edge-fixture-01'}});
 }
 
-test('recovers from one HTTP 200 getStatus internal error, but pauses on a repeated unknown error', async () => {
+test('recovers from HTTP 200 getStatus Internal error and exhausts persistent errors as unavailable', async () => {
   const failures: {details: CoreRpcFailure; retry: boolean}[] = [];
   const options: CoreRpcOptions = {onFailure: (details, retry) => failures.push({details, retry})};
   let firstStatus = true;
@@ -272,23 +272,30 @@ test('recovers from one HTTP 200 getStatus internal error, but pauses on a repea
   }, options);
   assert.equal((await recovered.connect()).finalizedEpoch, 5n);
   assert.deepEqual(recovered.requests[0], recovered.requests[1]);
-  const persistent = service(request => rpcError(request, -32603, 'Internal error'), options);
-  await assert.rejects(persistent.connect(), error => error instanceof CoreRpcError && !(error instanceof CoreUnavailable) &&
-    error.code === -32603 && error.details.attempt === 2);
-  assert.deepEqual(persistent.requests, Array(2).fill(persistent.requests[0]));
+  const starts: number[] = [];
+  const persistent = service(request => {
+    starts.push(performance.now());
+    return rpcError(request, -32603, 'Internal error');
+  }, options);
+  await assert.rejects(persistent.connect(), error => error instanceof CoreUnavailable &&
+    error.code === -32603 && error.details.attempt === 3);
+  assert.deepEqual(persistent.requests, Array(3).fill(persistent.requests[0]));
+  assert.ok(starts[1] - starts[0] >= 950);
+  assert.ok(starts[2] - starts[1] >= 1950);
   assert.deepEqual(failures.map(({details, retry}) => [details.category, details.httpStatus, details.code, retry]),
-    [['unknown', 200, -32603, true], ['unknown', 200, -32603, true], ['unknown', 200, -32603, false]]);
+    [['transient', 200, -32603, true], ['transient', 200, -32603, true],
+      ['transient', 200, -32603, true], ['transient', 200, -32603, false]]);
 });
 
-test('retries a failing ScanLogs continuation with the same cursor and redacts diagnostic fields', async () => {
+test('recovers from the ScanLogs latest_state error with the same cursor and redacts diagnostics', async () => {
   const failures: CoreRpcFailure[] = [];
   const scans: Request[] = [];
   const fixture = service(request => {
     if (request.method !== 'cfx_scanLogs') return coreResult(request, mainnetLast, epoch => epoch);
     scans.push(request);
     if (scans.length === 1) return captures.get('window-mid1')!.response.result;
-    if (scans.length === 2) return rpcError(request, -32000, 'Temporary backend failure https://internal.invalid/private?token=secret-value',
-      {reason: 'token=abc123 ' + 'x'.repeat(650), token: 'nested-secret'});
+    if (scans.length === 2) return rpcError(request, -32000, 'failed to resolve epoch tag latest_state: Internal error',
+      {reason: 'https://internal.invalid/private?token=secret-value token=abc123 ' + 'x'.repeat(650), token: 'nested-secret'});
     return {logs: []};
   }, {onFailure: details => failures.push(details)});
   const pages = await collect((await fixture.connect()).scan(mainnetFirst, mainnetLast, 17));
@@ -304,8 +311,10 @@ test('retries a failing ScanLogs continuation with the same cursor and redacts d
   assert.deepEqual(failure.cursor, pages[0].nextCursor);
   assert.deepEqual(failure.correlationIds, {'x-request-id': 'edge-fixture-01'});
   assert.ok(failure.elapsedMs >= 0);
-  assert.match(failure.message, /\[url\]/);
+  assert.equal(failure.category, 'transient');
+  assert.equal(failure.message, 'failed to resolve epoch tag latest_state: Internal error');
   assert.ok(failure.data && failure.data.length <= 512);
+  assert.match(failure.data, /\[url\]/);
   assert.match(failure.data, /\[redacted\]/);
   assert.doesNotMatch(JSON.stringify(failure), /internal\.invalid|secret-value|abc123|nested-secret/);
 });
@@ -313,12 +322,13 @@ test('retries a failing ScanLogs continuation with the same cursor and redacts d
 test('does not retry limits, permanent parameters, or server-reported canonical conflicts', async () => {
   for (const [category, reply] of [
     ['rate-limit', () => new Response('', {status: 429})],
-    ['rate-limit', (request: Request) => rpcError(request, -32005, 'request rate exceeded')],
+    ['rate-limit', (request: Request) => rpcError(request, -32005, 'Internal error')],
+    ['rate-limit', (request: Request) => rpcError(request, -32000, 'request rate exceeded: Internal error')],
     ['rate-limit', (request: Request) => rpcError(request, -32005, 'request rate exceeded', undefined, 503)],
     ['permanent', (request: Request) => rpcError(request, -32602, 'Invalid params')],
-    ['permanent', (request: Request) => rpcError(request, -32000, 'invalid scan logs params: invalid epoch range')],
+    ['permanent', (request: Request) => rpcError(request, -32000, 'invalid scan logs params: Internal error')],
     ['permanent', (request: Request) => rpcError(request, -32000, 'invalid filter: this query results in too many logs')],
-    ['canonical', (request: Request) => rpcError(request, -32000, 'inconsistent canonical views: mixed boundary mismatch')],
+    ['canonical', (request: Request) => rpcError(request, -32000, 'inconsistent canonical views: Internal error')],
   ] as const) {
     const fixture = service(reply);
     await assert.rejects(fixture.connect(), error => error instanceof CoreRpcError && error.details.category === category);
@@ -329,7 +339,7 @@ test('does not retry limits, permanent parameters, or server-reported canonical 
 test('counts each attempted dispatch and propagates a budget refusal without sending again', async () => {
   const charges: [number, number][] = [];
   const budget = new Error('approved RPC budget exhausted');
-  const fixture = service(request => rpcError(request, -32000, 'the query timed out after exceeding the maximum duration of 3 seconds'), {
+  const fixture = service(request => rpcError(request, -32603, 'Internal error'), {
     beforeAttempt(request) {
       if (charges.length >= 2) throw budget;
       charges.push([request.id, request.attempt]);
@@ -340,12 +350,31 @@ test('counts each attempted dispatch and propagates a budget refusal without sen
   assert.deepEqual(fixture.requests, Array(2).fill(fixture.requests[0]));
 });
 
+test('an unknown server error still pauses after one probe', async () => {
+  const fixture = service(request => rpcError(request, -32000, 'Unclassified backend failure'));
+  await assert.rejects(fixture.connect(), error => error instanceof CoreRpcError && !(error instanceof CoreUnavailable) &&
+    error.details.category === 'unknown' && error.details.attempt === 2);
+  assert.deepEqual(fixture.requests, Array(2).fill(fixture.requests[0]));
+});
+
+test('the run deadline aborts the retry backoff without charging or dispatching again', async () => {
+  const stop = new AbortController();
+  const charges: number[] = [];
+  const fixture = service(request => rpcError(request, -32603, 'Internal error'), {
+    beforeAttempt: attempt => { charges.push(attempt.attempt); },
+    onFailure: () => { setTimeout(() => stop.abort(), 20); },
+  }, stop.signal);
+  await assert.rejects(fixture.connect(), {name: 'AbortError'});
+  assert.deepEqual(charges, [1]);
+  assert.equal(fixture.requests.length, 1);
+});
+
 test('preserves JSON-RPC cursor errors and rejects malformed envelopes without retries', async () => {
   const fixture = service(rpc => rpc.method === 'cfx_scanLogs'
-    ? Response.json({jsonrpc: '2.0', id: rpc.id, error: { code: -32000, message: 'invalid scan logs cursor' }})
+    ? rpcError(rpc, -32000, 'invalid scan logs cursor: Internal error')
     : coreResult(rpc, mainnetLast, epoch => epoch));
   await assert.rejects((await fixture.connect()).scan(mainnetFirst, mainnetLast, 17).next(),
-    error => error instanceof CoreRpcError && error.code === -32000 && error.rpcMessage === 'invalid scan logs cursor');
+    error => error instanceof CoreRpcError && error.code === -32000 && error.details.category === 'cursor');
   assert.equal(fixture.requests.filter(rpc => rpc.method === 'cfx_scanLogs').length, 1);
   for (const result of [
     () => new Response('{'),

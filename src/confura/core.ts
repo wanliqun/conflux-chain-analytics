@@ -5,6 +5,7 @@ import { CROSS_SPACE_CORE_ADDRESS, isCrossSpaceAddress, type ScanLog } from '../
 const MAINNET_ID = 1029n;
 const MAINNET_GENESIS = '0xf6cec5af1ee95f56038fc30589bcfeb4b960075c3c76b8a0eaa6d36e8e623b50';
 const MAX_ATTEMPTS = 3;
+const RETRY_BACKOFF_MS = [1_000, 2_000] as const;
 
 type JsonObject = Record<string, unknown>;
 
@@ -27,6 +28,8 @@ const quantity = (value: unknown, label: string) => BigInt(hex(value, isQuantity
 const encode = (value: bigint) => `0x${value.toString(16)}`;
 
 type Failure = 'transient' | 'unknown' | 'cursor' | 'rate-limit' | 'permanent' | 'canonical';
+type CoreReadMethod = 'cfx_getStatus' | 'cfx_epochNumber' | 'cfx_getBlockByEpochNumber' |
+  'cfx_scanLogs' | 'cfx_getBlockByBlockNumber';
 
 export interface CoreRpcAttempt {
   method: string;
@@ -72,6 +75,7 @@ function rpcCategory(method: string, code: number, message: string): Failure {
   if (/inconsistent canonical views|pivot assumption failed|canonical (?:conflict|mismatch)|genesis mismatch|chain (?:id|identity) mismatch/i.test(message)) return 'canonical';
   if (code !== -32000 && code !== -32603 ||
     /invalid (?:parameters?|params|scan logs|epoch range|filter|api key)|access forbidden|unauthori[sz]ed|not (?:found|supported|configured|available)|api key.*expired|exceeds|too (?:large|many logs)|pruned/i.test(message)) return 'permanent';
+  if (code === -32603 ? /^internal error$/i.test(message.trim()) : /\binternal error\b/i.test(message)) return 'transient';
   if (/server is too busy|no full node available|bad full node connection|context deadline exceeded|\b(?:timed out|timeout)\b|\b50[234] (?:bad gateway|service unavailable|gateway timeout)\b/i.test(message)) return 'transient';
   return 'unknown';
 }
@@ -150,7 +154,7 @@ class CoreRpc {
     this.sourceId = createHash('sha256').update(this.endpoint).digest('hex');
   }
 
-  async call(method: string, params: unknown[]): Promise<unknown> {
+  async call(method: CoreReadMethod, params: unknown[]): Promise<unknown> {
     const id = ++this.id;
     const body = JSON.stringify({ jsonrpc: '2.0', id, method, params });
     const diagnostic = diagnosticParams(params);
@@ -201,7 +205,7 @@ class CoreRpc {
       this.options.onFailure?.(details, retry);
       if (!retry) throw failure.category === 'transient' ? new CoreUnavailable(details) : new CoreRpcError(details);
       triedUnknown ||= failure.category === 'unknown';
-      await delay(100 * 2 ** (attempt - 1), undefined, {signal: this.signal});
+      await delay(RETRY_BACKOFF_MS[attempt - 1], undefined, {signal: this.signal});
     }
   }
 }

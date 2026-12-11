@@ -116,7 +116,8 @@ async function fixture() {
           if (cursor && state.continuationFailures > 0) {
             state.continuationFailures--;
             res.setHeader('x-request-id', 'edge-fixture');
-            error = {code: -32000, message: 'Unclassified backend failure', data: {reason: 'fixture', token: 'not-for-logs'}};
+            error = {code: -32000, message: 'failed to resolve epoch tag latest_state: Internal error',
+              data: {reason: 'fixture', token: 'not-for-logs'}};
           } else if (cursor && (index < 0 || state.rejectCursor)) {
             state.rejectCursor = false;
             error = { code: -32000, message: 'invalid scan logs cursor: test fixture rejection' };
@@ -373,35 +374,38 @@ test('I03-T04 process recovery on PostgreSQL', {timeout: 120_000}, async t => {
     assert.deepEqual(await snapshot(), baseline);
   }));
 
-  await t.test('persistent ScanLogs RPC error pauses at the saved cursor and reports structured evidence', async () => isolated(async rpc => {
-    rpc.continuationFailures = 2;
-    const index = worker(rpc);
-    assert.deepEqual(await index.exit, {code: 1, signal: null});
+  await t.test('persistent latest_state errors wait at the saved cursor and the same worker finishes without duplicates', async () => isolated(async rpc => {
+    rpc.continuationFailures = 3;
+    const index = worker(rpc, {CCA_CFX_POLL_MS: '1000'});
+    await waitFor(() => index.log.includes('Indexer waiting after temporary RPC failure'), 'three transient attempts exhausted');
     const [saved] = await checkpoints();
+    assert.equal(index.handle.exitCode, null);
     assert.equal(saved.scan_completed, false);
     assert.equal(await count('cfx_raw_event'), 17);
     assert.equal((await verification()).length, 0);
-    assert.deepEqual(rpc.scans.slice(1), [rpc.scans[1], rpc.scans[1]]);
+    assert.deepEqual(rpc.scans.slice(1, 4), Array(3).fill(rpc.scans[1]));
     assert.deepEqual(rpc.scans[1].cursor, saved.next_cursor.cursor);
     const failures = index.log.split('\n').filter(line => line.startsWith('{"event":"cfx_rpc_failure"')).map(line => JSON.parse(line));
-    assert.deepEqual(failures.map(entry => [entry.attempt, entry.action]), [[1,'retry'],[2,'pause']]);
+    assert.deepEqual(failures.map(entry => [entry.attempt, entry.action]), [[1, 'retry'], [2, 'retry'], [3, 'wait']]);
     for (const entry of failures) {
       assert.equal(entry.method, 'cfx_scanLogs');
       assert.equal(entry.httpStatus, 200);
       assert.equal(entry.code, -32000);
-      assert.equal(entry.message, 'Unclassified backend failure');
+      assert.equal(entry.message, 'failed to resolve epoch tag latest_state: Internal error');
+      assert.equal(entry.category, 'transient');
+      assert.ok(entry.elapsedMs >= 0);
       assert.equal(entry.correlationIds['x-request-id'], 'edge-fixture');
       assert.deepEqual(entry.cursor, saved.next_cursor.cursor);
+      const {filter, limit, reverse, cursor} = rpc.scans[1];
+      assert.deepEqual(entry.params, [{filter, limit, reverse, cursor}]);
       assert.deepEqual(entry.checkpoint, {nextEpoch: first.toString(), indexedThrough: null,
         frozenThrough: last.toString(), savedCursor: saved.next_cursor.cursor});
     }
-    assert.equal(failures[0].id, failures[1].id);
+    assert.ok(failures.every(entry => Number.isInteger(entry.id) && entry.id === failures[0].id));
     assert.match(failures[0].data, /fixture/);
     assert.doesNotMatch(index.log, /not-for-logs/);
-    rpc.scans.length = 0;
-    worker(rpc);
     await completed();
-    assert.deepEqual(rpc.scans[0].cursor, saved.next_cursor.cursor);
+    assert.deepEqual(rpc.scans[4], rpc.scans[1]);
     assert.deepEqual(await snapshot(), baseline);
   }));
 
