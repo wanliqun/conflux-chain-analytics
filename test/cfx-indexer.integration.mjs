@@ -60,7 +60,7 @@ function pivot(epoch) {
 
 async function fixture() {
   const state = { finalized: last, logs: canonical, scans: [], requests: [], failures: [], hold: null, pivotOverride: null,
-    rejectCursor: false, unreachable: false, legacyBlockReads: 0 };
+    rejectCursor: false, unreachable: false, legacyBlockReads: 0, continuationFailures: 0 };
   const server = createServer(async (req, res) => {
     try {
       const chunks = [];
@@ -113,7 +113,11 @@ async function fixture() {
           });
           const cursor = request.cursor;
           const index = cursor ? logs.findIndex(raw => at(raw, cursor)) : -1;
-          if (cursor && (index < 0 || state.rejectCursor)) {
+          if (cursor && state.continuationFailures > 0) {
+            state.continuationFailures--;
+            res.setHeader('x-request-id', 'edge-fixture');
+            error = {code: -32000, message: 'Unclassified backend failure', data: {reason: 'fixture', token: 'not-for-logs'}};
+          } else if (cursor && (index < 0 || state.rejectCursor)) {
             state.rejectCursor = false;
             error = { code: -32000, message: 'invalid scan logs cursor: test fixture rejection' };
           } else {
@@ -366,6 +370,38 @@ test('I03-T04 process recovery on PostgreSQL', {timeout: 120_000}, async t => {
     assert.deepEqual(rpc.scans[0].cursor, saved);
     assert.deepEqual(end.next_cursor.cursor, terminal.next_cursor.cursor);
     assert.equal(end.next_cursor.lastEvent, terminal.next_cursor.lastEvent);
+    assert.deepEqual(await snapshot(), baseline);
+  }));
+
+  await t.test('persistent ScanLogs RPC error pauses at the saved cursor and reports structured evidence', async () => isolated(async rpc => {
+    rpc.continuationFailures = 2;
+    const index = worker(rpc);
+    assert.deepEqual(await index.exit, {code: 1, signal: null});
+    const [saved] = await checkpoints();
+    assert.equal(saved.scan_completed, false);
+    assert.equal(await count('cfx_raw_event'), 17);
+    assert.equal((await verification()).length, 0);
+    assert.deepEqual(rpc.scans.slice(1), [rpc.scans[1], rpc.scans[1]]);
+    assert.deepEqual(rpc.scans[1].cursor, saved.next_cursor.cursor);
+    const failures = index.log.split('\n').filter(line => line.startsWith('{"event":"cfx_rpc_failure"')).map(line => JSON.parse(line));
+    assert.deepEqual(failures.map(entry => [entry.attempt, entry.action]), [[1,'retry'],[2,'pause']]);
+    for (const entry of failures) {
+      assert.equal(entry.method, 'cfx_scanLogs');
+      assert.equal(entry.httpStatus, 200);
+      assert.equal(entry.code, -32000);
+      assert.equal(entry.message, 'Unclassified backend failure');
+      assert.equal(entry.correlationIds['x-request-id'], 'edge-fixture');
+      assert.deepEqual(entry.cursor, saved.next_cursor.cursor);
+      assert.deepEqual(entry.checkpoint, {nextEpoch: first.toString(), indexedThrough: null,
+        frozenThrough: last.toString(), savedCursor: saved.next_cursor.cursor});
+    }
+    assert.equal(failures[0].id, failures[1].id);
+    assert.match(failures[0].data, /fixture/);
+    assert.doesNotMatch(index.log, /not-for-logs/);
+    rpc.scans.length = 0;
+    worker(rpc);
+    await completed();
+    assert.deepEqual(rpc.scans[0].cursor, saved.next_cursor.cursor);
     assert.deepEqual(await snapshot(), baseline);
   }));
 

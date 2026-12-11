@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { CoreRpcError, CoreUnavailable, FinalizedCore, FinalizedPivotConflict, sameScanContract } from '../confura/core.js';
+import { CoreRpcError, CoreUnavailable, FinalizedCore, FinalizedPivotConflict, sameScanContract,
+  type CoreRpcOptions, type ScanCursor } from '../confura/core.js';
 import { CfxPagePreparer, type PreparedCfxPage } from './prepare-page.js';
 import { CfxPayloadConflict, CfxStore, eventKey, type CfxCheckpoint } from './store.js';
 
@@ -70,6 +71,7 @@ function position(checkpoints: CfxCheckpoint[], origin: bigint) {
 
 async function persistRecovered(
   store: CfxStore, core: FinalizedCore, frozen: CfxCheckpoint, limit: number, signal: AbortSignal,
+  savedCursor: (cursor: ScanCursor | null) => void,
 ) {
   const { first, last } = frozen;
   const contract = core.scanContract(first, last, limit);
@@ -132,18 +134,20 @@ async function persistRecovered(
     }
     signal.throwIfAborted();
     await store.commitPage(page, checkpoint);
+    savedCursor(page.nextCursor ?? page.previousCursor);
     checkpoint = undefined;
   }
 }
 
 async function scanWindow(
   store: CfxStore, core: FinalizedCore, frozen: CfxCheckpoint, limit: number, signal: AbortSignal,
+  savedCursor: (cursor: ScanCursor | null) => void,
 ) {
   const { first, last } = frozen;
   const contract = core.scanContract(first, last, limit);
   if (!sameScanContract(contract, frozen.contract)) {
     console.info('Indexer rescanning frozen range after scan contract changed');
-    await persistRecovered(store, core, frozen, limit, signal);
+    await persistRecovered(store, core, frozen, limit, signal, savedCursor);
     return;
   }
   try {
@@ -152,14 +156,14 @@ async function scanWindow(
       const page: PreparedCfxPage = await preparer.prepare(scanned);
       signal.throwIfAborted();
       await store.commitPage(page);
+      savedCursor(page.nextCursor ?? page.previousCursor);
     }
   } catch (error) {
-    if (!(error instanceof CoreRpcError) || error.method !== 'cfx_scanLogs' || error.code !== -32000 ||
-      !/^invalid scan logs cursor(?:$|:)/i.test(error.rpcMessage)) throw error;
+    if (!(error instanceof CoreRpcError) || error.details.category !== 'cursor') throw error;
     const saved = await store.loadCheckpoint(first, last);
     if (!saved?.cursor || saved.completed) throw error;
     console.info('Indexer rescanning frozen range after invalid cursor');
-    await persistRecovered(store, core, saved, limit, signal);
+    await persistRecovered(store, core, saved, limit, signal, savedCursor);
   }
 }
 
@@ -182,14 +186,25 @@ async function withConflictEvidence(
   }
 }
 
-export async function runCfxIndex(store: CfxStore, config: CfxIndexConfig, signal: AbortSignal) {
+export async function runCfxIndex(store: CfxStore, config: CfxIndexConfig, signal: AbortSignal,
+  rpcOptions: Pick<CoreRpcOptions, 'beforeAttempt'> = {}) {
   while (!signal.aborted) {
     try {
       const { first, previous, pending } = position(await store.checkpoints(), config.start);
       if (await store.hasConflict(config.start, pending?.last ?? first)) {
         throw new Error('CFX indexing blocked by unresolved canonical conflict');
       }
-      const core = await FinalizedCore.connect(config.endpoint, fetch, signal);
+      const checkpoint = {nextEpoch: first.toString(), indexedThrough: previous?.last.toString() ?? null,
+        frozenThrough: pending?.last.toString() ?? null, savedCursor: pending?.cursor ?? null};
+      const core = await FinalizedCore.connect(config.endpoint, fetch, signal, {
+        beforeAttempt: rpcOptions.beforeAttempt,
+        onFailure(failure, retry) {
+          console.warn(JSON.stringify({event: 'cfx_rpc_failure', at: new Date().toISOString(), ...failure,
+            checkpoint, cursor: failure.cursor ?? null,
+            action: retry ? 'retry' : failure.category === 'transient' ? 'wait' :
+              failure.category === 'cursor' ? 'check_saved_cursor' : 'pause'}));
+        },
+      });
       const tentative = first + config.batch - 1n;
       const last = pending?.last ?? (tentative < core.finalizedEpoch ? tentative : core.finalizedEpoch);
       if (await store.hasConflict(config.start, last < first ? first : last)) {
@@ -207,8 +222,10 @@ export async function runCfxIndex(store: CfxStore, config: CfxIndexConfig, signa
           frozen = await store.loadCheckpoint(first, last);
         }
         if (!frozen) throw new Error('frozen Checkpoint was not persisted');
-        const checkpoint = frozen;
-        await withConflictEvidence(store, first, last, () => scanWindow(store, core, checkpoint, config.limit, signal), signal);
+        checkpoint.frozenThrough = frozen.last.toString();
+        const frozenCheckpoint = frozen;
+        await withConflictEvidence(store, first, last, () => scanWindow(store, core, frozenCheckpoint, config.limit, signal,
+          cursor => { checkpoint.savedCursor = cursor; }), signal);
         console.info(`Indexer completed epochs ${first}–${last}`);
         continue;
       }

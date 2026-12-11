@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { CoreRpcError, FinalizedCore, type CoreScanPage } from '../src/confura/core.js';
+import { CoreRpcError, CoreUnavailable, FinalizedCore, type CoreRpcOptions, type CoreRpcFailure,
+  type CoreScanPage } from '../src/confura/core.js';
 import { CROSS_SPACE_TOPICS, decodeCrossSpaceLog } from '../src/crossspace/decoder.js';
 
 import { CfxPagePreparer } from '../src/crossspace/prepare-page.js';
@@ -33,7 +34,7 @@ async function collect(scan: AsyncIterable<CoreScanPage>) {
   return pages;
 }
 
-function service(handle: (request: Request) => unknown) {
+function service(handle: (request: Request) => unknown, options?: CoreRpcOptions) {
   const requests: Request[] = [];
   const fetcher: typeof fetch = async (input, init) => {
     assert.equal(input, endpoint);
@@ -45,7 +46,7 @@ function service(handle: (request: Request) => unknown) {
     if (result instanceof Response) return result;
     return Response.json({ jsonrpc: '2.0', id: rpc.id, result });
   };
-  return { requests, connect: () => FinalizedCore.connect(endpoint, fetcher) };
+  return { requests, connect: () => FinalizedCore.connect(endpoint, fetcher, undefined, options) };
 }
 
 function block(epoch: bigint, timestamp: bigint) {
@@ -242,7 +243,7 @@ test('retries transient errors with the same RPC request, capped at three attemp
   const fixture = service(rpc => {
     if (rpc.method === 'cfx_getStatus') {
       if (++attempt === 1) throw new TypeError('transport disconnected');
-      if (attempt === 2) return new Response('', {status: 429});
+      if (attempt === 2) return new Response('', {status: 503});
     }
     return coreResult(rpc, 5n, epoch => epoch);
   });
@@ -251,6 +252,92 @@ test('retries transient errors with the same RPC request, capped at three attemp
   const unavailable = service(() => new Response('', {status: 503}));
   await assert.rejects(unavailable.connect(), /HTTP 503/);
   assert.equal(unavailable.requests.length, 3);
+});
+
+function rpcError(request: Request, code: number, message: string, data?: unknown, status = 200) {
+  return Response.json({jsonrpc: '2.0', id: request.id, error: {code, message, data}},
+    {status, headers: {'x-request-id': 'edge-fixture-01'}});
+}
+
+test('recovers from one HTTP 200 getStatus internal error, but pauses on a repeated unknown error', async () => {
+  const failures: {details: CoreRpcFailure; retry: boolean}[] = [];
+  const options: CoreRpcOptions = {onFailure: (details, retry) => failures.push({details, retry})};
+  let firstStatus = true;
+  const recovered = service(request => {
+    if (request.method === 'cfx_getStatus' && firstStatus) {
+      firstStatus = false;
+      return rpcError(request, -32603, 'Internal error');
+    }
+    return coreResult(request, 5n, epoch => epoch);
+  }, options);
+  assert.equal((await recovered.connect()).finalizedEpoch, 5n);
+  assert.deepEqual(recovered.requests[0], recovered.requests[1]);
+  const persistent = service(request => rpcError(request, -32603, 'Internal error'), options);
+  await assert.rejects(persistent.connect(), error => error instanceof CoreRpcError && !(error instanceof CoreUnavailable) &&
+    error.code === -32603 && error.details.attempt === 2);
+  assert.deepEqual(persistent.requests, Array(2).fill(persistent.requests[0]));
+  assert.deepEqual(failures.map(({details, retry}) => [details.category, details.httpStatus, details.code, retry]),
+    [['unknown', 200, -32603, true], ['unknown', 200, -32603, true], ['unknown', 200, -32603, false]]);
+});
+
+test('retries a failing ScanLogs continuation with the same cursor and redacts diagnostic fields', async () => {
+  const failures: CoreRpcFailure[] = [];
+  const scans: Request[] = [];
+  const fixture = service(request => {
+    if (request.method !== 'cfx_scanLogs') return coreResult(request, mainnetLast, epoch => epoch);
+    scans.push(request);
+    if (scans.length === 1) return captures.get('window-mid1')!.response.result;
+    if (scans.length === 2) return rpcError(request, -32000, 'Temporary backend failure https://internal.invalid/private?token=secret-value',
+      {reason: 'token=abc123 ' + 'x'.repeat(650), token: 'nested-secret'});
+    return {logs: []};
+  }, {onFailure: details => failures.push(details)});
+  const pages = await collect((await fixture.connect()).scan(mainnetFirst, mainnetLast, 17));
+  assert.deepEqual(pages.map(page => page.logs.length), [17, 0]);
+  assert.deepEqual(scans[1], scans[2]);
+  const [failure] = failures;
+  assert.equal(failure.method, 'cfx_scanLogs');
+  assert.equal(failure.id, scans[1].id);
+  assert.equal(failure.attempt, 1);
+  assert.equal(failure.httpStatus, 200);
+  assert.equal(failure.code, -32000);
+  assert.deepEqual(failure.params, scans[1].params);
+  assert.deepEqual(failure.cursor, pages[0].nextCursor);
+  assert.deepEqual(failure.correlationIds, {'x-request-id': 'edge-fixture-01'});
+  assert.ok(failure.elapsedMs >= 0);
+  assert.match(failure.message, /\[url\]/);
+  assert.ok(failure.data && failure.data.length <= 512);
+  assert.match(failure.data, /\[redacted\]/);
+  assert.doesNotMatch(JSON.stringify(failure), /internal\.invalid|secret-value|abc123|nested-secret/);
+});
+
+test('does not retry limits, permanent parameters, or server-reported canonical conflicts', async () => {
+  for (const [category, reply] of [
+    ['rate-limit', () => new Response('', {status: 429})],
+    ['rate-limit', (request: Request) => rpcError(request, -32005, 'request rate exceeded')],
+    ['rate-limit', (request: Request) => rpcError(request, -32005, 'request rate exceeded', undefined, 503)],
+    ['permanent', (request: Request) => rpcError(request, -32602, 'Invalid params')],
+    ['permanent', (request: Request) => rpcError(request, -32000, 'invalid scan logs params: invalid epoch range')],
+    ['permanent', (request: Request) => rpcError(request, -32000, 'invalid filter: this query results in too many logs')],
+    ['canonical', (request: Request) => rpcError(request, -32000, 'inconsistent canonical views: mixed boundary mismatch')],
+  ] as const) {
+    const fixture = service(reply);
+    await assert.rejects(fixture.connect(), error => error instanceof CoreRpcError && error.details.category === category);
+    assert.equal(fixture.requests.length, 1);
+  }
+});
+
+test('counts each attempted dispatch and propagates a budget refusal without sending again', async () => {
+  const charges: [number, number][] = [];
+  const budget = new Error('approved RPC budget exhausted');
+  const fixture = service(request => rpcError(request, -32000, 'the query timed out after exceeding the maximum duration of 3 seconds'), {
+    beforeAttempt(request) {
+      if (charges.length >= 2) throw budget;
+      charges.push([request.id, request.attempt]);
+    },
+  });
+  await assert.rejects(fixture.connect(), error => error === budget);
+  assert.deepEqual(charges, [[fixture.requests[0].id, 1], [fixture.requests[0].id, 2]]);
+  assert.deepEqual(fixture.requests, Array(2).fill(fixture.requests[0]));
 });
 
 test('preserves JSON-RPC cursor errors and rejects malformed envelopes without retries', async () => {
