@@ -12,6 +12,30 @@ import time
 from urllib.request import Request, build_opener
 
 
+ORIGINAL_RUNTIME_MS = 14 * 3600 * 1000
+RECOVERY_RUNTIME_MS = 10 * 3600 * 1000
+
+
+def validate_grant_interval(grant):
+    started = grant['started']
+    deadline = grant['deadline']
+    if grant.get('recoveryStarted') is None:
+        if deadline - started != ORIGINAL_RUNTIME_MS:
+            raise AssertionError('original grant must authorize the 14-hour execution interval')
+        return deadline
+    previous_deadline = grant.get('previousDeadline')
+    recovery_started = grant['recoveryStarted']
+    if previous_deadline is None or previous_deadline - started != ORIGINAL_RUNTIME_MS:
+        raise AssertionError('recovery grant must preserve the original 14-hour interval')
+    if recovery_started < previous_deadline:
+        raise AssertionError('recovery grant must start after the previous deadline')
+    if deadline - recovery_started != RECOVERY_RUNTIME_MS:
+        raise AssertionError('recovery grant must authorize the approved 10-hour interval')
+    if not isinstance(grant.get('recoveryAuthorized'), str) or not grant['recoveryAuthorized'].strip():
+        raise AssertionError('recovery grant must record its authorization')
+    return deadline
+
+
 root = Path(sys.argv[1]).resolve()
 source = Path(sys.argv[2]).resolve()
 sys.dont_write_bytecode = True
@@ -23,8 +47,7 @@ first, end, utc_from, utc_to = (grant[key] for key in ('first', 'end', 'utcFrom'
 assert (first, end, utc_from, utc_to, grant['batch'], grant['logSpan']) == (161979360, 162160037, 1796256000, 1796860800, 256, 64)
 assert grant['project'] == 'cca-i06-t02-full7' and grant['image'] == 'cca-i06-t02:hour'
 assert grant['independentMax'] == 25000 and grant['spacingMs'] == 1000
-assert grant['deadline'] - grant['started'] == 14 * 3600 * 1000
-deadline = grant['deadline'] / 1000
+deadline = validate_grant_interval(grant) / 1000
 endpoint = os.environ['CCA_INDEPENDENT_CORE_ENDPOINT']
 anchors = json.loads((root / 'anchors.json').read_text())
 assert segment.fingerprint(endpoint) == anchors['sourceFingerprint']['independent']

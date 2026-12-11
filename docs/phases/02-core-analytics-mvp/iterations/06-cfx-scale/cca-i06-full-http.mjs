@@ -32,6 +32,7 @@ for (const entry of journal) {
   facts.push(...rows);
 }
 const sum = rows => rows.reduce((total, row) => total + BigInt(row.amount_drip), 0n);
+const sameLogIndex = (left, right) => String(left) === String(right);
 const checkMetrics = (metrics, rows) => {
   const calls = rows.filter(row => row.event_name === 'Call');
   const withdrawals = rows.filter(row => row.event_name === 'Withdraw');
@@ -66,7 +67,9 @@ try {
   checkMetrics(complete.metrics, facts);
   assert.equal(complete.daily.length, 7);
   for (const day of complete.daily) checkMetrics(day, days.get(day.day) ?? []);
-  for (const sample of complete.samples) assert(facts.some(fact => fact.tx_hash === sample.transactionHash && fact.log_index === sample.logIndex));
+  for (const sample of complete.samples) {
+    assert(facts.some(fact => fact.tx_hash === sample.transactionHash && sameLogIndex(fact.log_index, sample.logIndex)));
+  }
   const partial = await query(iso(grant.utcFrom - 1), to);
   assert.equal(partial.status, 'partial');
   assert.deepEqual(partial.metrics, complete.metrics);
