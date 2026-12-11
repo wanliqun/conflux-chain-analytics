@@ -4,6 +4,8 @@
 
 ## CFX 先测量，再分段扩窗
 
+2026-12-10，限界实验通过。共同窗全量执行采用 256 epoch 索引批次、64 epoch 独立 `getLogs`，登记按已闭合 UTC 证据独立分段。保留此前试验及选型依据。[CFX 限界结果](iterations/06-cfx-scale/i06-window.md)
+
 复用已验收的 Indexer、事实、核验和 HTTP 路径，对相同 finalized 范围分别计量 Confura 同步和独立 Core Fullnode 核验。Phase 1 已证明窄窗逐事件一致，尚无 7 天成本基线。[Phase 1 实际窗口和结果](../01-foundation-vertical-slice/acceptance.md)
 
 1. **冻结小样本和上限。** 单样本最多 256 个 epoch。预算允许时另选一个活动度有差异的同量级窗。预检记录实际起止、锚点读取范围、端点及权限、每源 RPC 总量和速率、重试、墙钟和隔离库写入预算。预检满足条件后直接执行限界实验。到任一上限即停，保留实测结果。
@@ -14,9 +16,9 @@
 
 **可复用输入。** 以固定 Go `6677cb31e5c913da14d6a811b5ff795d80e939bd` 为行为参考。复用代理及历史 Implementation 线索、ABI、编码布局、链与资产索引、常规入出夹具、73 个精简向量及重复编码反例。完整包包含历史实现槽、元数据响应及固定 ABI 1.14.0。旧记录只证明其有证据的样本与区间。采用 CC-01 的完成事件身份，核对旧实现的去重与地址补全行为对计数的影响。[固定 Go 文件树](https://github.com/wanliqun/conflux-mcp-demo/tree/6677cb31e5c913da14d6a811b5ff795d80e939bd) · [旧协议与资产规则](../../research/legacy/docs/protocols/meson.md) · [Meson 夹具](../../research/legacy/testdata/meson/README.md) · [完整证据包索引](../../research/legacy/docs/research/meson-2026-11-23/README.md)
 
-**必须重新取证。** 在拟交付的近期 finalized 范围核实代理与实际 Implementation、ABI、升级边界、常规及精简完成事件的适用性。按事件所在位置核验资产索引到合约或 native 的映射、历史精度和换算、eSpace 与对手链编码、回执成功和规范日志位置。优先选择真实双向活跃、单位规则稳定且可独立复核的一个资产。区间内有升级或映射变更时细分生效范围。仅有块末状态且无法判断块内交易前后的情况，保留证据并暂停受影响指标核验。[AD-03 与 AD-04](../../architecture.md#ad-03-indexing-architecture)
+**事件位置取证。** 保留相关完成事件原始日志。逐业务事件验证本地资产身份、历史精度及换算规则，核对 PoD 是否通过索引 32 以外的索引注册。同块读取按规范 block hash、代理和索引复用，跨块复用只在有证据的生效区间内进行。块末状态不足以证明交易当时状态时，按需使用回执、trace 或交易级证据；未知映射、单位及协议版本分别保留。首尾状态相同不能证明期间未变。只对影响 Event ABI 或统计语义的差异调整解码规则，无需逐块查询历史状态。[AD-03 与 AD-04](../../architecture.md#ad-03-indexing-architecture)
 
-**来源契约。** 主路径在获准开发端点验证 eSpace `eth_scanLogs` 的链身份、finalized 数值边界、冻结过滤器、字段、分页、cursor、终止及异常恢复。以已提供的内部 eSpace Fullnode 为独立候选。核实链 ID、创世块、客户端版本、规范区块时间和哈希、finalized、固定范围 `eth_getLogs` 的范围与数量上限或截断行为、回执、历史 `eth_getStorageAt`／`eth_call` 的可用深度。由节点负责人核实实际后端、缓存和回退路径的独立性。核验方自行确定边界、枚举代理日志和独立解码，按需用规范回执或区块枚举交叉核对。若节点无法提供必要历史证据或无法确认独立性，可继续固定回归，实际覆盖登记等待合格来源。[Phase 1 内部节点取证方法](../01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/core-reconciliation.md#来源独立性与验收状态)
+**来源契约。** Meson 唯一入口为 `https://evm.confluxrpc.com`。主采集采用原生 `eth_getLogs`，从 8,000 blocks 的有界范围开始，遇到明确的范围、响应数量或大小上限时细分。Archive 取证已在目标高度验证日志、回执、区块、历史状态、代码和所需 trace。必要的分段、回执与区块对照使用同一入口，协议金额由独立业务逻辑复算。[A-06](../../decisions.md#a-06-可信主网数据源与业务核验) · [Archive 证据](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
 
 **最小实现。** 在现有 Indexer 和 HTTP 两个进程内增设 eSpace 流与 Meson 业务入口，沿用冻结范围、单页原子提交、流独立 Checkpoint、幂等和一致读。Meson 保存完成事件、资产、方向、对手链和编码毛额，未知项保留原始证据及原因。按同一过滤范围复算各方向及对手链分项，提供一个只读概览、OpenAPI 和样本引用。查询直接从事实聚合。公共能力只从两个协议已验证的重复中按需提取，调度优先使用已有运行环境。[AD-04 至 AD-08](../../architecture.md#ad-04-data-model)
 
@@ -24,4 +26,4 @@
 
 ## 核验自动化的首个增量
 
-从 CFX 的独立复算和 `prepare`／`register` 开始。人工审批规则版本、索引源与独立核验源、指标及链／UTC 范围、预算与登记权限。程序在授权内枚举、对账并生成可重放的证据和差异报告。登记前复核数据版本、锚点、独立证据及适用范围，使用受控写入身份。超出授权或检查失败时留待人工处理，更正事实时同事务撤销受影响核验。先以按需命令验证一个可重复分段，再根据实验结果决定增量执行和登记方式。Meson 在独立对账成立后复用已经验证的工程边界，保留协议自己的核验规则。[Phase 1 人工核验流程](../01-foundation-vertical-slice/iterations/05-vertical-slice-acceptance/core-reconciliation.md#人工核验) · [AD-08](../../architecture.md#ad-08-verification-architecture)
+CFX 沿用现有双路径与 `prepare`／`register`。审批覆盖规则版本、实际数据源、指标及链／UTC 范围、预算和登记权限。Meson 复用冻结边界、可恢复采集、独立复算、事实版本绑定、异常停止与事务失效模式。以实际契约、重放及必要的分段、回执或区块对照支持完整性。登记前核对 Data Version、锚点和证据；截断、缺失、规范冲突、未知版本、映射无法确认或越权时停止受影响范围。证据标明来源和方法，保留原始数据与缺口。[AD-08](../../architecture.md#ad-08-verification-architecture)

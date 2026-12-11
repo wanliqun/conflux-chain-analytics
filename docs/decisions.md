@@ -151,6 +151,8 @@ USDT0 缺少 Go 参考实现，验收采用已审核业务定义、固定真实�
 
 ### A-02 Data Source & Completion Evidence
 
+以下记录 Phase 1 已确认的来源与扫描方案。Phase 2 起，Meson 采集方式和物理来源独立性要求按 [A-06](#a-06-可信主网数据源与业务核验) 执行。
+
 采用 Finalized-only Indexing。每轮从 Core `latest_finalized` 或 eSpace `finalized` 解析并冻结数值上界，使用 Confura 基础 `cfx_scanLogs`／`eth_scanLogs` 进行分页。目标版本实际契约和测试决定终止规则。保留 Checkpoint 原子提交、幂等、链位置身份校验、异常重扫和独立核验。首期恢复以 finalized 范围异常重扫为边界。`WithPivotAssumption`、Pivot Guard 和未最终确定数据的常规回滚框架留待实际需求出现后再评估。[AD-03](architecture.md#ad-03-indexing-architecture)
 
 冻结范围和基础扫描沿用旧索引的可恢复模式，减少常态同步的重组处理复杂度，独立枚举仍负责验证完整性。Go 参考版 `6677cb31e5c913da14d6a811b5ff795d80e939bd` 的 `DecodeScanLogs` 为单条日志构造假定成功的回执，`Decode` 未处理 `Outcome`，`successReceipt` 混用 Core `outcomeStatus` 和 EVM `status`。这些是代码路径上的问题，旧统计结果的实际影响待核验。[固定 Go 解码实现](https://github.com/wanliqun/conflux-mcp-demo/blob/6677cb31e5c913da14d6a811b5ff795d80e939bd/internal/protocol/crossspace/decoder.go#L33-L161)
@@ -169,9 +171,23 @@ Phase 1 早期按目标协议源码、真实链上样本和可控测试确认规
 
 ### A-03 Verification & Availability
 
+以下保留首期规则及核验历史。Phase 2 起，常规覆盖登记采用 [A-06](#a-06-可信主网数据源与业务核验) 的证据边界。
+
 首次发布完整核验拟发布范围，初期人工复核独立结果，MVP 逐步自动核验。后续核验新增区间和受到修正的区间，沿用未变化区间的已有证据。事实修正和受影响的核验失效同事务提交。首期对账和范围登记按实际数据流实现，通用核验框架留待出现复用需求时评估。[AD-08](architecture.md#ad-08-verification-architecture)
 
 索引进度、解析与核验可各自推进。分范围核验控制重复对账成本，发布时用事实版本校验，避免旧结果覆盖修正后的事实。查询同时读取事实与核验状态，让调用方按指标判断可用范围。[AD-04](architecture.md#ad-04-data-model)
+
+### A-06 可信主网数据源与业务核验
+
+**2026-12-10 · 人工确认。** Phase 1 和 I06-T02 使用索引源加独立 Core Fullnode 枚举，对窄窗的日志、回执和 UTC 边界形成了双路径证据。I07-T02 的内部 eSpace 候选能读取部分历史区块、日志和回执，实际状态保留下界晚于拟议 7 天窗口。要求所有日常分段都从第二数据源全量重取，会额外消耗 RPC，并将 Meson 交付耦合到第二个归档后端。产品的责任是可信的链上业务分析，Fullnode 和 Confura 的全面审计属于源服务职责。[Phase 1 验收](phases/01-foundation-vertical-slice/acceptance.md) · [I07-T02 证据](https://github.com/wanliqun/conflux-chain-analytics/pull/12)
+
+以可信 Conflux 主网 RPC 为基础来源。同源可完成常规业务验收，保留独立于生产解析的业务复算、固定历史回归、finalized 与时间边界、事件完整性、历史语义、精确金额、回执追溯和 Data Version。按实际 RPC 契约用重放、分段对照及必要区块或回执交叉检查证明连续覆盖。第二来源用于源异常、迁移或差异调查。复取同一数据不能单独证明独立性，报告明确标记同源交叉检查和独立后端证据。单一来源遗漏或错误可能同时影响采集与取证，异常信号或关键证据不足时保留缺口，停止相关范围登记，并按需引入额外来源。
+
+Meson 统一使用 `https://evm.confluxrpc.com`。用户确认其 Full State 和 Archive 能力，I07-T02 仍需取证目标区块及方法。优先评估 `eth_getLogs`，若契约完整可靠且成本可接受则采用；否则依据实测选择 `eth_scanLogs`，按需以原生接口交叉验证。资产映射、ABI 和金额规则按可证明的生效区间复用，区间证据须支持实际生效边界。已验收 CFX 的双路径本轮继续沿用，Phase 1 证据原样保留。本决策修订 A-02 的 Meson 采集约束和 A-03 的常规登记证据来源边界，保留 finalized、完整性、精确金额、版本绑定、受控登记和事务失效。[DATA-04](requirements.md#数据覆盖时效与质量) · [AD-08](architecture.md#ad-08-verification-architecture)
+
+#### Phase 2 MVP 实施冻结
+
+2026-12-10，用户验收 I06-T02、CFX 限界扩窗及 I07-T02 Archive 取证，原则上通过 I07-T03 Decoder。批准两流继续实施并在隔离库登记。冻结的首发资产、入口、参数和共同验收范围以 Phase 2 Spec 和 Design 为准。PoD 映射与金额按完成事件的实际位置取证，其他索引也须检查。7 天目标范围与实际完成的覆盖分别报告。[Phase 2 Spec](phases/02-core-analytics-mvp/spec.md#交付范围) · [Phase 2 Design](phases/02-core-analytics-mvp/design.md)
 
 ### A-04 Service Interface & Delivery Boundary
 
