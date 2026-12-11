@@ -30,6 +30,8 @@ Iteration 06 与 07 的前置 Task 可独立推进。两流具备可运行候选
 | I08-T01 · 两流持续运行与恢复 | 依赖 I06、I07 的可运行候选，提前落实隔离环境、连续观测时段、批准的预算与故障注入范围。 | 两个相邻 UTC 午夜的实测记录，中断恢复和重放对照，两流的回填、核验与持续同步成本，以及 HTTP 成功率、p95 和超时实测。对应 P2-AC-03、05。 |
 | I08-T02 · 真实 HTTP MVP 验收 | 依赖 T01 和对应候选版本的固定回归与独立对账。 | 提供从启动到清理的短指南、OpenAPI 示例及实际请求和样本证据。汇总 P2-AC-01–06 的结果和遗留项，交人工验收。 |
 
+I08-T01 准备证据：[CFX 两次 RPC 停机诊断、生产日志与联合候选处置](iterations/08-mvp-acceptance/cfx-rpc-incidents.md) · [Draft PR #20](https://github.com/wanliqun/conflux-chain-analytics/pull/20)。此项不改变 I06-T03 的冻结版本，也不代表联合观测已开始。
+
 ## Phase 1 可复用资产
 
 | 工程资产 | 在 Phase 2 的用法 |

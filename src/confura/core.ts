@@ -5,6 +5,7 @@ import { CROSS_SPACE_CORE_ADDRESS, isCrossSpaceAddress, type ScanLog } from '../
 const MAINNET_ID = 1029n;
 const MAINNET_GENESIS = '0xf6cec5af1ee95f56038fc30589bcfeb4b960075c3c76b8a0eaa6d36e8e623b50';
 const MAX_ATTEMPTS = 3;
+const RETRY_BACKOFF_MS = [1_000, 2_000] as const;
 
 type JsonObject = Record<string, unknown>;
 
@@ -26,33 +27,147 @@ const isBytes = /^0x(?:[0-9a-fA-F]{2})*$/;
 const quantity = (value: unknown, label: string) => BigInt(hex(value, isQuantity, label));
 const encode = (value: bigint) => `0x${value.toString(16)}`;
 
-export class CoreRpcError extends Error {
-  constructor(readonly method: string, readonly code: number, readonly rpcMessage: string) {
-    super(`${method} returned JSON-RPC error ${code}`);
-  }
+type Failure = 'transient' | 'unknown' | 'cursor' | 'rate-limit' | 'permanent' | 'canonical';
+type CoreReadMethod = 'cfx_getStatus' | 'cfx_epochNumber' | 'cfx_getBlockByEpochNumber' |
+  'cfx_scanLogs' | 'cfx_getBlockByBlockNumber';
+
+export interface CoreRpcAttempt {
+  method: string;
+  params: unknown[];
+  id: number;
+  attempt: number;
+  cursor?: ScanCursor;
 }
 
-export class CoreUnavailable extends Error {}
+export interface CoreRpcFailure extends CoreRpcAttempt {
+  category: Failure;
+  httpStatus?: number;
+  code?: number;
+  message: string;
+  data?: string;
+  elapsedMs: number;
+  correlationIds?: Record<string, string>;
+}
+
+export interface CoreRpcOptions {
+  beforeAttempt?: (attempt: CoreRpcAttempt, signal?: AbortSignal) => void | Promise<void>;
+  onFailure?: (failure: CoreRpcFailure, retry: boolean) => void;
+}
+
+export class CoreRpcError extends Error {
+  constructor(readonly details: CoreRpcFailure) {
+    super(details.code === undefined ? `${details.method} ${details.message}` :
+      `${details.method} returned JSON-RPC error ${details.code}`);
+  }
+
+  get method() { return this.details.method; }
+  get code() { return this.details.code; }
+  get rpcMessage() { return this.details.message; }
+}
+
+export class CoreUnavailable extends CoreRpcError {}
+
+function rpcCategory(method: string, code: number, message: string): Failure {
+  if (code === -32005 || /(?:request rate exceeded|daily request count exceeded|too many requests|rate limit(?:ed| exceeded)?)/i.test(message)) {
+    return 'rate-limit';
+  }
+  if (method === 'cfx_scanLogs' && code === -32000 && /^invalid scan logs cursor(?:$|:)/i.test(message)) return 'cursor';
+  if (/inconsistent canonical views|pivot assumption failed|canonical (?:conflict|mismatch)|genesis mismatch|chain (?:id|identity) mismatch/i.test(message)) return 'canonical';
+  if (code !== -32000 && code !== -32603 ||
+    /invalid (?:parameters?|params|scan logs|epoch range|filter|api key)|access forbidden|unauthori[sz]ed|not (?:found|supported|configured|available)|api key.*expired|exceeds|too (?:large|many logs)|pruned/i.test(message)) return 'permanent';
+  if (code === -32603 ? /^internal error$/i.test(message.trim()) : /\binternal error\b/i.test(message)) return 'transient';
+  if (/server is too busy|no full node available|bad full node connection|context deadline exceeded|\b(?:timed out|timeout)\b|\b50[234] (?:bad gateway|service unavailable|gateway timeout)\b/i.test(message)) return 'transient';
+  return 'unknown';
+}
+
+function diagnosticParams(params: unknown[]): Pick<CoreRpcAttempt, 'params' | 'cursor'> {
+  const safeQuantity = (value: unknown) => typeof value === 'string' && value.length <= 18 && isQuantity.test(value)
+    ? value : '[redacted]';
+  const scan = params[0] as {filter?: JsonObject; cursor?: JsonObject; limit?: number; reverse?: boolean} | undefined;
+  if (scan?.filter) {
+    const cursor = scan.cursor && {blockNumber: safeQuantity(scan.cursor.blockNumber), logIndex: safeQuantity(scan.cursor.logIndex)};
+    return { params: [{filter: {fromEpoch: safeQuantity(scan.filter.fromEpoch), toEpoch: safeQuantity(scan.filter.toEpoch),
+      address: scan.filter.address === CROSS_SPACE_CORE_ADDRESS ? CROSS_SPACE_CORE_ADDRESS : '[redacted]'},
+    limit: Number.isSafeInteger(scan.limit) ? scan.limit : undefined, reverse: scan.reverse === true, ...(cursor && {cursor})}], cursor };
+  }
+  return {params: params.map(value => typeof value === 'boolean' || value === 'latest_finalized' ? value : safeQuantity(value))};
+}
+
+function safeText(text: string, limit: number) {
+  return text.slice(0, limit * 4)
+    .replace(/\b(?:https?|wss?):\/\/[^\s"'<>]+/gi, '[url]')
+    .replace(/\b(?:authorization|cookie|set-cookie)\s*[:=][^\r\n]*/gi, '[redacted]')
+    .replace(/\b(?:bearer|basic)\s+[\w./+~=-]+/gi, '[redacted]')
+    .replace(/\b(?:api[ _-]?key|access[ _-]?token|token|password|secret)\b["']?\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;}&]+)/gi, '[redacted]')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, limit);
+}
+
+function safeData(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (typeof value === 'string') return safeText(value, 512);
+  if (typeof value !== 'object' || Array.isArray(value)) return '[redacted]';
+  const data = value as JsonObject;
+  const safe: JsonObject = {};
+  for (const key of ['code', 'message', 'reason', 'retryAfter', 'retryAfterMs']) {
+    const field = data[key];
+    if (typeof field === 'string') safe[key] = safeText(field, 160);
+    else if (typeof field === 'number' || typeof field === 'boolean') safe[key] = field;
+  }
+  return safeText(JSON.stringify(safe), 512);
+}
+
+function correlationIds(headers: Headers) {
+  const ids: Record<string, string> = {};
+  for (const name of ['x-request-id', 'x-correlation-id', 'traceparent', 'cf-ray']) {
+    const value = headers.get(name);
+    if (value && /^[\w.:-]{1,128}$/.test(value)) ids[name] = value;
+  }
+  return Object.keys(ids).length ? ids : undefined;
+}
+
+function rpcEnvelope(raw: string, method: string, id: number) {
+  const envelope = object(JSON.parse(raw), method);
+  const hasError = Object.hasOwn(envelope, 'error');
+  if (envelope.jsonrpc !== '2.0' || envelope.id !== id || hasError === Object.hasOwn(envelope, 'result')) {
+    throw new Error('invalid JSON-RPC envelope');
+  }
+  if (!hasError) return {result: envelope.result};
+  const error = object(envelope.error, 'JSON-RPC error');
+  if (typeof error.code !== 'number' || !Number.isInteger(error.code) || typeof error.message !== 'string') {
+    throw new Error('invalid JSON-RPC error');
+  }
+  return {failure: {category: rpcCategory(method, error.code, error.message), code: error.code,
+    message: safeText(error.message, 512), data: safeData(error.data)}};
+}
 
 class CoreRpc {
   private id = 0;
   private readonly endpoint: string;
   readonly sourceId: string;
 
-  constructor(endpoint: string, private readonly request: typeof fetch, private readonly signal?: AbortSignal) {
+  constructor(endpoint: string, private readonly request: typeof fetch, private readonly signal?: AbortSignal,
+    private readonly options: CoreRpcOptions = {}) {
     const url = new URL(endpoint);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('invalid Confura endpoint protocol');
     this.endpoint = url.href;
     this.sourceId = createHash('sha256').update(this.endpoint).digest('hex');
   }
 
-  async call(method: string, params: unknown[]): Promise<unknown> {
+  async call(method: CoreReadMethod, params: unknown[]): Promise<unknown> {
     const id = ++this.id;
     const body = JSON.stringify({ jsonrpc: '2.0', id, method, params });
+    const diagnostic = diagnosticParams(params);
+    let triedUnknown = false;
     for (let attempt = 1; ; attempt++) {
       this.signal?.throwIfAborted();
-      let response: Response;
-      let raw: string;
+      const fields = {method, id, attempt, ...diagnostic};
+      await this.options.beforeAttempt?.(fields, this.signal);
+      this.signal?.throwIfAborted();
+      const started = performance.now();
+      let response: Response | undefined;
+      let raw: string | undefined;
+      let failure: Pick<CoreRpcFailure, 'category' | 'message' | 'code' | 'data'>;
       try {
         response = await this.request(this.endpoint, {
           method: 'POST', headers: { 'content-type': 'application/json' }, body,
@@ -62,36 +177,35 @@ class CoreRpc {
         raw = await response.text();
       } catch {
         this.signal?.throwIfAborted();
-        if (attempt === MAX_ATTEMPTS) throw new CoreUnavailable(`${method} transport failed after ${attempt} attempts`);
-        await delay(100 * attempt, undefined, {signal: this.signal});
-        continue;
       }
-
-      if (!response.ok) {
-        const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
-        if (!retryable) throw new Error(`${method} HTTP ${response.status}`);
-        if (attempt === MAX_ATTEMPTS) throw new CoreUnavailable(`${method} HTTP ${response.status}`);
-        await delay(100 * attempt, undefined, {signal: this.signal});
-        continue;
+      let decoded: ReturnType<typeof rpcEnvelope> | undefined;
+      if (raw !== undefined) {
+        try { decoded = rpcEnvelope(raw, method, id); } catch { decoded = undefined; }
       }
-
-      let payload: unknown;
-      try {
-        payload = JSON.parse(raw);
-      } catch {
-        throw new Error(`${method} returned invalid JSON`);
+      const rpcFailure = decoded?.failure;
+      if (response?.status === 429) {
+        failure = {...(rpcFailure ?? {message: 'HTTP 429'}), category: 'rate-limit'};
+      } else if (response && !response.ok) {
+        const retryable = [408, 500, 502, 503, 504].includes(response.status);
+        const restrict = rpcFailure && ['permanent', 'rate-limit', 'canonical', 'cursor'].includes(rpcFailure.category);
+        failure = restrict ? {...rpcFailure, category: rpcFailure.category === 'cursor' ? 'permanent' : rpcFailure.category} :
+          {...(rpcFailure ?? {message: `HTTP ${response.status}`}), category: retryable ? 'transient' : 'permanent'};
+      } else if (raw === undefined) {
+        failure = {category: 'transient', message: 'transport failed'};
+      } else if (rpcFailure) {
+        failure = rpcFailure;
+      } else if (decoded) {
+        return decoded.result;
+      } else {
+        failure = {category: 'permanent', message: 'returned invalid JSON-RPC response'};
       }
-      const envelope = object(payload, method);
-      const hasError = Object.hasOwn(envelope, 'error');
-      if (envelope.jsonrpc !== '2.0' || envelope.id !== id || hasError === Object.hasOwn(envelope, 'result')) {
-        throw new Error(`invalid ${method} JSON-RPC envelope`);
-      }
-      if (!hasError) return envelope.result;
-      const error = object(envelope.error, 'JSON-RPC error');
-      if (typeof error.code !== 'number' || !Number.isInteger(error.code) || typeof error.message !== 'string') {
-        throw new Error(`invalid ${method} JSON-RPC error`);
-      }
-      throw new CoreRpcError(method, error.code, error.message);
+      const details = {...fields, ...failure, httpStatus: response?.status,
+        elapsedMs: Math.round(performance.now() - started), correlationIds: response && correlationIds(response.headers)};
+      const retry = attempt < MAX_ATTEMPTS && (failure.category === 'transient' || failure.category === 'unknown' && !triedUnknown);
+      this.options.onFailure?.(details, retry);
+      if (!retry) throw failure.category === 'transient' ? new CoreUnavailable(details) : new CoreRpcError(details);
+      triedUnknown ||= failure.category === 'unknown';
+      await delay(RETRY_BACKOFF_MS[attempt - 1], undefined, {signal: this.signal});
     }
   }
 }
@@ -215,8 +329,8 @@ async function lowerBound(
 export class FinalizedCore {
   private constructor(private readonly rpc: CoreRpc, readonly finalizedEpoch: bigint) {}
 
-  static async connect(endpoint: string, request: typeof fetch = fetch, signal?: AbortSignal): Promise<FinalizedCore> {
-    const rpc = new CoreRpc(endpoint, request, signal);
+  static async connect(endpoint: string, request: typeof fetch = fetch, signal?: AbortSignal, options?: CoreRpcOptions): Promise<FinalizedCore> {
+    const rpc = new CoreRpc(endpoint, request, signal, options);
     const status = object(await rpc.call('cfx_getStatus', []), 'Core status');
     if (quantity(status.chainId, 'chain ID') !== MAINNET_ID || quantity(status.networkId, 'network ID') !== MAINNET_ID
       || (await readPivot(rpc, 0n)).hash !== MAINNET_GENESIS) {
