@@ -13,3 +13,8 @@
 !docs/research/crossspace-cfx/i01-t04-expected.json
 !docs/research/legacy/testdata/crossspace/cfx_core_to_espace.json
 !docs/research/legacy/testdata/crossspace/token*.json
+!docs/research/legacy/testdata/meson/*_001.json
+!docs/research/legacy/testdata/meson/compact/events.jsonl
+!docs/phases/02-core-analytics-mvp/iterations/07-meson-single-asset/*-rpc.jsonl.gz
+!docs/phases/02-core-analytics-mvp/iterations/07-meson-single-asset/regression-groups.json
+!docs/phases/03-delivery/oft-window.jsonl.gz
