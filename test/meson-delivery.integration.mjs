@@ -42,7 +42,8 @@ const facts = receipts.map(receipt => {
   assert.equal(`0x${mapping.result.slice(-40)}`, flow.address);
   const gross = BigInt(encoded.readUIntBE(1, 5));
   if (flow.address === pod) assert.equal(gross, BigInt(flow.data));
-  return {asset: flow.address, direction, gross, local: direction === 'inbound' ? recipient : sender,
+  const chain = `0x${encoded.subarray(direction === 'inbound' ? 29 : 26, direction === 'inbound' ? 31 : 28).toString('hex')}`;
+  return {asset: flow.address, direction, gross, chain, tx: receipt.transactionHash, local: direction === 'inbound' ? recipient : sender,
     day: new Date(Number(block.timestamp) * 1000).toISOString().slice(0, 10)};
 });
 assert.equal(facts.filter(fact => fact.asset === pod).length, 155);
@@ -102,7 +103,52 @@ try {
   assert.equal(missing.status, 'unavailable');
   assert.equal(missing.users, null);
   assert.equal(missing.daily, null);
-  console.log(JSON.stringify({verifiedDays: result.daily.length, pod: period, usdt0ReferenceOnly: expected(facts.filter(fact => fact.asset === usdt0))}));
+  const assetPath = '/v1/cross-chain/meson/assets/summary';
+  const assetSchema = ajv.compile(api.paths[assetPath].get.responses['200'].content['application/json'].schema);
+  const getAsset = query => fetch(`${origin}${assetPath}?${new URLSearchParams({from, to, ...query})}`);
+  for (const query of [{}, {asset: 'USDT0'}, {asset: '0x' + '1'.repeat(40)}]) assert.equal((await getAsset(query)).status, 400);
+  const legacy = await (await getAsset({asset: pod})).json();
+  assert.deepEqual(legacy.metrics, result.metrics);
+  assert.deepEqual(legacy.daily, result.daily);
+  const stable = await (await getAsset({asset: usdt0})).json();
+  assert.ok(assetSchema(stable), ajv.errorsText(assetSchema.errors));
+  const stableRows = facts.filter(fact => fact.asset === usdt0);
+  const stablePeriod = expected(stableRows);
+  assert.equal(stable.asset.address, usdt0);
+  assert.equal(stable.asset.symbol, 'USDT0');
+  assert.equal(stable.status, 'partial');
+  assert.equal(stable.quality.resolution.unresolvedAmountCount, '54');
+  assert.equal(stable.quality.coverage.gaps.length, 0);
+  assert.equal(stable.quality.verification.segments.length, 23);
+  assert.deepEqual(stable.users, {participants: stablePeriod.users, recipients: stablePeriod.directions[0].users,
+    payers: stablePeriod.directions[1].users, unknownRecipientOperations: '0', unknownPayerOperations: '0'});
+  assert.equal(stable.daily.length, 7);
+  for (const [index, metric] of stable.metrics.entries()) {
+    const group = stablePeriod.directions[index];
+    assert.equal(metric.direction, group.direction);
+    assert.equal(metric.count, group.count);
+    assert.equal(metric.amountUnresolved, group.count);
+    assert.equal(metric.encodedGross, null);
+    const operations = stableRows.filter(fact => fact.direction === group.direction);
+    assert.equal(metric.counterparties.length, new Set(operations.map(fact => fact.chain)).size);
+    for (const counterparty of metric.counterparties) {
+      assert.equal(counterparty.count, String(operations.filter(fact => fact.chain === counterparty.chain).length));
+      assert.equal(counterparty.encodedGross, null);
+    }
+    for (const bucket of stable.daily) {
+      const count = operations.filter(fact => fact.day === bucket.day).length;
+      assert.equal(bucket[group.direction].count, String(count));
+      assert.equal(bucket[group.direction].amountUnresolved, String(count));
+      if (count) assert.equal(bucket[group.direction].encodedGross, null);
+      else assert.equal(bucket[group.direction].encodedGross.raw, '0');
+    }
+  }
+  assert.ok(stable.samples.length > 0);
+  for (const sample of stable.samples) {
+    assert.ok(stableRows.some(fact => fact.tx === sample.transactionHash && fact.direction === sample.direction));
+    assert.equal(sample.encodedGross, null);
+  }
+  console.log(JSON.stringify({verifiedDays: result.daily.length, pod: period, usdt0: stablePeriod, usdt0Amounts: 'unverified'}));
 } finally {
   await app.close();
   await pool.end();

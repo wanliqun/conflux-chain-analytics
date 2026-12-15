@@ -1,11 +1,12 @@
 import Fastify from 'fastify';
 import { parseUtc } from './analytics/time.js';
 import { openApiDocument } from './openapi.js';
+import { POD, USDT0 } from './meson/window.js';
 
 const MAX_QUERY_SPAN_SECONDS = 30n * 86_400n;
 
 interface SummaryService {
-  summary(query: {from: string; to: string}): Promise<unknown>;
+  summary(query: {from: string; to: string; asset?: string}): Promise<unknown>;
 }
 
 interface AppOptions {
@@ -39,18 +40,19 @@ export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOpti
 
   app.get('/openapi.json', async () => openApiDocument);
 
-  function registerSummary(path: string, service: SummaryService | undefined) {
-    app.get<{Querystring: {from: string; to: string}}>(
+  function registerSummary(path: string, service: SummaryService | undefined, mesonAsset = false) {
+    app.get<{Querystring: {from: string; to: string; asset?: string}}>(
       path,
       {
         schema: {
           querystring: {
             type: 'object',
             additionalProperties: false,
-            required: ['from', 'to'],
+            required: mesonAsset ? ['from', 'to', 'asset'] : ['from', 'to'],
             properties: {
               from: {type: 'string'},
               to: {type: 'string'},
+              ...(mesonAsset ? {asset: {type: 'string', enum: [POD, USDT0]}} : {}),
             },
           },
         },
@@ -71,7 +73,7 @@ export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOpti
           return reply.code(400).send({error: {code: 'query_too_large', message: 'query span exceeds the 30 day limit'}});
         }
         try {
-          return await service.summary({from: request.query.from, to: request.query.to});
+          return await service.summary(request.query);
         } catch (error) {
           if (error instanceof RangeError) {
             return reply.code(400).send({error: {code: 'invalid_request', message: error.message}});
@@ -85,6 +87,7 @@ export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOpti
 
   registerSummary('/v1/cross-space/cfx/summary', options.analytics);
   registerSummary('/v1/cross-chain/meson/summary', options.meson);
+  registerSummary('/v1/cross-chain/meson/assets/summary', options.meson, true);
 
   return app;
 }

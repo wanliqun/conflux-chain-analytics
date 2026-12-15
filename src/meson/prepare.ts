@@ -1,7 +1,7 @@
 import { MesonDataConflict } from './conflict.js';
 import { decodeMesonCompletion, MESON_COMPLETION_TOPICS, MESON_ESPACE_MAINNET_PROXY, type MesonLog } from './decoder.js';
 import { isRangeLimit, type MesonRpc } from './rpc.js';
-import { ERC20_TRANSFER, hex, IMPLEMENTATION_SLOT, POD, readBlock } from './window.js';
+import { ERC20_TRANSFER, hex, IMPLEMENTATION_SLOT, POD, readBlock, USDT0, USDT0_IMPLEMENTATION } from './window.js';
 
 const PROXY = MESON_ESPACE_MAINNET_PROXY;
 const TOPICS = Object.values(MESON_COMPLETION_TOPICS);
@@ -109,7 +109,7 @@ interface TraceEntry {
   action: {callType?: string; from?: string; to?: string};
 }
 
-export async function prepareEvent(rpc: MesonRpc, log: CompletionLog): Promise<PreparedEvent> {
+export async function prepareEvent(rpc: MesonRpc, log: CompletionLog, usdt0Units = false): Promise<PreparedEvent> {
   const operation = decodeMesonCompletion(log);
   if (!operation) throw new Error('malformed or unexpected known Meson completion');
   const block = await readBlock(rpc, operation.position.blockNumber);
@@ -146,18 +146,22 @@ export async function prepareEvent(rpc: MesonRpc, log: CompletionLog): Promise<P
   }
   evidence.transferIndex = BigInt(transfer.logIndex).toString();
   fact.asset = evidence.registry;
-  if (fact.asset !== POD) return fact;
+  const asset = fact.asset;
+  if (asset !== POD && (asset !== USDT0 || !usdt0Units)) return fact;
 
-  const precision = await call<string>(rpc, POD, '0x313ce567', blockTag);
+  const precision = await call<string>(rpc, asset, '0x313ce567', blockTag);
   evidence.decimals = /^0x[0-9a-f]{64}$/.test(precision) && BigInt(precision) <= 255n ? Number(BigInt(precision)) : null;
   evidence.mesonImplementation = await implementation(rpc, PROXY, blockTag);
-  evidence.tokenImplementation = await implementation(rpc, POD, blockTag);
-  if (evidence.decimals !== 6 || evidence.mesonImplementation !== MESON_IMPLEMENTATION ||
-    evidence.tokenImplementation !== POD_IMPLEMENTATION || BigInt(transfer.data) !== operation.grossEncodedRaw) {
-    return {...fact, reason: 'unproven_pod_amount'};
+  evidence.tokenImplementation = await implementation(rpc, asset, blockTag);
+  const supported = asset === POD
+    ? evidence.tokenImplementation === POD_IMPLEMENTATION && BigInt(transfer.data) === operation.grossEncodedRaw
+    : fact.index === 2 && evidence.tokenImplementation === USDT0_IMPLEMENTATION && (fact.direction === 'inbound'
+      ? BigInt(transfer.data) <= operation.grossEncodedRaw : BigInt(transfer.data) === operation.grossEncodedRaw);
+  if (evidence.decimals !== 6 || evidence.mesonImplementation !== MESON_IMPLEMENTATION || !supported) {
+    return {...fact, reason: asset === POD ? 'unproven_pod_amount' : 'unproven_usdt0_amount'};
   }
   const resolved = decodeMesonCompletion(log, () => ({tokenIndex: operation.localTokenIndex,
-    asset: {kind: 'token', address: POD}, unit: {decimals: 6, assetRawPerEncodedUnit: 1n}}));
-  if (resolved?.resolution !== 'resolved') throw new Error('failed to apply verified PoD units');
+    asset: {kind: 'token', address: asset}, unit: {decimals: 6, assetRawPerEncodedUnit: 1n}}));
+  if (resolved?.resolution !== 'resolved') throw new Error('failed to apply verified Meson units');
   return {...fact, gross: resolved.grossAssetRaw.toString(), decimals: resolved.decimals};
 }

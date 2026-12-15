@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { readSnapshot } from '../analytics/snapshot.js';
 import { ceilSeconds, displayInterval, isoUtc, NS, overlap, parseUtc, type Interval } from '../analytics/time.js';
-import { POD } from './window.js';
+import { POD, USDT0, USDT0_RULE } from './window.js';
 import { LIVE_METHOD } from './live.js';
 import { mesonActivity, type ActivityRow } from './activity.js';
 
@@ -23,11 +23,11 @@ interface EventRow {
   event_time: string; direction: 'inbound' | 'outbound'; counterparty: string; amount: string | null;
 }
 
-function gross(raw: bigint) {
+function encodedGross(raw: bigint, unit: string) {
   const digits = raw.toString().padStart(7, '0');
   const fraction = digits.slice(-6).replace(/0+$/, '');
   return {raw: raw.toString(), display: digits.slice(0, -6) + (fraction ? `.${fraction}` : ''), decimals: 6,
-    unit: 'PoD', stage: 'encodedGross'};
+    unit, stage: 'encodedGross'};
 }
 
 function union(ranges: Interval[]): Interval[] {
@@ -52,7 +52,7 @@ function missing(request: Interval, effective: Interval[]) {
   return gaps;
 }
 
-function rollup(groups: GroupRow[]) {
+function rollup(groups: GroupRow[], gross: (raw: bigint) => ReturnType<typeof encodedGross>) {
   return (['inbound', 'outbound'] as const).map(direction => {
     const items = groups.filter(group => group.direction === direction);
     let count = 0n, raw = 0n, unknown = 0n;
@@ -68,7 +68,16 @@ function rollup(groups: GroupRow[]) {
 export class MesonAnalyticsService {
   constructor(private readonly pool: pg.Pool, private readonly now = () => BigInt(Date.now()) * 1_000_000n) {}
 
-  async summary(query: {from: string; to: string}) {
+  async summary(query: {from: string; to: string; asset?: string}) {
+    const asset = query.asset ?? POD;
+    if (asset !== POD && asset !== USDT0) throw new RangeError('unsupported Meson eSpace token address');
+    const symbol = asset === POD ? 'PoD' : 'USDT0';
+    const gross = (raw: bigint) => encodedGross(raw, symbol);
+    const review = asset === POD ? 'analytics.meson_reviewed_segment' : `(
+      SELECT s.first_block,s.end_block,s.from_time,s.to_time,s.end_hash,s.data_version,s.conflict,s.stale_version,
+        CASE WHEN v.evidence->'usdt0'->>'asset'='${USDT0}' AND v.evidence->'usdt0'->>'rule'='${USDT0_RULE}'
+          THEN s.ledger END AS ledger
+      FROM analytics.meson_reviewed_segment s LEFT JOIN analytics.meson_verification v USING (first_block,data_version))`;
     const request = {from: parseUtc(query.from), to: parseUtc(query.to)};
     const now = this.now();
     return readSnapshot(this.pool, async db => {
@@ -77,7 +86,7 @@ export class MesonAnalyticsService {
         FROM analytics.meson_reviewed_segment s ORDER BY end_block DESC LIMIT 1`);
       const {rows: segments} = await db.query<ReviewedSegment>(`
         SELECT s.*, EXISTS (SELECT FROM analytics.meson_event e WHERE e.segment_first=s.first_block AND e.asset IS NULL) AS unresolved_assets
-        FROM analytics.meson_reviewed_segment s WHERE s.to_time >= $1 AND s.from_time <= $2 ORDER BY s.first_block`,
+        FROM ${review} s WHERE s.to_time >= $1 AND s.from_time <= $2 ORDER BY s.first_block`,
       [(BigInt(ceilSeconds(request.from)) - 1n).toString(), ceilSeconds(request.to)]);
       const blockedSeconds = new Set(segments.filter(segment => !segment.ledger).map(segment => segment.to_time));
       const reviewed = segments.flatMap(segment => {
@@ -96,7 +105,7 @@ export class MesonAnalyticsService {
           min(event_time) FILTER (WHERE asset=$1)::text AS first,max(event_time) FILTER (WHERE asset=$1)::text AS last
         FROM analytics.meson_event e WHERE event_time >= $2 AND event_time < $3
           AND EXISTS (SELECT FROM analytics.meson_reviewed_segment s WHERE s.first_block=e.segment_first)`,
-      [POD, ceilSeconds(request.from), ceilSeconds(request.to)]);
+      [asset, ceilSeconds(request.from), ceilSeconds(request.to)]);
       let metrics: ReturnType<typeof rollup> | null = null;
       let activity: ReturnType<typeof mesonActivity> | null = null;
       let samples: Array<{blockNumber: string; blockHash: string; transactionHash: string; logIndex: string;
@@ -106,12 +115,12 @@ export class MesonAnalyticsService {
         const filter = `asset=$1 AND segment_first=ANY($2::bigint[]) AND EXISTS (
           SELECT FROM jsonb_to_recordset($3::jsonb) AS r("from" bigint,"to" bigint)
           WHERE event_time >= r."from" AND event_time < r."to")`;
-        const params = [POD, ids, JSON.stringify(bounds)];
+        const params = [asset, ids, JSON.stringify(bounds)];
         const {rows: groups} = await db.query<GroupRow>(`
           SELECT direction,counterparty,count(*)::text AS count,coalesce(sum(amount),0)::text AS raw,
             count(*) FILTER (WHERE amount IS NULL)::text AS unresolved
           FROM analytics.meson_event WHERE ${filter} GROUP BY direction,counterparty ORDER BY direction,counterparty`, params);
-        metrics = rollup(groups);
+        metrics = rollup(groups, gross);
         const {rows: operations} = await db.query<ActivityRow>(`
           SELECT direction,event_time,amount,document FROM analytics.meson_event WHERE ${filter}`, params);
         activity = mesonActivity(operations, effective, gross);
@@ -125,8 +134,8 @@ export class MesonAnalyticsService {
           counterpartyChain: x.counterparty, encodedGross: x.amount === null ? null : gross(BigInt(x.amount))}));
       }
       const {rows: [latestVerification]} = await db.query<{to_time: string}>(`
-        SELECT s.to_time FROM analytics.meson_reviewed_segment s WHERE s.ledger IS NOT NULL AND s.to_time > s.from_time +
-          CASE WHEN EXISTS (SELECT FROM analytics.meson_reviewed_segment previous WHERE previous.ledger IS NULL
+        SELECT s.to_time FROM ${review} s WHERE s.ledger IS NOT NULL AND s.to_time > s.from_time +
+          CASE WHEN EXISTS (SELECT FROM ${review} previous WHERE previous.ledger IS NULL
             AND previous.to_time=s.from_time) THEN 1 ELSE 0 END
         ORDER BY s.end_block DESC LIMIT 1`);
       const verifiedThrough = latestVerification ? isoUtc(BigInt(latestVerification.to_time) * NS) : null;
@@ -148,14 +157,14 @@ export class MesonAnalyticsService {
         return result;
       });
       const lag = (through: string | null) => through === null ? null : ((now > parseUtc(through) ? now - parseUtc(through) : 0n) / NS).toString();
-      return {requested: displayInterval(request), asset: {network: 'conflux-espace-mainnet', address: POD, symbol: 'PoD'},
+      return {requested: displayInterval(request), asset: {network: 'conflux-espace-mainnet', address: asset, symbol},
         status: effective.length === 0 ? 'unavailable' : gaps.length || metrics?.some(x => x.encodedGross === null) ? 'partial' : 'complete',
         metrics, users: activity?.users ?? null, daily: activity?.daily ?? null, samples,
         quality: {coverage: {effective: effective.map(displayInterval), gaps},
           resolution: {unresolvedAssetCount: unresolved.unknown_assets, unresolvedAmountCount: unresolved.unknown_amounts},
           observedTimeRange: unresolved.first === null || unresolved.last === null ? null :
             {min: isoUtc(BigInt(unresolved.first) * NS), max: isoUtc(BigInt(unresolved.last) * NS)},
-          verification: {method: 'single-archive-independent-receipts-v1', segments: reviewed.flatMap(range => {
+          verification: {method: LIVE_METHOD, segments: reviewed.flatMap(range => {
             const intersection = overlap(request, range);
             return intersection ? [{...displayInterval(intersection), dataVersion: range.segment.data_version,
               evidence: range.segment.ledger}] : [];

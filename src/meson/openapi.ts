@@ -1,3 +1,5 @@
+import { POD, USDT0 } from './window.js';
+
 const ref = (schema: string) => ({$ref: `#/components/schemas/${schema}`});
 const text = {type: 'string'};
 const raw = {type: 'string', pattern: '^(0|[1-9][0-9]*)$'};
@@ -12,7 +14,7 @@ const shape = (properties: Record<string, unknown>, nullable = false) => ({type:
   required: Object.keys(properties), properties, ...(nullable ? {nullable: true} : {})});
 const array = (items: object) => ({type: 'array', items});
 const amount = shape({raw, display: {type: 'string', pattern: '^(0|[1-9][0-9]*)(\\.[0-9]{1,6})?$'},
-  decimals: {type: 'integer', enum: [6]}, unit: {type: 'string', enum: ['PoD']},
+  decimals: {type: 'integer', enum: [6]}, unit: {type: 'string', enum: ['PoD', 'USDT0']},
   stage: {type: 'string', enum: ['encodedGross']}}, true);
 const measures = {count: raw, encodedGross: ref('MesonEncodedGross'), amountUnresolved: raw};
 
@@ -56,4 +58,13 @@ export const mesonPath = {get: {
     '500': error('Unexpected HTTP service failure.'),
     '503': error('Database or analytics service unavailable.'),
   },
+}};
+
+export const mesonAssetPath = {get: {
+  ...mesonPath.get,
+  operationId: 'getMesonAssetSummary', summary: 'Get Meson activity for one eSpace token',
+  description: 'Counts finalized local SwapReleased (inbound) and SwapExecuted (outbound) operations. Select one eSpace token contract; no cross-asset sums. Returns distinct local addresses, UTC days and Meson counterparty chain codes. Amounts are six-decimal protocol encoded gross, not net payouts. Missing historical unit evidence preserves verified counts but yields null amounts and partial status. PoD-only registration cannot establish USDT0 coverage. This is not LayerZero route data.',
+  parameters: [...mesonPath.get.parameters, {name: 'asset', in: 'query', required: true,
+    schema: {type: 'string', enum: [POD, USDT0]}, example: USDT0,
+    description: `Lowercase Conflux eSpace contract: PoD (${POD}) or USDT0 (${USDT0}).`}],
 }};
