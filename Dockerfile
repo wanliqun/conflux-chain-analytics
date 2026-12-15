@@ -7,6 +7,7 @@ COPY src src
 COPY test test
 COPY docs/research/crossspace-cfx/i01-t02-mainnet-rpc.jsonl.gz docs/research/crossspace-cfx/i01-t03-evidence.json.gz docs/research/crossspace-cfx/i01-t04-expected.json docs/research/crossspace-cfx/
 COPY docs/research/legacy/testdata/crossspace/cfx_core_to_espace.json docs/research/legacy/testdata/crossspace/
+COPY docs/research/legacy/testdata/crossspace/token*.json docs/research/legacy/testdata/crossspace/
 RUN npm test
 
 FROM build AS production-dependencies

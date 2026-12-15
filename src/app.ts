@@ -11,6 +11,8 @@ interface SummaryService {
 
 interface AppOptions {
   analytics?: SummaryService;
+  tokens?: SummaryService;
+  crossSpaceUsers?: SummaryService;
   meson?: SummaryService;
   maxQuerySpanSeconds?: bigint;
 }
@@ -86,6 +88,8 @@ export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOpti
   }
 
   registerSummary('/v1/cross-space/cfx/summary', options.analytics);
+  registerSummary('/v1/cross-space/tokens/summary', options.tokens);
+  registerSummary('/v1/cross-space/users/summary', options.crossSpaceUsers);
   registerSummary('/v1/cross-chain/meson/summary', options.meson);
   registerSummary('/v1/cross-chain/meson/assets/summary', options.meson, true);
 

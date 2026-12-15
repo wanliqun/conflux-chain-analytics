@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-Phase 2 已按修订范围验收并合并。[验收记录](phases/02-core-analytics-mvp/acceptance.md)。[Meson B1、B2](phases/03-delivery/plan.md) 的本地地址、日趋势及第二资产次数待评审；继续 Cross Space、Meson 历史单位与 USDT0 路线取证。
+Phase 2 已按修订范围验收并合并。[验收记录](phases/02-core-analytics-mvp/acceptance.md)。[Meson B1、B2](phases/03-delivery/plan.md) 已合并，Cross Space [#24](https://github.com/wanliqun/conflux-chain-analytics/pull/24) 冲突窗口修复已通过本地隔离验证，待复审；继续 USDT0 路线及主网小窗补证。
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 

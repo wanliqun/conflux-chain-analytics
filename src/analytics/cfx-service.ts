@@ -34,7 +34,7 @@ interface Gap {
 
 const priority: GapReason[] = ['canonical_conflict', 'unresolved_events', 'verification_invalidated', 'missing_verification'];
 
-const trustedFacts = `
+export const trustedFacts = `
   WITH trusted AS (
     SELECT f.*, e.epoch, e.tx_hash, e.tx_log_index
     FROM analytics.cfx_fact f JOIN analytics.cfx_raw_event e USING (block_hash, log_index)
@@ -77,7 +77,7 @@ function intersects(first: bigint, last: bigint, row: VerificationRow) {
   return BigInt(row.first_epoch) <= last && BigInt(row.last_epoch) >= first;
 }
 
-function partition(request: Interval, covered: Covered[], blocked: Gap[]) {
+export function partition(request: Interval, covered: Pick<Covered, 'interval'>[], blocked: Gap[]) {
   const cuts = new Set([request.from, request.to]);
   for (const {interval} of [...covered, ...blocked]) {
     cuts.add(interval.from);
@@ -146,11 +146,7 @@ function daily(effective: Interval[], totals: Totals[]) {
 export class CfxAnalyticsService {
   constructor(private readonly pool: Pick<pg.Pool, 'connect'>, private readonly now = Date.now) {}
 
-  async summary(query: CfxQuery) {
-    const requested = {from: query.from, to: query.to};
-    const request = {from: parseUtc(requested.from), to: parseUtc(requested.to)};
-    if (request.from >= request.to) throw new RangeError('expected an increasing UTC interval');
-    return readSnapshot(this.pool, async client => {
+  async coverage(client: pg.PoolClient, request: Interval) {
       const checkpoints = await completedCheckpoints(client);
       const {rows: source} = await client.query<VerificationRow>(`
         SELECT * FROM analytics.cfx_verification
@@ -203,11 +199,20 @@ export class CfxAnalyticsService {
         resolution: {unresolvedEpochs: [...knownUnresolvedEpochs], unknown: resolutionUnknown},
         freshness: freshness(checkpoints, verifiedThrough, BigInt(this.now()) * 1_000_000n),
       };
-      if (status === 'unavailable') return {requested, status, quality, metrics: null, daily: null, samples: []};
       const filter = JSON.stringify(covered.map(row => ({
         from_s: ceilSeconds(row.interval.from), to_s: ceilSeconds(row.interval.to),
         first_epoch: row.first.toString(), end_epoch: row.end.toString(),
       })));
+      return {status, quality, filter, effective};
+  }
+
+  async summary(query: CfxQuery) {
+    const requested = {from: query.from, to: query.to};
+    const request = {from: parseUtc(requested.from), to: parseUtc(requested.to)};
+    if (request.from >= request.to) throw new RangeError('expected an increasing UTC interval');
+    return readSnapshot(this.pool, async client => {
+      const {status, quality, filter, effective} = await this.coverage(client, request);
+      if (status === 'unavailable') return {requested, status, quality, metrics: null, daily: null, samples: []};
       const {rows: totals} = await client.query<Totals>(trustedFacts + `
         SELECT (event_timestamp / 86400)::text AS day,
           COALESCE(sum(amount_drip) FILTER (WHERE event_name = 'Call'), 0)::text AS forward_drip,

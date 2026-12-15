@@ -4,12 +4,22 @@
 
 | 工作流 | 顺序与检查 | 状态 |
 | --- | --- | --- |
-| A · 006 | A1 四事件、历史精度及重放 → A2 Token 汇总与用户去重，检查跨日与跨空间 | 实施中 |
-| B · 无新迁移 | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | [B1 #22](https://github.com/wanliqun/conflux-chain-analytics/pull/22) → B2 次数、用户与趋势待评审，金额待主网补证 |
+| A · 006 | A1 四事件、历史精度及重放 → A2 Token 汇总与用户去重，检查跨日与跨空间 | 固定与隔离验证通过，待评审、主网补证 |
+| B · 无新迁移 | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | [B1 #22](https://github.com/wanliqun/conflux-chain-analytics/pull/22) → [B2 #23](https://github.com/wanliqun/conflux-chain-analytics/pull/23) 已合入 `7726a1d`，USDT0 金额待主网补证 |
 | C · 008（如需） | C1 核实部署和路线 → C2 本地事件与查询，逐方向核对回执、金额及重复日志 | 研究中 |
 | 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | 进行中 |
 
 目标：12 月 19 日前完成 A/B 核心，22 日前综合交付。30 天生产覆盖单独验收。见 [设计](design.md)。
+
+## A · Cross Space Token 与用户
+
+`GET /v1/cross-space/tokens/summary` 和 `GET /v1/cross-space/users/summary` 使用 `?from=2026-12-08T07:56:01Z&to=2026-12-08T08:00:49Z` 形式的 UTC 参数。没有已登记 Token 小窗时不报零。组合地址只取两流交集；没有经核验的 Core 交易时，Call 的映射地址不充当发起者。
+
+`collectTokenWindow` 接受受限只读来源和历史单位取证函数。固定 finalized 上界，按完整 UTC 秒选择最多 2,048 个 epoch、48 条完成日志；同源整窗与拆分对照，逐笔核对回执及 pivot。缺单位保留计数。`node dist/src/crossspace/review.js prepare tokens FORM.json` 输出待核对事实和版本，核对原始账本、部署区间、单位来源和独立业务复算后，由授权核验者以 `register tokens FORM.json DATA_VERSION REFERENCE` 登记。`origin` 使用同样流程登记 CFX 交易与回执。表单结构见 [TokenWindow](../../../src/crossspace/token.ts) 和 [OriginEvidence](../../../src/crossspace/token-store.ts)。登记不证明手工提供的外部材料真实，不替代采集。
+
+2026-12-15，Node 24.23.0 单测 58/58。两类历史 Token 回执与旧预期对照；另两类事件、历史精度和采集边界用模拟验证。全新 PostgreSQL 17 应用 001–006，`node --test test/cross-space.integration.mjs` 用合成窗口及真实回环 HTTP 验证权限、重放、冲突失效、跨日、共同覆盖和 OpenAPI。未新增主网读取，真实路线及历史单位未验收。
+
+2026-12-15，[PR #24](https://github.com/wanliqun/conflux-chain-analytics/pull/24) P1：在 `97c7fdd` 复现冲突后扩大窗口仍可登记。006 现在拒绝与冲突窗口按 epoch 或 UTC 重叠的新版本；查询将此类历史重叠窗口整体排除，不计入事实、验证记录或最新覆盖。隔离环境重新构建，单测 58/58、集成 1/1 通过，覆盖包含、部分重叠、相邻及旧数据共存。仅验证新建库；已执行旧 006 的库不会自动更新触发器函数。
 
 ## B1 · Meson PoD 用户与趋势
 
