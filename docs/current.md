@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-12/15：#30–#37 已合入 `a722398`，进入[校准保护与隔离部署演练](phases/04-production/plan.md)。[只读盘点](phases/04-production/coverage.md)已用固定账本验证，待提供存量副本并单独批准校准预算；合并预算文档不是主网授权。30 天覆盖、真实同窗、部署与两个真实 UTC 日切尚未验收。
+12/15：#30–#37 已合入 `a722398`，#38–#42 [隔离组合验证通过，待评审](phases/04-production/plan.md)。下一步提供存量副本或确认无额外存量，单独批准[校准预算及边界探测](phases/04-production/coverage.md)，确认 PG、WAL 与账本共用受限持久卷后启动。合并预算文档不是主网授权。30 天覆盖、真实同窗、部署与两个真实 UTC 日切尚未验收。
