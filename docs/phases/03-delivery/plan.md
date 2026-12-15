@@ -19,6 +19,8 @@
 
 2026-12-15，Node 24.23.0 单测 58/58。两类历史 Token 回执与旧预期对照；另两类事件、历史精度和采集边界用模拟验证。全新 PostgreSQL 17 应用 001–006，`node --test test/cross-space.integration.mjs` 用合成窗口及真实回环 HTTP 验证权限、重放、冲突失效、跨日、共同覆盖和 OpenAPI。未新增主网读取，真实路线及历史单位未验收。
 
+2026-12-15，[PR #24](https://github.com/wanliqun/conflux-chain-analytics/pull/24) P1：在 `97c7fdd` 复现冲突后扩大窗口仍可登记。006 现在拒绝与冲突窗口按 epoch 或 UTC 重叠的新版本；查询将此类历史重叠窗口整体排除，不计入事实、验证记录或最新覆盖。隔离环境重新构建，单测 58/58、集成 1/1 通过，覆盖包含、部分重叠、相邻及旧数据共存。仅验证新建库；已执行旧 006 的库不会自动更新触发器函数。
+
 ## B1 · Meson PoD 用户与趋势
 
 `GET /v1/cross-chain/meson/summary?from=2026-12-03T00:00:00Z&to=2026-12-10T00:00:00Z` 新增 `users`、`daily`。按 eSpace 本地转账端点去重，未知端点另计，不推断自然人。日桶只包含有效区间。无覆盖时两项为 `null`。

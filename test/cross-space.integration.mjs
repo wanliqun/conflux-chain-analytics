@@ -110,8 +110,30 @@ test('isolated PostgreSQL and real loopback HTTP: immutable review, partial over
   await assert.rejects(registerTokenWindow(owner, conflict, prepareTokenWindow(conflict).dataVersion, reference), /conflict/);
   assert.equal((await owner.query('SELECT prior_version FROM analytics.token_conflict')).rows[0].prior_version, dataVersion);
   await assert.rejects(registerTokenWindow(owner, conflict, prepareTokenWindow(conflict).dataVersion, reference), /conflict/);
-  assert.ok((await summary('tokens')).quality.gaps.some(gap => gap.reason === 'canonical_conflict'));
-  assert.equal((await summary('tokens')).assets, null);
-  assert.equal((await summary('users')).combined.metrics, null);
+  const empty = {...form, finalizedEpoch: '103', scan: {full: [], split: []}, observations: []};
+  for (const candidate of [
+    {...form, boundary: boundary(99, 102)}, overlap, {...empty, boundary: boundary(101, 103)},
+  ]) {
+    await assert.rejects(registerTokenWindow(owner, candidate, prepareTokenWindow(candidate).dataVersion, reference), /conflict/);
+  }
+  const adjacent = {...empty, boundary: boundary(102, 103)};
+  await registerTokenWindow(owner, adjacent, prepareTokenWindow(adjacent).dataVersion, reference);
+  const blocked = await summary('tokens');
+  assert.equal(blocked.status, 'unavailable');
+  assert.ok(blocked.quality.gaps.some(gap => gap.reason === 'canonical_conflict'));
+  assert.equal(blocked.assets, null);
   await assert.rejects(registerTokenWindow(owner, form, dataVersion, reference), /invalidated/);
+  await owner.query(`
+    ALTER TABLE analytics.token_window DISABLE TRIGGER check_token_overlap;
+    INSERT INTO analytics.token_window
+      SELECT repeat('b', 64), utc_from - 1, utc_to, first_epoch - 1, end_epoch,
+        'legacy overlap', evidence, facts, 'verified' FROM analytics.token_window WHERE status = 'conflict';
+    ALTER TABLE analytics.token_window ENABLE TRIGGER check_token_overlap;
+  `);
+  const legacy = await summary('tokens');
+  assert.equal(legacy.status, 'unavailable');
+  assert.deepEqual(legacy.quality.gaps, blocked.quality.gaps);
+  assert.deepEqual(legacy.quality.verification, []);
+  assert.equal(legacy.assets, null);
+  assert.equal((await summary('users')).combined.metrics, null);
 });

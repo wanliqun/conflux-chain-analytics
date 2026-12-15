@@ -53,12 +53,16 @@ export function up(pgm) {
       IF EXISTS (SELECT 1 FROM analytics.token_conflict WHERE incoming_version = NEW.data_version) THEN
         RETURN NULL;
       END IF;
-      FOR prior IN SELECT * FROM analytics.token_window WHERE status = 'verified'
+      FOR prior IN SELECT * FROM analytics.token_window WHERE status IN ('verified', 'conflict')
         AND data_version <> NEW.data_version AND (
           int8range(first_epoch, end_epoch) && int8range(NEW.first_epoch, NEW.end_epoch)
           OR int8range(utc_from, utc_to) && int8range(NEW.utc_from, NEW.utc_to))
         ORDER BY utc_from FOR UPDATE
       LOOP
+        IF prior.status = 'conflict' THEN
+          conflicting := true;
+          CONTINUE;
+        END IF;
         IF (prior.first_epoch = NEW.first_epoch AND prior.evidence #> '{boundary,lower}' <> NEW.evidence #> '{boundary,lower}')
           OR (prior.end_epoch = NEW.end_epoch AND prior.evidence #> '{boundary,upper}' <> NEW.evidence #> '{boundary,upper}')
           OR EXISTS (
