@@ -4,10 +4,20 @@ import {test} from 'node:test';
 import {decodeToken, prepareTokenWindow, tokenTopics, type TokenWindow} from '../src/crossspace/token.js';
 import {prepareOrigin} from '../src/crossspace/token-store.js';
 import {collectTokenWindow} from '../src/crossspace/token-collection.js';
+import {nextGap} from '../src/crossspace/sync.js';
 
 const fixture = (name: string) => JSON.parse(readFileSync(`docs/research/legacy/testdata/crossspace/${name}.json`, 'utf8'));
 const log = fixture('token_core_six_decimal');
 const hash = (index: number) => '0x' + index.toString(16).padStart(64, '0');
+
+test('Token resume skips existing ranges but refuses conflicts and inconsistent anchors', () => {
+  const {lower, upper} = window().boundary;
+  const head = {first_epoch: '10', end_epoch: '11', status: 'verified', lower, upper};
+  const tail = {...head, first_epoch: '12', end_epoch: '14'};
+  assert.deepEqual(nextGap([head, tail], 10n, 18n), {first: 11n, stop: 12n, previous: upper, following: lower});
+  assert.throws(() => nextGap([head, {...tail, first_epoch: '11'}], 10n, 18n), /anchors/);
+  assert.throws(() => nextGap([{...head, status: 'conflict'}], 10n, 18n), /disputed/);
+});
 
 function window(): TokenWindow {
   const epoch = Number(log.epochNumber);
