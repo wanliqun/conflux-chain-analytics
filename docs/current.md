@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-12/15：本地索引、部署准备与交接已提交评审，见[各 PR 和组合验证](phases/04-production/plan.md)。下一步核对存量备份、审批 [#33 校准预算](https://github.com/wanliqun/conflux-chain-analytics/pull/33)，验证全局计量和停机条件后才可采集。30 天覆盖、真实同窗、部署与两个真实 UTC 日切尚未验收。
+12/15：#30–#37 已合入 `a722398`，#38–#42 [隔离组合验证通过，待评审](phases/04-production/plan.md)。下一步提供存量副本或确认无额外存量，单独批准[校准预算及边界探测](phases/04-production/coverage.md)，确认 PG、WAL 与账本共用受限持久卷后启动。合并预算文档不是主网授权。30 天覆盖、真实同窗、部署与两个真实 UTC 日切尚未验收。

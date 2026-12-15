@@ -1,9 +1,14 @@
 # 交付计划
 
-2026-12-15 从 `865f43a` 并行启动。每项独立评审，记录专项测试和未验范围。
+2026-12-15 从 `865f43a` 并行启动。#30–#37 已合入 `a722398`，含 #32、#36 的评审修正。每项独立评审，记录专项测试和未验范围。
 
 |任务|本地交付与验证|状态|
 |---|---|---|
+|B1 存量盘点|只读复用业务覆盖分段；验证缺口、方向、缺证和空库|[#39](https://github.com/wanliqun/conflux-chain-analytics/pull/39) [固定账本及临时库通过](coverage.md)，待实际副本|
+|B2 校准保护|验证跨流累计、限速、停机与重启；不启动主网|[#41](https://github.com/wanliqun/conflux-chain-analytics/pull/41) 72/72，含排他锚点跨午夜拒绝|
+|B3 校准定位|完整秒 UTC 映射 Core 和 eSpace；复用 B2 计量|[#42](https://github.com/wanliqun/conflux-chain-analytics/pull/42) 依赖 #41，先合 #41，再核对目标分支及差异。模拟边界和禁网失败重启不追加请求通过|
+|C3 部署演练|隔离 Compose 分权播种、HTTP 和重启恢复|[#40](https://github.com/wanliqun/conflux-chain-analytics/pull/40) 重启前后各 6/6 符合预期|
+|C4 运行日志|验证 HTTP 异常可定位且不泄漏配置|[#38](https://github.com/wanliqun/conflux-chain-analytics/pull/38) 4 类 5xx 各一条脱敏记录，200/400 静默|
 |A1 Cross Space|Token 回填与增量、CFX 发起人；验证同窗去重、缺证、恢复|[#32](https://github.com/wanliqun/conflux-chain-analytics/pull/32) 27+1 通过，联合用户为合成同窗；[#36](https://github.com/wanliqun/conflux-chain-analytics/pull/36) CFX 自动登记 12/12|
 |A2 Meson|多资产持续同步；验证分段、历史单位与冲突|[#34](https://github.com/wanliqun/conflux-chain-analytics/pull/34) 65/65，23 段双资产，模拟前缀和追头通过|
 |A3 OFT|Plasma 双向增量登记；验证相邻窗、错误锚点和重放|[#35](https://github.com/wanliqun/conflux-chain-analytics/pull/35) 64/64，持久恢复、双向登记与 HTTP 通过|
@@ -12,5 +17,7 @@
 |C2 Hub|核对六条 OpenAPI、口径与可运行示例|[#31](https://github.com/wanliqun/conflux-chain-analytics/pull/31) Swagger Parser、路径及必填参数 6/6，未接 Hub|
 
 12/15 本地组合检查：从 `2ec153c` 导出临时目录，叠加 `08472df`、`38a904f`、`57e8732`、`292acc4` 相对 `865f43a` 的差异文件，无同路径覆盖。Dockerfile 构建含单测通过，镜像 ID `7c156181f811`。禁外网临时 PG17 以生产角色迁移并离线播种，Meson 到排他块 162160037，冲突 0，OFT 两方向到 162170426，HTTP 角色可查进度。检查各进程入口存在，未启动真实采集。没有合并分支，不是发布镜像。
+
+12/15 第二次组合检查：临时导出 `bf7392a`，叠加 `33991e5`、`3541a99`、`e9fb8c2` 及 `83a1d80` 的边界映射文件。标准镜像 `42cfca62706e` 单测 77/77。`bash test/verify-production.sh` 禁网 PostgreSQL 17 重启前后跨链三路 complete、未播种跨空间三路 unavailable，符合预期，预算零消耗。未合并或投产。
 
 冲刺目标：12/18 前核心同步，12/24 前部署及主要覆盖，12/27 前运行验收，12/31 前交付。新增主网读取、生产写库、部署分别等授权；未授权不执行。真实日切和长期观测在部署后进行。
