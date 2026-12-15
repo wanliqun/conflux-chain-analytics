@@ -1,4 +1,4 @@
-import Fastify from 'fastify';
+import Fastify, {type FastifyRequest} from 'fastify';
 import { parseUtc } from './analytics/time.js';
 import { openApiDocument } from './openapi.js';
 import { POD, USDT0 } from './meson/window.js';
@@ -18,25 +18,32 @@ interface AppOptions {
   maxQuerySpanSeconds?: bigint;
 }
 
-export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOptions = {}) {
-  const app = Fastify({ajv: {customOptions: {removeAdditional: false, coerceTypes: false}}});
+function logFailure(request: FastifyRequest, status: number,
+  reason: 'internal_error' | 'database_unavailable' | 'service_unconfigured' | 'query_failed') {
+  console.error(JSON.stringify({requestId: request.id, route: request.routeOptions.url, status, reason}));
+}
 
-  app.setErrorHandler((error, _request, reply) => {
+export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOptions = {}) {
+  const app = Fastify({requestIdHeader: false, ajv: {customOptions: {removeAdditional: false, coerceTypes: false}}});
+
+  app.setErrorHandler((error, request, reply) => {
     const fault = error as {validation?: unknown; statusCode?: number};
     if (fault.validation) {
       return reply.code(400).send({error: {code: 'invalid_request', message: 'invalid query parameters'}});
     }
-    app.log.error({err: error}, 'HTTP request failed');
-    return reply.code(fault.statusCode && fault.statusCode >= 500 ? fault.statusCode : 500)
+    const status = fault.statusCode && fault.statusCode >= 500 ? fault.statusCode : 500;
+    logFailure(request, status, 'internal_error');
+    return reply.code(status)
       .send({error: {code: 'internal_error', message: 'request failed'}});
   });
 
   app.get('/healthz', async () => ({ status: 'ok' }));
-  app.get('/readyz', async (_request, reply) => {
+  app.get('/readyz', async (request, reply) => {
     try {
       await checkDatabase();
       return { status: 'ready' };
     } catch {
+      logFailure(request, 503, 'database_unavailable');
       return reply.code(503).send({ status: 'unavailable' });
     }
   });
@@ -61,7 +68,10 @@ export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOpti
         },
       },
       async (request, reply) => {
-        if (!service) return reply.code(503).send({error: {code: 'unavailable', message: 'analytics service unavailable'}});
+        if (!service) {
+          logFailure(request, 503, 'service_unconfigured');
+          return reply.code(503).send({error: {code: 'unavailable', message: 'analytics service unavailable'}});
+        }
         let from: bigint;
         let to: bigint;
         try {
@@ -81,7 +91,7 @@ export function buildApp(checkDatabase: () => Promise<unknown>, options: AppOpti
           if (error instanceof RangeError) {
             return reply.code(400).send({error: {code: 'invalid_request', message: error.message}});
           }
-          app.log.error({err: error}, 'analytics query failed');
+          logFailure(request, 503, 'query_failed');
           return reply.code(503).send({error: {code: 'unavailable', message: 'analytics data is unavailable'}});
         }
       },
