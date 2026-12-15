@@ -1,0 +1,72 @@
+name: cca-production
+x-runtime: &runtime
+  image: ${CCA_IMAGE:?set reviewed image digest}
+  pull_policy: never
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  stop_grace_period: 45s
+  logging:
+    driver: local
+    options: {max-size: 10m, max-file: '5'}
+
+services:
+  migrate:
+    <<: *runtime
+    profiles: [maintenance]
+    command: [node, node_modules/node-pg-migrate/bin/node-pg-migrate.js, up, --migrations-schema, analytics_migrations]
+    env_file: ${CCA_CONFIG_DIR:?set private config directory}/migrate.env
+  http:
+    <<: *runtime
+    env_file: ${CCA_CONFIG_DIR}/http.env
+    environment: {HOST: 0.0.0.0, PORT: '3000'}
+    ports: ['127.0.0.1:${CCA_HTTP_PORT:-3000}:3000']
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/readyz').then(response => {if (!response.ok) process.exitCode = 1}).catch(() => {process.exitCode = 1})"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+  cfx:
+    <<: *runtime
+    profiles: [cfx]
+    env_file: ${CCA_CONFIG_DIR}/cfx.env
+    command: [sh, -ec, ': "$${CCA_CONFURA_ENDPOINT:?}" "$${CCA_CFX_START_EPOCH:?}"; exec node dist/src/indexer.js']
+  verify:
+    <<: *runtime
+    profiles: [verify]
+    env_file: ${CCA_CONFIG_DIR}/verify.env
+    command: [node, dist/src/analytics/run-cfx-verification.js]
+  token:
+    <<: *runtime
+    profiles: [token]
+    env_file: ${CCA_CONFIG_DIR}/token.env
+    command: [node, dist/src/crossspace/run-sync.js, token]
+  origin:
+    <<: *runtime
+    profiles: [origin]
+    env_file: ${CCA_CONFIG_DIR}/origin.env
+    command: [node, dist/src/crossspace/run-sync.js, origin]
+  meson:
+    <<: *runtime
+    profiles: [meson]
+    env_file: ${CCA_CONFIG_DIR}/meson.env
+    environment: {CCA_MESON_BUDGET_FILE: /state/budget.json}
+    volumes:
+      - type: bind
+        source: ${CCA_STATE_DIR:?set persistent storage}/meson
+        target: /state
+        bind: {create_host_path: false}
+    command: [node, dist/src/meson/run-live.js]
+  oft:
+    <<: *runtime
+    profiles: [oft]
+    env_file: ${CCA_CONFIG_DIR}/oft.env
+    environment: {CCA_OFT_DIRECTORY: /state}
+    volumes:
+      - type: bind
+        source: ${CCA_STATE_DIR}/oft
+        target: /state
+        bind: {create_host_path: false}
+    command: [node, dist/src/oft/sync.js, run]
