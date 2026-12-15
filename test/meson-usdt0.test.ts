@@ -47,6 +47,8 @@ test('fixed receipts count USDT0 separately without fabricating historical units
 test('mock historical slots and decimals gate USDT0 encoded gross independently from local payouts', async () => {
   assert.equal(readUsdt0Units({}), false);
   assert.throws(() => readUsdt0Units({CCA_MESON_USDT0_IMPLEMENTATION: 'latest'}));
+  assert.throws(() => readUsdt0Units({CCA_MESON_USDT0_IMPLEMENTATION: '0x2346d88699182f7c15cbfaa6e8824995eafab67a'}));
+  assert.equal(USDT0_IMPLEMENTATION, '0xe7cd86e13ac4309349f30b3435a9d337750fc82d');
   assert.equal(readUsdt0Units({CCA_MESON_USDT0_IMPLEMENTATION: USDT0_IMPLEMENTATION}), true);
   const proved = ledger({decimals: 6, implementation: USDT0_IMPLEMENTATION});
   const segment = await prepareSegment(proved, first, end, false, undefined, true);
