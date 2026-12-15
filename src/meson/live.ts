@@ -4,14 +4,14 @@ import { MesonDataConflict, saveMesonConflict } from './conflict.js';
 import { MESON_COMPLETION_TOPICS, MESON_ESPACE_MAINNET_PROXY } from './decoder.js';
 import { prepareSegment } from './indexing.js';
 import { replayWitness, SegmentWitness, type Witness, witnessDigest } from './live-rpc.js';
-import { reconcileMeson } from './reconcile.js';
+import { reconcileMeson, verifyStoredGroups } from './reconcile.js';
 import { ESPACE_ARCHIVE, type MesonRpc } from './rpc.js';
 import { MesonStore, mesonDataVersion } from './store.js';
-import { type CanonicalBlock, MESON_RULE, POD, readBlock } from './window.js';
+import { type CanonicalBlock, MESON_RULE, POD, readBlock, readUsdt0Units, USDT0_IMPLEMENTATION } from './window.js';
 
 const LIVE_MODE = 'meson-live-v1';
 export const LIVE_METHOD = 'single-archive-independent-receipts-v1';
-export type LiveConfig = {start: bigint; blocks: bigint; minBlocks: bigint; pollMs: number; requests: number; maxRuntimeMs: number};
+export type LiveConfig = {start: bigint; blocks: bigint; minBlocks: bigint; pollMs: number; requests: number; maxRuntimeMs: number; usdt0Units?: boolean};
 
 export function readMesonLiveConfig(env: NodeJS.ProcessEnv): LiveConfig {
   function number(name: string, fallback: number | undefined, min: number, max: number) {
@@ -23,7 +23,7 @@ export function readMesonLiveConfig(env: NodeJS.ProcessEnv): LiveConfig {
     return value;
   }
   const blocks = number('CCA_MESON_SEGMENT_BLOCKS', 256, 1, 2000);
-  return {start: BigInt(number('CCA_MESON_START_BLOCK', undefined, 1, Number.MAX_SAFE_INTEGER)),
+  return {start: BigInt(number('CCA_MESON_START_BLOCK', undefined, 1, Number.MAX_SAFE_INTEGER)), usdt0Units: readUsdt0Units(env),
     blocks: BigInt(blocks), minBlocks: BigInt(number('CCA_MESON_MIN_SEGMENT_BLOCKS', Math.min(blocks, 64), 1, blocks)),
     pollMs: number('CCA_MESON_POLL_MS', 60_000, 1000, 3600_000),
     requests: number('CCA_MESON_MAX_REQUESTS', undefined, 1, 500_000),
@@ -44,15 +44,17 @@ interface Contract {
   topics: string[];
   asset: string;
   rule: string;
+  usdt0Implementation?: string;
 }
 interface Frozen {first_block: string; end_block: string; next_block: string; contract: Contract}
 interface Tail {first_block: string; end_block: string; to_time: string; end_hash: string}
-interface Pending {first_block: string; data_version: string; digest: string; requests: Witness[]}
+interface Pending {first_block: string; data_version: string; digest: string; requests: Witness[]; contract: Contract}
 
 function contract(config: LiveConfig, lower: CanonicalBlock, upper: CanonicalBlock, time: string): Contract {
   return {mode: LIVE_MODE, streamStart: config.start.toString(), lowerHash: lower.hash, lowerTime: BigInt(lower.timestamp).toString(), upperHash: upper.hash,
     readFromTime: time, upperTime: BigInt(upper.timestamp).toString(), endpoint: ESPACE_ARCHIVE, chainId: '0x406',
-    proxy: MESON_ESPACE_MAINNET_PROXY, topics: Object.values(MESON_COMPLETION_TOPICS), asset: POD, rule: MESON_RULE};
+    proxy: MESON_ESPACE_MAINNET_PROXY, topics: Object.values(MESON_COMPLETION_TOPICS), asset: POD, rule: MESON_RULE,
+    ...(config.usdt0Units ? {usdt0Implementation: USDT0_IMPLEMENTATION} : {})};
 }
 
 async function checkAnchor(db: pg.PoolClient, affected: bigint, height: bigint, block: CanonicalBlock, hash: string, time?: string) {
@@ -65,7 +67,7 @@ async function checkAnchor(db: pg.PoolClient, affected: bigint, height: bigint, 
 
 async function registerPending(db: pg.PoolClient, registrar: pg.PoolClient, streamStart: bigint) {
   const {rows: [pending]} = await registrar.query<Pending>(`
-    SELECT w.* FROM analytics.meson_live_evidence w
+    SELECT w.*,p.contract FROM analytics.meson_live_evidence w
     JOIN analytics.meson_checkpoint p ON p.first_block=w.first_block AND p.next_block=p.end_block
     JOIN analytics.meson_segment s ON s.first_block=w.first_block
     LEFT JOIN analytics.meson_verification v ON v.first_block=w.first_block AND v.data_version=s.data_version
@@ -82,15 +84,11 @@ async function registerPending(db: pg.PoolClient, registrar: pg.PoolClient, stre
     if (!segment || pending.digest !== witnessDigest(pending.requests) || mesonDataVersion(segment) !== pending.data_version) {
       throw new MesonDataConflict('Meson live witness and stored data version differ', {first: pending.first_block, expected: pending.data_version});
     }
-    const summary = await reconcileMeson(segment, replayWitness(pending.requests));
-    const {rows: groups} = await registrar.query(`SELECT direction,counterparty AS chain,count(*)::text AS count,
-      coalesce(sum(amount),0)::text AS raw,count(*) FILTER (WHERE amount IS NULL)::text AS unknown
-      FROM analytics.meson_event WHERE segment_first=$1 AND asset=$2
-      GROUP BY direction,counterparty ORDER BY direction,counterparty`, [first, POD]);
-    if (!isDeepStrictEqual(groups, summary.groups)) throw new MesonDataConflict('Meson live stored rollup differs from receipt calculation');
+    const summary = await reconcileMeson(segment, replayWitness(pending.requests), pending.contract.usdt0Implementation === USDT0_IMPLEMENTATION);
+    await verifyStoredGroups(registrar, first, summary);
     if (summary.unresolvedAssets === 0) {
       const evidence = {method: LIVE_METHOD, rule: MESON_RULE, asset: POD, ledgerSha256: pending.digest,
-        operations: summary.pod, unresolvedAmounts: summary.unresolvedAmounts};
+        operations: summary.pod, unresolvedAmounts: summary.unresolvedAmounts, usdt0: summary.usdt0};
       const result = await registrar.query(`INSERT INTO analytics.meson_verification(first_block,data_version,evidence)
         SELECT $1,$2,$3 WHERE NOT EXISTS (SELECT FROM analytics.meson_conflict WHERE first_block=$1)
         ON CONFLICT DO NOTHING`, [first, pending.data_version, evidence]);
@@ -159,7 +157,7 @@ export async function runMesonCycle(db: pg.PoolClient, registrar: pg.PoolClient,
   }
   await store.freeze(current, end, policy);
   try {
-    const segment = await prepareSegment(witness, current, end, false, BigInt(policy.readFromTime));
+    const segment = await prepareSegment(witness, current, end, false, BigInt(policy.readFromTime), config.usdt0Units);
     const freshEnd = await readBlock(rpc, end, true);
     await checkAnchor(db, current, end, freshEnd, upper.hash, policy.upperTime);
     const digest = witnessDigest(witness.records);

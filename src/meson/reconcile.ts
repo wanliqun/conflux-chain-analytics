@@ -1,9 +1,11 @@
+import { isDeepStrictEqual } from 'node:util';
+import type pg from 'pg';
 import { MesonDataConflict } from './conflict.js';
 import { MESON_COMPLETION_TOPICS, MESON_ESPACE_MAINNET_PROXY } from './decoder.js';
 import type { CompletionLog, Receipt } from './prepare.js';
 import { MesonRpcError, isRangeLimit, type MesonRpc } from './rpc.js';
 import type { MesonSegment } from './store.js';
-import { ERC20_TRANSFER, hex, IMPLEMENTATION_SLOT, POD, readBlock } from './window.js';
+import { ERC20_TRANSFER, hex, IMPLEMENTATION_SLOT, POD, readBlock, USDT0, USDT0_IMPLEMENTATION, USDT0_RULE } from './window.js';
 
 const PROXY = MESON_ESPACE_MAINNET_PROXY;
 const PROXY_WORD = `0x${'0'.repeat(24)}${PROXY.slice(2)}`;
@@ -26,16 +28,15 @@ function completion(log: CompletionLog) {
     log.topics[0] === MESON_COMPLETION_TOPICS.SwapExecuted);
 }
 
-export function summarizeMeson(segment: MesonSegment) {
+function summarizeAsset(segment: MesonSegment, asset: string) {
   const groups = new Map<string, {direction: string; chain: string; count: string; raw: string; unknown: string}>();
-  let unresolvedAssets = 0, unresolvedAmounts = 0, pod = 0;
+  let unresolvedAmounts = 0, operations = 0;
   for (const event of segment.events) {
-    if (!event.asset) unresolvedAssets++;
-    if (event.asset !== POD) continue;
-    pod++;
+    if (event.asset !== asset) continue;
+    operations++;
     if (event.gross === null) unresolvedAmounts++;
     const chain = event.counterparty;
-    if (chain === null) throw new MesonDataConflict('known PoD asset has no counterparty chain');
+    if (chain === null) throw new MesonDataConflict('known Meson asset has no counterparty chain');
     const key = `${event.direction}/${chain}`;
     const group = groups.get(key) ?? {direction: event.direction, chain, count: '0', raw: '0', unknown: '0'};
     group.count = (BigInt(group.count) + 1n).toString();
@@ -43,8 +44,25 @@ export function summarizeMeson(segment: MesonSegment) {
     group.unknown = (BigInt(group.unknown) + (event.gross === null ? 1n : 0n)).toString();
     groups.set(key, group);
   }
-  return {events: segment.events.length, pod, unresolvedAssets, unresolvedAmounts,
+  return {operations, unresolvedAmounts,
     groups: [...groups.keys()].sort().map(key => groups.get(key)!)};
+}
+
+export function summarizeMeson(segment: MesonSegment) {
+  const {operations: pod, unresolvedAmounts, groups} = summarizeAsset(segment, POD);
+  const unresolvedAssets = segment.events.filter(event => event.asset === null).length;
+  return {events: segment.events.length, pod, unresolvedAssets, unresolvedAmounts, groups,
+    usdt0: {asset: USDT0, rule: USDT0_RULE, ...summarizeAsset(segment, USDT0)}};
+}
+
+export async function verifyStoredGroups(db: pg.PoolClient, first: bigint, summary: ReturnType<typeof summarizeMeson>) {
+  for (const [asset, expected] of [[POD, summary.groups], [USDT0, summary.usdt0.groups]] as const) {
+    const {rows} = await db.query(`SELECT direction,counterparty AS chain,count(*)::text AS count,
+      coalesce(sum(amount),0)::text AS raw,count(*) FILTER (WHERE amount IS NULL)::text AS unknown
+      FROM analytics.meson_event WHERE segment_first=$1 AND asset=$2
+      GROUP BY direction,counterparty ORDER BY direction,counterparty`, [first, asset]);
+    if (!isDeepStrictEqual(rows, expected)) throw new MesonDataConflict(`Meson stored rollup differs for ${asset} at ${first}`);
+  }
 }
 
 async function recordedLogs(rpc: MesonRpc, first: bigint, end: bigint): Promise<CompletionLog[]> {
@@ -59,7 +77,7 @@ async function recordedLogs(rpc: MesonRpc, first: bigint, end: bigint): Promise<
 }
 
 // Uses the recorded source responses, but reconstructs positions, layout and resolved units independently of the Decoder.
-export async function reconcileMeson(segment: MesonSegment, rpc: MesonRpc) {
+export async function reconcileMeson(segment: MesonSegment, rpc: MesonRpc, usdt0Units = false) {
   const first = BigInt(segment.first), end = BigInt(segment.end);
   const lower = await readBlock(rpc, first), upper = await readBlock(rpc, end);
   if (lower.hash !== segment.anchor.firstHash || upper.hash !== segment.anchor.endHash) {
@@ -116,8 +134,23 @@ export async function reconcileMeson(segment: MesonSegment, rpc: MesonRpc) {
     const local = receipt.logs.filter(completion).length === 1 && transfers.length === 1 && transfers[0].address === mapped
       ? transfers[0] : undefined;
     if ((local?.address ?? null) !== event.asset) throw new MesonDataConflict(`Meson asset attribution differs: ${id}`);
+    if (event.asset === USDT0 && usdt0Units) {
+      const decimal = await rpc.read<string>('eth_call', [{to: USDT0, data: '0x313ce567'}, tag]);
+      const meson = await rpc.read<string>('eth_getStorageAt', [PROXY, IMPLEMENTATION_SLOT, tag]);
+      const tokenImpl = await rpc.read<string>('eth_getStorageAt', [USDT0, IMPLEMENTATION_SLOT, tag]);
+      const paid = BigInt(local!.data);
+      const proved = token === 2 && decimal === `0x${'0'.repeat(63)}6` &&
+        meson === `0x${'0'.repeat(24)}b4e1a2f4622ae30e7b70b7bbc00467cde289b71b` &&
+        tokenImpl === `0x${'0'.repeat(24)}${USDT0_IMPLEMENTATION.slice(2)}` && (inbound ? gross >= paid : gross === paid);
+      if ((proved ? gross.toString() : null) !== event.gross || (proved ? 6 : null) !== event.decimals ||
+        (proved && (event.evidence.decimals !== 6 || event.evidence.tokenImplementation !== USDT0_IMPLEMENTATION ||
+          event.evidence.mesonImplementation !== `0x${meson.slice(-40)}`))) {
+        throw new MesonDataConflict(`Meson USDT0 amount differs from independent receipt calculation: ${id}`);
+      }
+      continue;
+    }
     if (event.asset !== POD) {
-      if (event.gross !== null) throw new MesonDataConflict(`non-PoD event has a published amount: ${id}`);
+      if (event.gross !== null || event.decimals !== null) throw new MesonDataConflict(`unverified event has a published amount: ${id}`);
       continue;
     }
     const decimal = await rpc.read<string>('eth_call', [{to: POD, data: '0x313ce567'}, tag]);

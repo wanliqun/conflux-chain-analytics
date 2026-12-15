@@ -1,6 +1,16 @@
 import type { MesonRpc } from './rpc.js';
 
 export const POD = '0xdd3d867db5ca13e5f055dd4484648fdddf3248eb';
+export const USDT0 = '0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff';
+export const USDT0_RULE = 'meson-usdt0-index2-v1';
+export const USDT0_IMPLEMENTATION = '0x2346d88699182f7c15cbfaa6e8824995eafab67a';
+
+export function readUsdt0Units(env: NodeJS.ProcessEnv) {
+  const implementation = env.CCA_MESON_USDT0_IMPLEMENTATION;
+  if (!implementation) return false;
+  if (implementation !== USDT0_IMPLEMENTATION) throw new Error('unsupported Meson USDT0 implementation');
+  return true;
+}
 export const MESON_RULE = 'meson-pod-v1';
 export const MESON_FIRST_BLOCK = 161979360n;
 export const MESON_END_BLOCK = 162160037n;
