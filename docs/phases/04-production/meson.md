@@ -26,6 +26,19 @@ gzip -dc docs/phases/02-core-analytics-mvp/iterations/07-meson-single-asset/meso
 
 每项获批后首次运行 `node dist/src/meson/run-budget.js init`，再运行 `node dist/src/meson/run-live.js`。重启只执行后者，保留原预算文件、起点、单位设置和结束条件。`node dist/src/meson/run-budget.js status` 核对剩余额度；429、未确认请求或冲突停机核查，不自动换预算。`registered:false`、`unresolved` 非空或 API 有缺口均需检查；`prefix_indexed` 只表示索引到界，不保证金额完整。历史单位不符的操作保留计数，相关毛额为 null。
 
+## B7 · 12/15 实际续采与复算
+
+从 `f8fa3c5` 使用原 #33 账本、原实现地址及首小时检查点。12/14 UTC `[01:00,04:00)` 排他块为 162280918，起点 162269447 与已登记末端哈希相同。新增 45 段、386 次请求（含定位与预检）。四小时 `[162265694,162280918)` 共 60 段，60 个有效登记、无冲突，Meson 累计 537 次零失败，统一账本累计 1913 次。3 天盘点两资产均 partial，有效 14400 秒、缺 244800 秒，未决资产与金额均为 0。
+
+在停写的隔离 PG17 副本上，使用 Node 24 构建阶段镜像，`DATABASE_URL` 仅指向 `analytics_http`。执行 `node test/meson-window.integration.mjs 2026-12-14T00:00:00Z 2026-12-14T04:00:00Z`。限同一 UTC 日内整秒半开区间，不读主网。检查两路回环 HTTP 完整覆盖，从原始完成事件的 `encodedSwap` 提取毛额，从回执 Transfer 复算本地地址，对照汇总与日桶。要求两资产中至少一个非空；改用首小时按预期拒绝。单测 79/79，集成检查单独执行。
+
+|资产|入笔数 / 编码毛额|出笔数 / 编码毛额|收款 / 付款 / 去重地址|
+|---|---|---|---|
+|PoD|0 / 0|0 / 0|0 / 0 / 0|
+|USDT0|2 / 3067.352945|2 / 406.983099|2 / 1 / 3|
+
+PoD 本窗只能证明零活动，非空证据沿用 [Phase 3](../03-delivery/acceptance.md)。两份存量库只读比对：过滤 `[161979360,162160037)`，按首块排序输出 `first_block,end_block,data_version,anchor::text`，`psql -At` 的 SHA-256 均为 `2c2bc23a60af0f1298d04c9c845e8331b54834edbeaeac12b682933b4578d437`，重叠 23 段只算一次。I07 另两段未登记，不计。I08 后续 `[162160037,162196200)` 有 144 份不同的 live 账本摘要，冲突表为空。I08 全部 167 段仅登记 PoD，63 条 USDT0 无金额；不得直接算 USDT0 已覆盖。旧段与本次 3 天窗无交集，未改写旧库或重复采集。
+
 ## 验证边界
 
 标准 Docker 构建 Node 24 单测 65/65。最初禁网构建因 npm 安装失败，改用标准依赖构建；数据库测试使用禁外网 PostgreSQL 17 临时内存卷。迁移 001–007，独立 Indexer、核验和 HTTP 角色。
