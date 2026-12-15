@@ -116,8 +116,9 @@ try {
   const stablePeriod = expected(stableRows);
   assert.equal(stable.asset.address, usdt0);
   assert.equal(stable.asset.symbol, 'USDT0');
-  assert.equal(stable.status, 'partial');
-  assert.equal(stable.quality.resolution.unresolvedAmountCount, '54');
+  const verified = process.env.CCA_MESON_USDT0_IMPLEMENTATION === '0xe7cd86e13ac4309349f30b3435a9d337750fc82d';
+  assert.equal(stable.status, verified ? 'complete' : 'partial');
+  assert.equal(stable.quality.resolution.unresolvedAmountCount, verified ? '0' : '54');
   assert.equal(stable.quality.coverage.gaps.length, 0);
   assert.equal(stable.quality.verification.segments.length, 23);
   assert.deepEqual(stable.users, {participants: stablePeriod.users, recipients: stablePeriod.directions[0].users,
@@ -127,28 +128,36 @@ try {
     const group = stablePeriod.directions[index];
     assert.equal(metric.direction, group.direction);
     assert.equal(metric.count, group.count);
-    assert.equal(metric.amountUnresolved, group.count);
-    assert.equal(metric.encodedGross, null);
+    assert.equal(metric.amountUnresolved, verified ? '0' : group.count);
+    if (verified) {
+      assert.equal(metric.encodedGross.raw, group.encoded);
+      assert.equal(metric.encodedGross.display, group.direction === 'inbound' ? '50581.176161' : '56812.405826');
+    } else assert.equal(metric.encodedGross, null);
     const operations = stableRows.filter(fact => fact.direction === group.direction);
     assert.equal(metric.counterparties.length, new Set(operations.map(fact => fact.chain)).size);
     for (const counterparty of metric.counterparties) {
       assert.equal(counterparty.count, String(operations.filter(fact => fact.chain === counterparty.chain).length));
-      assert.equal(counterparty.encodedGross, null);
+      if (verified) assert.equal(counterparty.encodedGross.raw, operations.filter(fact => fact.chain === counterparty.chain)
+        .reduce((sum, fact) => sum + fact.gross, 0n).toString());
+      else assert.equal(counterparty.encodedGross, null);
     }
     for (const bucket of stable.daily) {
       const count = operations.filter(fact => fact.day === bucket.day).length;
       assert.equal(bucket[group.direction].count, String(count));
-      assert.equal(bucket[group.direction].amountUnresolved, String(count));
-      if (count) assert.equal(bucket[group.direction].encodedGross, null);
+      assert.equal(bucket[group.direction].amountUnresolved, verified ? '0' : String(count));
+      if (verified) assert.equal(bucket[group.direction].encodedGross.raw, operations.filter(fact => fact.day === bucket.day)
+        .reduce((sum, fact) => sum + fact.gross, 0n).toString());
+      else if (count) assert.equal(bucket[group.direction].encodedGross, null);
       else assert.equal(bucket[group.direction].encodedGross.raw, '0');
     }
   }
   assert.ok(stable.samples.length > 0);
   for (const sample of stable.samples) {
     assert.ok(stableRows.some(fact => fact.tx === sample.transactionHash && fact.direction === sample.direction));
-    assert.equal(sample.encodedGross, null);
+    if (verified) assert.equal(sample.encodedGross.raw, stableRows.find(fact => fact.tx === sample.transactionHash).gross.toString());
+    else assert.equal(sample.encodedGross, null);
   }
-  console.log(JSON.stringify({verifiedDays: result.daily.length, pod: period, usdt0: stablePeriod, usdt0Amounts: 'unverified'}));
+  console.log(JSON.stringify({verifiedDays: result.daily.length, pod: period, usdt0: stablePeriod, usdt0Amounts: verified ? 'verified' : 'unverified'}));
 } finally {
   await app.close();
   await pool.end();

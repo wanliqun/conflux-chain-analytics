@@ -5,9 +5,9 @@
 | 工作流 | 顺序与检查 | 状态 |
 | --- | --- | --- |
 | A · 006 | A1 四事件、历史精度及重放 → A2 Token 汇总与用户去重，检查跨日与跨空间 | [#24](https://github.com/wanliqun/conflux-chain-analytics/pull/24) 已合并，Core 六位样本通过，不代表其他方向 |
-| B · 无新迁移 | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | [B1 #22](https://github.com/wanliqun/conflux-chain-analytics/pull/22) → [B2 #23](https://github.com/wanliqun/conflux-chain-analytics/pull/23) 已合入 `7726a1d`，USDT0 金额待主网补证 |
-| C · 007 | [USDT0 本地收发](usdt0.md) 按方向检查 peer、回执、金额及重复日志 | 合成窗口联测通过，尚无主网核验路线 |
-| 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | #25 同步 main 后隔离联测通过，主网第 16 次停读 |
+| B · 无新迁移 | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | #22、#23 已合并；[历史金额补证](#恢复核验)通过，待验收 |
+| C · 007 | [USDT0 本地收发](usdt0.md) 按方向检查 peer、回执、金额及重复日志 | [#25](https://github.com/wanliqun/conflux-chain-analytics/pull/25) 已合并，主网单窗无样本，未发布路线 |
+| 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | 隔离联测通过，主网累计 266/630 |
 
 目标：12 月 19 日前完成 A/B 核心，22 日前综合交付。30 天生产覆盖单独验收。见 [设计](design.md)。
 
@@ -28,6 +28,16 @@
 B：eSpace 块 161983335 规范哈希、精度 6 与 Meson 实现匹配，但 USDT0 的 EIP-1967 实现为 `0xe7cd86e13ac4309349f30b3435a9d337750fc82d`，不是候选 `0x2346d88699182f7c15cbfaa6e8824995eafab67a`。本地 B 账本 SHA256 `e7a142fa456d2b65063c3c2bb87c971668f07dbdeb3b718206fbc159bcc8a0d8`。按冲突即停规则中止，不替换白名单，不发布金额；须独立确认历史实现及有效区间。C 未启动。
 
 生产 30 天按各流已核验截止点向前分段回填，增量从相同边界续接。部署前确认归档保留、限流、分角色权限、实际缺口、两次 UTC 日切和恢复；先用小窗实测估算回填工期。生产配置、部署与回填均未授权。
+
+## 恢复核验
+
+2026-12-15 获批从第 17 次恢复，另计 30 分钟，累计上限不变。A/B/C 共 9/221/36 次，最短间隔 1.1 秒。停止新增读取。
+
+[OFT 账本](oft-window.jsonl.gz) 解压后用 `node dist/src/oft/replay.js LEDGER.jsonl 162386980 162387480` 复算，整窗、分段都无事件，不登记。首尾 `token()` 指向 USDT0，EID 30212，本地和共享精度均为 6。原候选 `0x2346…b67a` 是 **OFT** 实现，不是 Token 实现；不据此推断升级。
+
+[Meson 补充账本](meson-units.jsonl.gz) 解压 SHA256 `1b471179478ab3dcdc075f2134df490760cb47c473a374b735fbd5f7ed3e7f69`。54 笔的 53 个事件块逐块核对规范哈希、交易位置、历史精度 6、Meson 和 Token 实现槽。首末样本块另核对 OFT 槽、Token 代理及实现代码摘要，与 OFT 窗一致。仅证明采样块，不外推连续部署期。
+
+复算：将解压补充账本接在 I07 原始 JSONL 后，在新隔离库按 B1 重放，`indexMesonWindow` 第五参数为 `true`，登记 23 段。以 `CCA_MESON_USDT0_IMPLEMENTATION=0xe7cd86e13ac4309349f30b3435a9d337750fc82d` 运行 `node test/meson-delivery.integration.mjs`。Node 24 / PostgreSQL 17 实测 HTTP 和 OpenAPI 通过：七日入 18 笔毛额 50581.176161、出 36 笔 56812.405826、24 个地址，按日与对手链复算一致。入向本地实付 50570.090218，不等同毛额。另一空库仅重放原账本、不开启单位查询，仍为 `partial`，54 笔金额缺证。默认不开启，不改旧库。
 
 ## A · Cross Space Token 与用户
 
