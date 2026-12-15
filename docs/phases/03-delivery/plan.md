@@ -5,8 +5,14 @@
 | 工作流 | 顺序与检查 | 状态 |
 | --- | --- | --- |
 | A · 006 | A1 四事件、历史精度及重放 → A2 Token 汇总与用户去重，检查跨日与跨空间 | 实施中 |
-| B · 007（如需） | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | 实施中 |
+| B · 007（如需） | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | B1 待评审，B2 实施中 |
 | C · 008（如需） | C1 核实部署和路线 → C2 本地事件与查询，逐方向核对回执、金额及重复日志 | 研究中 |
 | 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | 进行中 |
 
 目标：12 月 19 日前完成 A/B 核心，22 日前综合交付。30 天生产覆盖单独验收。见 [设计](design.md)。
+
+## B1 · Meson PoD 用户与趋势
+
+`GET /v1/cross-chain/meson/summary?from=2026-12-03T00:00:00Z&to=2026-12-10T00:00:00Z` 新增 `users`、`daily`。按 eSpace 本地转账端点去重，未知端点另计，不推断自然人。日桶只包含有效区间。无覆盖时两项为 `null`。
+
+2026-12-15，禁外网 Node 24.23.0 构建及单测 47/47。空 PostgreSQL 17 按 001–005 迁移，Indexer 用 `readMesonLedger` 和 `indexMesonWindow` 离线重放 [I07 账本](../02-core-analytics-mvp/iterations/07-meson-single-asset/meson-full7-rpc.jsonl.gz)，隔离库 owner 用 `registerMesonWindow` 核验 23 段。只读角色运行 `node test/meson-delivery.integration.mjs`，从 209 份原始回执独立复算：PoD 入 56、出 99，收款、付款与并集各 1 个地址，七日日桶与期间毛额一致。真实回环 HTTP、OpenAPI、部分覆盖、零活动与缺口通过。复用既有主网证据，未新增 RPC，不代表其他资产金额或生产覆盖已核验。

@@ -3,6 +3,7 @@ import { readSnapshot } from '../analytics/snapshot.js';
 import { ceilSeconds, displayInterval, isoUtc, NS, overlap, parseUtc, type Interval } from '../analytics/time.js';
 import { POD } from './window.js';
 import { LIVE_METHOD } from './live.js';
+import { mesonActivity, type ActivityRow } from './activity.js';
 
 interface ReviewedSegment {
   first_block: string;
@@ -97,6 +98,7 @@ export class MesonAnalyticsService {
           AND EXISTS (SELECT FROM analytics.meson_reviewed_segment s WHERE s.first_block=e.segment_first)`,
       [POD, ceilSeconds(request.from), ceilSeconds(request.to)]);
       let metrics: ReturnType<typeof rollup> | null = null;
+      let activity: ReturnType<typeof mesonActivity> | null = null;
       let samples: Array<{blockNumber: string; blockHash: string; transactionHash: string; logIndex: string;
         timestamp: string; direction: string; counterpartyChain: string; encodedGross: ReturnType<typeof gross> | null}> = [];
       if (effective.length) {
@@ -110,6 +112,9 @@ export class MesonAnalyticsService {
             count(*) FILTER (WHERE amount IS NULL)::text AS unresolved
           FROM analytics.meson_event WHERE ${filter} GROUP BY direction,counterparty ORDER BY direction,counterparty`, params);
         metrics = rollup(groups);
+        const {rows: operations} = await db.query<ActivityRow>(`
+          SELECT direction,event_time,amount,document FROM analytics.meson_event WHERE ${filter}`, params);
+        activity = mesonActivity(operations, effective, gross);
         const {rows} = await db.query<EventRow>(`
           SELECT * FROM (SELECT segment_first,block_number,block_hash,tx_hash,log_index,event_time,direction,counterparty,amount,
               row_number() OVER (PARTITION BY direction ORDER BY block_number DESC,log_index DESC) AS sample_rank
@@ -145,7 +150,8 @@ export class MesonAnalyticsService {
       const lag = (through: string | null) => through === null ? null : ((now > parseUtc(through) ? now - parseUtc(through) : 0n) / NS).toString();
       return {requested: displayInterval(request), asset: {network: 'conflux-espace-mainnet', address: POD, symbol: 'PoD'},
         status: effective.length === 0 ? 'unavailable' : gaps.length || metrics?.some(x => x.encodedGross === null) ? 'partial' : 'complete',
-        metrics, samples, quality: {coverage: {effective: effective.map(displayInterval), gaps},
+        metrics, users: activity?.users ?? null, daily: activity?.daily ?? null, samples,
+        quality: {coverage: {effective: effective.map(displayInterval), gaps},
           resolution: {unresolvedAssetCount: unresolved.unknown_assets, unresolvedAmountCount: unresolved.unknown_amounts},
           observedTimeRange: unresolved.first === null || unresolved.last === null ? null :
             {min: isoUtc(BigInt(unresolved.first) * NS), max: isoUtc(BigInt(unresolved.last) * NS)},
