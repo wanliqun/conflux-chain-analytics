@@ -113,7 +113,11 @@ export async function syncToken(db: Writer, core: Reader, espace: Reader, start:
     } catch (error) {
       if (!(error instanceof TokenWindowTooDense)) throw error;
       shrinking = true;
-      end = (first + end) / 2n;
+      let candidate = (first + end) / 2n;
+      const firstSecond = await timestamp(first);
+      while (candidate < end && await timestamp(candidate) === firstSecond) candidate++;
+      if (candidate === end) throw new Error('Token event limit exceeded within one second');
+      end = candidate;
       continue;
     }
     if ((previous && !isDeepStrictEqual(previous, window.boundary.lower)) ||

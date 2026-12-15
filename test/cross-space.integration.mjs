@@ -165,4 +165,27 @@ test('isolated PostgreSQL and real loopback HTTP: immutable review, partial over
   }};
   assert.equal(await syncToken(owner, second, {}, 200n, 201n, true), null);
   await assert.rejects(syncToken(owner, second, {}, 200n, 201n), /complete second/);
+  for (const [first, follow] of [[300, false], [400, true]]) {
+    const scans = [];
+    let denseEpoch = first;
+    const dense = {async call(method, params) {
+      if (method === 'cfx_getLogs') {
+        const {fromEpoch, toEpoch} = params[0];
+        scans.push([Number(fromEpoch), Number(toEpoch) + 1]);
+        return Number(fromEpoch) <= denseEpoch && denseEpoch <= Number(toEpoch)
+          ? Array(49).fill({epochNumber: String(denseEpoch)}) : [];
+      }
+      if (method === 'cfx_getBlockByEpochNumber' && params[0] !== '0x0') {
+        const epoch = Number(params[0]);
+        const time = epoch >= first && epoch < first + 3 ? first : epoch;
+        return {...pivot(epoch), height: params[0], timestamp: pivot(time).timestamp};
+      }
+      return ledger.call(method, params);
+    }};
+    const sync = () => syncToken(owner, dense, {}, BigInt(first), BigInt(first + 4), follow);
+    await assert.rejects(sync(), /event limit exceeded within one second/);
+    assert.deepEqual(scans, [[first, first + 4], [first, first + 3]]);
+    denseEpoch = first + 3;
+    assert.equal((await sync()).end, String(first + 3));
+  }
 });
