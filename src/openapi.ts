@@ -1,4 +1,5 @@
 import { mesonAssetPath, mesonPath, mesonSchemas } from './meson/openapi.js';
+import { crossSpacePaths, crossSpaceSchemas } from './crossspace/openapi.js';
 
 const unsigned = {type: 'string', pattern: '^(0|[1-9][0-9]*)$'};
 const hash = {type: 'string', pattern: '^0x[0-9a-f]{64}$'};
@@ -20,6 +21,7 @@ export const openApiDocument = {
     description: 'Read-only API for controlled internal environments. Access is restricted at the environment boundary. The application has no built-in authentication.',
   },
   paths: {
+    ...crossSpacePaths,
     '/v1/cross-chain/meson/summary': mesonPath,
     '/v1/cross-chain/meson/assets/summary': mesonAssetPath,
     '/v1/cross-space/cfx/summary': {
@@ -43,6 +45,7 @@ export const openApiDocument = {
   components: {
     schemas: {
       ...mesonSchemas,
+      ...crossSpaceSchemas,
       Error: {
         type: 'object', additionalProperties: false, required: ['error'], properties: {
           error: {
