@@ -25,7 +25,7 @@ function chain(broken?: bigint): MesonRpc {
 
 test('calibration maps both UTC edges to the first block of the second, without rereading blocks', async () => {
   assert.deepEqual(await espaceBounds(chain(), start, end), {first: String(first), endExclusive: String(first + 6n),
-    firstHash: hash(first), endHash: hash(first + 6n)});
+    firstHash: hash(first), endHash: hash(first + 6n), exclusiveUtc: '2026-12-14T00:00:03Z'});
   await assert.rejects(espaceBounds(chain(first), start, end), /inconsistent/);
   await assert.rejects(espaceBounds(chain(first + 6n), start, end), /inconsistent/);
   await assert.rejects(espaceBounds(chain(), start, end + 4n), /not finalized/);

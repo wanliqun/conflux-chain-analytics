@@ -1,4 +1,4 @@
-import {NS, parseUtc} from './analytics/time.js';
+import {isoUtc, NS, parseUtc} from './analytics/time.js';
 import type {FinalizedCore} from './confura/core.js';
 import type {MesonRpc} from './meson/rpc.js';
 import {checkMesonNetwork, MESON_END_BLOCK, readBlock, type CanonicalBlock} from './meson/window.js';
@@ -15,7 +15,7 @@ export async function coreBounds(core: Pick<FinalizedCore, 'utcBounds' | 'finali
   const result = await core.utcBounds(155_140_000n, core.finalizedEpoch, start, end);
   if (result.kind !== 'bounded') throw new Error(result.kind);
   return {first: String(result.from.epoch), endExclusive: String(result.to.epoch),
-    firstHash: result.from.hash, endHash: result.to.hash};
+    firstHash: result.from.hash, endHash: result.to.hash, exclusiveUtc: isoUtc(result.to.timestamp * NS)};
 }
 
 export async function espaceBounds(rpc: MesonRpc, start: bigint, end: bigint) {
@@ -45,6 +45,7 @@ export async function espaceBounds(rpc: MesonRpc, start: bigint, end: bigint) {
   }
   const first = await lowerBound(MESON_END_BLOCK, start);
   const exclusive = await lowerBound(first, end);
+  const upper = await block(exclusive);
   return {first: String(first), endExclusive: String(exclusive),
-    firstHash: (await block(first)).hash, endHash: (await block(exclusive)).hash};
+    firstHash: (await block(first)).hash, endHash: upper.hash, exclusiveUtc: isoUtc(BigInt(upper.timestamp) * NS)};
 }
