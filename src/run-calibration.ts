@@ -1,5 +1,5 @@
 import {isAbsolute, join} from 'node:path';
-import {calibrationStatus, checkVolume, initCalibration, withCalibration} from './calibration.js';
+import {calibrationStatus, checkCalibrationDate, checkVolume, initCalibration, withCalibration} from './calibration.js';
 import {FinalizedCore} from './confura/core.js';
 import {createDatabasePool} from './database.js';
 import {LiveMesonRpc} from './meson/live-rpc.js';
@@ -17,15 +17,6 @@ function range(start?: string, end?: string) {
     throw new Error('calibration requires a bounded half-open range');
   }
   return [BigInt(start), BigInt(end)];
-}
-
-async function checkDate(first: bigint, end: bigint, timestamp: (height: bigint) => Promise<bigint>) {
-  const start = BigInt(Date.parse('2026-12-14T00:00:00Z') / 1000);
-  const lower = await timestamp(first);
-  const last = await timestamp(end - 1n);
-  if (lower < start || last >= start + 86400n || last < lower || await timestamp(first - 1n) >= lower || await timestamp(end) <= last) {
-    throw new Error('calibration requires complete seconds in the approved UTC day');
-  }
 }
 
 if (command === 'init') {
@@ -53,7 +44,7 @@ if (command === 'init') {
       const reader = new LiveMesonRpc({requests: 8, maxRuntimeMs: 120000, timeoutMs: meson ? 8000 : 10000, intervalMs: 1050});
       await checkMesonNetwork(reader);
       if (BigInt((await readBlock(reader, 'finalized')).number) < end) throw new Error('unfinalized calibration end');
-      await checkDate(first, end, async height => BigInt((await readBlock(reader, height)).timestamp));
+      await checkCalibrationDate(first, end, async height => BigInt((await readBlock(reader, height)).timestamp));
       if (meson) await import('./meson/run-live.js');
       else {
         process.argv[2] = 'run';
@@ -65,7 +56,7 @@ if (command === 'init') {
       env.CCA_ESPACE_ENDPOINT = 'https://evm.confluxrpc.com';
       const core = await FinalizedCore.connect(env.CCA_CONFURA_ENDPOINT);
       if (end > core.finalizedEpoch) throw new Error('unfinalized calibration end');
-      await checkDate(first, end, async height => (await core.pivotAt(height)).timestamp);
+      await checkCalibrationDate(first, end, async height => (await core.pivotAt(height)).timestamp);
       if (command === 'cfx') {
         env.CCA_CFX_START_EPOCH = String(first);
         await core.scan(first, first, 1).next();

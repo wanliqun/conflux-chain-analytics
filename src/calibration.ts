@@ -60,6 +60,16 @@ export function calibrationStatus(directory: string): State {
 
 export class ReviewRequired extends Error {}
 
+export async function checkCalibrationDate(first: bigint, end: bigint, timestamp: (height: bigint) => Promise<bigint>) {
+  const start = BigInt(Date.parse('2026-12-14T00:00:00Z') / 1000);
+  const lower = await timestamp(first);
+  const last = first === end - 1n ? lower : await timestamp(end - 1n);
+  const upper = await timestamp(end);
+  if (lower < start || last < lower || upper <= last || upper > start + 86400n || await timestamp(first - 1n) >= lower) {
+    throw new Error('calibration requires complete seconds in the approved UTC day');
+  }
+}
+
 export class CalibrationMeter {
   private readonly state: State;
   private busy = false;

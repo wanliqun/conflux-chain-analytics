@@ -7,13 +7,28 @@ import {syncBuiltinESMExports} from 'node:module';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test, {type TestContext} from 'node:test';
-import {calibrationStatus, initCalibration, ReviewRequired, withCalibration} from '../src/calibration.js';
+import {calibrationStatus, checkCalibrationDate, initCalibration, ReviewRequired, withCalibration} from '../src/calibration.js';
 import {CoreRpc} from '../src/confura/core.js';
 import {LiveMesonRpc} from '../src/meson/live-rpc.js';
 
 const core = 'https://main.confluxrpc.com';
 const evm = 'https://evm.confluxrpc.com';
 const local = () => {};
+
+test('exclusive calibration anchor may reach midnight but never cross it or split a second', async () => {
+  const midnight = BigInt(Date.parse('2026-12-15T00:00:00Z') / 1000);
+  const check = (upper: bigint) => {
+    const seen = new Set<bigint>();
+    return checkCalibrationDate(1n, 3n, async height => {
+      assert.ok(!seen.has(height));
+      seen.add(height);
+      return height === 3n ? upper : midnight - 3n + height;
+    });
+  };
+  await check(midnight);
+  await assert.rejects(check(midnight + 2n), /complete seconds/);
+  await assert.rejects(check(midnight - 1n), /complete seconds/);
+});
 
 function workspace(context: TestContext) {
   const directory = mkdtempSync(join(tmpdir(), 'calibration-'));
