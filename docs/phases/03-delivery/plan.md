@@ -5,7 +5,7 @@
 | 工作流 | 顺序与检查 | 状态 |
 | --- | --- | --- |
 | A · 006 | A1 四事件、历史精度及重放 → A2 Token 汇总与用户去重，检查跨日与跨空间 | 固定与隔离验证通过，待评审、主网补证 |
-| B · 无新迁移 | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | [B1 #22](https://github.com/wanliqun/conflux-chain-analytics/pull/22) → [B2 #23](https://github.com/wanliqun/conflux-chain-analytics/pull/23) 待评审，金额待主网补证 |
+| B · 无新迁移 | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | [B1 #22](https://github.com/wanliqun/conflux-chain-analytics/pull/22) → [B2 #23](https://github.com/wanliqun/conflux-chain-analytics/pull/23) 已合入 `7726a1d`，USDT0 金额待主网补证 |
 | C · 008（如需） | C1 核实部署和路线 → C2 本地事件与查询，逐方向核对回执、金额及重复日志 | 研究中 |
 | 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | 进行中 |
 
