@@ -4,6 +4,7 @@
 
 |任务|本地交付与验证|状态|
 |---|---|---|
+|B4 校准|#38–#42 已合并。修正 VirtioFS 计数单位；[统一预算](meter.md)内测量 12/14 缺段|[#43](https://github.com/wanliqun/conflux-chain-analytics/pull/43) 78/78；[首小时](coverage.md) 783 次零失败，暂停续跑、SQL 和 HTTP 6/6 通过，仅空窗。|
 |B1 存量盘点|只读复用业务覆盖分段；验证缺口、方向、缺证和空库|[#39](https://github.com/wanliqun/conflux-chain-analytics/pull/39) [固定账本及临时库通过](coverage.md)，待实际副本|
 |B2 校准保护|验证跨流累计、限速、停机与重启；不启动主网|[#41](https://github.com/wanliqun/conflux-chain-analytics/pull/41) 72/72，含排他锚点跨午夜拒绝|
 |B3 校准定位|完整秒 UTC 映射 Core 和 eSpace；复用 B2 计量|[#42](https://github.com/wanliqun/conflux-chain-analytics/pull/42) 依赖 #41，先合 #41，再核对目标分支及差异。模拟边界和禁网失败重启不追加请求通过|
@@ -12,7 +13,7 @@
 |A1 Cross Space|Token 回填与增量、CFX 发起人；验证同窗去重、缺证、恢复|[#32](https://github.com/wanliqun/conflux-chain-analytics/pull/32) 27+1 通过，联合用户为合成同窗；[#36](https://github.com/wanliqun/conflux-chain-analytics/pull/36) CFX 自动登记 12/12|
 |A2 Meson|多资产持续同步；验证分段、历史单位与冲突|[#34](https://github.com/wanliqun/conflux-chain-analytics/pull/34) 65/65，23 段双资产，模拟前缀和追头通过|
 |A3 OFT|Plasma 双向增量登记；验证相邻窗、错误锚点和重放|[#35](https://github.com/wanliqun/conflux-chain-analytics/pull/35) 64/64，持久恢复、双向登记与 HTTP 通过|
-|B 覆盖|盘点可复用段、按实测列预算及停止条件；批准后逐流补缺复算|[#33](https://github.com/wanliqun/conflux-chain-analytics/pull/33) 校准申请待批，存量库未核对|
+|B 覆盖|盘点可复用段、按实测列预算及停止条件；批准后逐流补缺复算|[#33](https://github.com/wanliqun/conflux-chain-analytics/pull/33) 校准已批，存量版本待核，30 天预算另批|
 |C1 部署|Compose、角色、健康、进度、错误与恢复|[#37](https://github.com/wanliqun/conflux-chain-analytics/pull/37) 八服务解析，空库和旧 006 升级、冲突拒绝、角色及 HTTP 探针通过|
 |C2 Hub|核对六条 OpenAPI、口径与可运行示例|[#31](https://github.com/wanliqun/conflux-chain-analytics/pull/31) Swagger Parser、路径及必填参数 6/6，未接 Hub|
 

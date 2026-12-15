@@ -22,11 +22,14 @@ const duration = 6 * 3600_000;
 const checkpoint = 15 * 60_000;
 const file = (directory: string) => join(directory, 'calibration.json');
 
-export function checkVolume(directory: string) {
-  const volume = statfsSync(directory, {bigint: true});
-  if (volume.blocks <= 0n || volume.blocks * volume.bsize > 5n * 1024n ** 3n || volume.bavail * volume.bsize < 64n * 1024n ** 2n) {
+export function checkCapacity(volume: {blocks: bigint; bavail: bigint; frsize: bigint}) {
+  if (volume.frsize <= 0n || volume.blocks <= 0n || volume.blocks * volume.frsize > 5n * 1024n ** 3n || volume.bavail * volume.frsize < 64n * 1024n ** 2n) {
     throw new Error('calibration requires a dedicated volume capped at 5 GiB with at least 64 MiB free');
   }
+}
+
+export function checkVolume(directory: string) {
+  checkCapacity(statfsSync(directory, {bigint: true}));
 }
 
 export function initCalibration(directory: string) {
