@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { checkOftProof } from '../src/oft/proof.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -38,6 +40,39 @@ function fixture(failure = ''): OftReader {
     throw new Error('unsupported fixture method');
   }};
 }
+
+test('OFT proof checks real deployments without promoting empty windows or simulated peer evidence', async context => {
+  const directory = mkdtempSync(join(tmpdir(), 'cca-proof-'));
+  context.after(() => rmSync(directory, {recursive: true, force: true}));
+  const path = join(directory, 'ledger.jsonl');
+  const ledger = gunzipSync(readFileSync('docs/phases/03-delivery/oft-window.jsonl.gz')).toString();
+  writeFileSync(path, ledger);
+  const output = JSON.parse(execFileSync(process.execPath, ['dist/src/oft/replay.js', path, '162386980', '162387480', '--proof'],
+    {encoding: 'utf8'}));
+  assert.equal(output.stored, false);
+  assert.equal(output.proof.status, 'no_sample');
+  assert.deepEqual(output.proof.samples, []);
+  const records = new Map(ledger.trim().split('\n').map(line => {
+    const {method, params, result} = JSON.parse(line);
+    return [canonicalJson([method, params.slice(0, -1)]), result] as const;
+  }));
+  const window = await collectOftWindow(fixture(), 4n, 6n);
+  function proof(failure = '') {
+    return checkOftProof(window, (method, params) => {
+      if (params.at(-1) === '0x5' && method === failure) return hash(0n);
+      if (method === 'eth_call' && (params[0] as {data: string}).data === `0xbb0b6a53${word(30101n)}`) {
+        if (failure === 'missing') return undefined;
+        return hash(failure === 'changed' && params.at(-1) === '0x5' ? 2n : 1n);
+      }
+      return records.get(canonicalJson([method, params.slice(0, -1)]));
+    });
+  }
+  assert.equal(proof().status, 'candidate_only');
+  assert.deepEqual(proof().samples.map(sample => sample.amountLD), [sent.toString(), '11']);
+  for (const failure of ['missing', 'changed', 'eth_call', 'eth_getCode', 'eth_getStorageAt']) {
+    assert.throws(() => proof(failure), /OFT/);
+  }
+});
 
 async function review(): Promise<Review> {
   const payload = JSON.stringify(await collectOftWindow(fixture(), 4n, 6n));
