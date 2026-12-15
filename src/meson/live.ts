@@ -11,7 +11,7 @@ import { type CanonicalBlock, MESON_FIRST_BLOCK, MESON_FROM, MESON_RULE, POD, re
 
 const LIVE_MODE = 'meson-live-v1';
 export const LIVE_METHOD = 'single-archive-independent-receipts-v1';
-export type LiveConfig = {start: bigint; blocks: bigint; minBlocks: bigint; pollMs: number; requests: number; maxRuntimeMs: number; usdt0Units?: boolean; prefixEnd?: bigint};
+export type LiveConfig = {start: bigint; blocks: bigint; minBlocks: bigint; pollMs: number; requests: number; maxRuntimeMs: number; usdt0Units?: boolean; prefixEnd?: bigint; calibrationEnd?: bigint};
 
 export function readMesonLiveConfig(env: NodeJS.ProcessEnv): LiveConfig {
   function number(name: string, fallback: number | undefined, min: number, max: number) {
@@ -158,11 +158,17 @@ export async function runMesonCycle(db: pg.PoolClient, registrar: pg.PoolClient,
     ORDER BY s.end_block DESC LIMIT 1`, [POD, MESON_RULE, prefixEnd, config.start]);
   const priorEnd = tail ? BigInt(tail.end_block) : null;
   if (priorEnd !== null && priorEnd !== current) throw new Error(`Meson live checkpoint does not extend the existing tail ${priorEnd}`);
+  if (config.calibrationEnd && current > config.calibrationEnd) throw new Error('Meson checkpoint exceeds calibration end');
+  if (current === config.calibrationEnd) {
+    if (await registerPending(db, registrar, config.start)) return {state: 'registered_pending' as const};
+    return {state: 'calibrated' as const, end: String(current)};
+  }
   if (current === prefixEnd) {
     if (await registerPending(db, registrar, config.start)) return {state: 'registered_pending' as const};
     return {state: 'prefix_indexed' as const, end: String(current)};
   }
   const finalized = await readBlock(rpc, 'finalized', true);
+  if (config.calibrationEnd && config.calibrationEnd > BigInt(finalized.number)) throw new Error('Meson calibration end not finalized');
   const frozenEnd = frozen && current < BigInt(frozen.end_block) ? BigInt(frozen.end_block) : null;
   if (BigInt(finalized.number) < (prefixEnd ?? frozenEnd ?? current)) return {state: 'waiting_finality' as const};
   if (tail) {
@@ -171,8 +177,8 @@ export async function runMesonCycle(db: pg.PoolClient, registrar: pg.PoolClient,
   }
   // Do not reread old successful verification or acquire new work before resuming a committed segment's verification.
   if (await registerPending(db, registrar, config.start)) return {state: 'registered_pending' as const};
-  if (!prefixEnd && frozenEnd === null && BigInt(finalized.number) - current < config.minBlocks) return {state: 'waiting_finality' as const};
-  const limit = prefixEnd ?? BigInt(finalized.number);
+  if (!config.calibrationEnd && !prefixEnd && frozenEnd === null && BigInt(finalized.number) - current < config.minBlocks) return {state: 'waiting_finality' as const};
+  const limit = config.calibrationEnd ?? prefixEnd ?? BigInt(finalized.number);
   const end = frozenEnd ?? (current + config.blocks < limit ? current + config.blocks : limit);
   if (end > limit) throw new Error('Meson frozen range exceeds its approved boundary');
   const {rows: [quarantined]} = await db.query('SELECT 1 FROM analytics.meson_conflict WHERE first_block=$1 LIMIT 1', [current]);

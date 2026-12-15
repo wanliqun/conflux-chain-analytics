@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { calibration } from '../calibration.js';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import timers from 'node:timers/promises';
@@ -19,7 +20,8 @@ export class MesonRequestTimeout extends Error {
   }
 }
 
-export function requestMeson(endpoint: URL, id: number, query: Query, timeoutMs: number, signal?: AbortSignal) {
+export function requestMeson(endpoint: URL, id: number, query: Query, timeoutMs: number, signal?: AbortSignal,
+  received?: (bytes: number) => void) {
   signal?.throwIfAborted();
   const start = performance.now();
   const payload = JSON.stringify({jsonrpc: '2.0', id, ...query});
@@ -40,6 +42,7 @@ export function requestMeson(endpoint: URL, id: number, query: Query, timeoutMs:
       let bytes = 0;
       response.on('data', (chunk: Buffer) => {
         bytes += chunk.length;
+        received?.(bytes);
         if (bytes > BODY_LIMIT) finish(new MesonRpcError(query.method, 413, 'response size limit'));
         else chunks.push(chunk);
       });
@@ -125,6 +128,7 @@ export class LiveMesonRpc implements MesonRpc {
       }
       const remaining = Math.floor(this.remainingRuntimeMs());
       if (remaining < this.limits.timeoutMs) throw new MesonRunLimit('insufficient approved wall time for another Meson request');
+      await calibration?.reserve(this.endpoint.href, method, this.signal);
       const id = this.budget?.reserve(method, this.limits.timeoutMs) ?? this.sent + 1;
       this.sent++;
       if (this.budget && this.budget.status().remainingMs < this.limits.timeoutMs) {
@@ -136,20 +140,24 @@ export class LiveMesonRpc implements MesonRpc {
       measure.requests++;
       this.last = performance.now();
       let response: Awaited<ReturnType<typeof requestMeson>>;
+      let received = 0;
       try {
-        response = await requestMeson(this.endpoint, id, {method, params}, this.limits.timeoutMs, this.signal);
+        response = await requestMeson(this.endpoint, id, {method, params}, this.limits.timeoutMs, this.signal,
+          calibration ? bytes => {received = bytes;} : undefined);
       } catch (error) {
         measure.failures++;
         const status = rpcStatus(error);
         const outcome = status === 429 || status === -32005 ? 'rate_limit' : this.signal?.aborted ? 'aborted' :
           isRangeLimit(error) ? 'split' : error instanceof MesonRequestTimeout || transientMesonError(error) ? 'transient' : 'fatal';
         if (outcome === 'rate_limit') this.stopped = true;
+        calibration?.finish(received, true, outcome !== 'split');
         this.budget?.finish(id, outcome, status);
         throw error;
       }
       const finalized = method === 'eth_getBlockByNumber' && params[0] === 'finalized' && response.result &&
         typeof response.result === 'object' && 'number' in response.result && typeof response.result.number === 'string'
         ? response.result.number : undefined;
+      calibration?.finish(response.bytes, false);
       this.budget?.finish(id, 'ok', undefined, finalized);
       measure.bytes += response.bytes;
       return response.result as T;

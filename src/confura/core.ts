@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { calibration } from '../calibration.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import { CROSS_SPACE_CORE_ADDRESS, isCrossSpaceAddress, type ScanLog } from '../crossspace/decoder.js';
 
@@ -165,6 +166,7 @@ export class CoreRpc {
       const fields = {method, id, attempt, ...diagnostic};
       await this.options.beforeAttempt?.(fields, this.signal);
       this.signal?.throwIfAborted();
+      await calibration?.reserve(this.endpoint, method, this.signal);
       const started = performance.now();
       let response: Response | undefined;
       let raw: string | undefined;
@@ -196,6 +198,7 @@ export class CoreRpc {
       } else if (rpcFailure) {
         failure = rpcFailure;
       } else if (decoded) {
+        calibration?.finish(Buffer.byteLength(raw), false);
         return decoded.result;
       } else {
         failure = {category: 'permanent', message: 'returned invalid JSON-RPC response'};
@@ -203,6 +206,7 @@ export class CoreRpc {
       const details = {...fields, ...failure, httpStatus: response?.status,
         elapsedMs: Math.round(performance.now() - started), correlationIds: response && correlationIds(response.headers)};
       const retry = attempt < MAX_ATTEMPTS && (failure.category === 'transient' || failure.category === 'unknown' && !triedUnknown);
+      calibration?.finish(Buffer.byteLength(raw ?? ''), true, !retry && failure.category !== 'cursor');
       this.options.onFailure?.(details, retry);
       if (!retry) throw failure.category === 'transient' ? new CoreUnavailable(details) : new CoreRpcError(details);
       triedUnknown ||= failure.category === 'unknown';

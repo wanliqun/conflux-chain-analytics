@@ -37,7 +37,7 @@ function sameConfig(a: BudgetConfig, b: BudgetConfig) {
     a.prefixEnd === b.prefixEnd && a.usdt0Implementation === b.usdt0Implementation;
 }
 
-function writeState(file: string, state: State, create = false) {
+export function writeState(file: string, state: object, create = false) {
   const temporary = `${file}.${randomUUID()}.tmp`;
   const fd = openSync(temporary, 'wx', 0o600);
   try {

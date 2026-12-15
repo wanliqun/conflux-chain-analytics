@@ -1,5 +1,6 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {FinalizedCore} from '../confura/core.js';
+import {ReviewRequired} from '../calibration.js';
 import {createDatabasePool} from '../database.js';
 import {verifyCfxSegment} from './cfx-auto-review.js';
 
@@ -32,6 +33,7 @@ try {
     }
   }
 } catch (error) {
+  if (error instanceof ReviewRequired) throw error;
   if (!signal.aborted) {
     console.error(`CFX verification stopped: ${error instanceof Error ? error.message : 'unknown failure'}`);
     process.exitCode = 1;

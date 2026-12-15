@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { createDatabasePool } from './database.js';
+import { ReviewRequired } from './calibration.js';
 import { CfxStore } from './crossspace/store.js';
 import { readIndexConfig, runCfxIndex } from './crossspace/indexing.js';
 
@@ -52,6 +53,7 @@ try {
     client.removeListener('error', connectionLost);
   }
 } catch (error) {
+  if (error instanceof ReviewRequired) throw error;
   if (!stop.signal.aborted) {
     console.error(`Indexer stopped: ${error instanceof Error ? error.message : 'unknown error'}`);
     process.exitCode = 1;
