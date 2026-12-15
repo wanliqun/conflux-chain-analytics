@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-生产覆盖尚未建立。优先补齐 CFX 与 Token 同窗、发起人证据及按方向分段的 OFT 取证；生产资源、部署和两个真实 UTC 日切另行验收。[遗留事项](phases/02-core-analytics-mvp/acceptance.md#遗留事项与建议)
+12/15：本地索引、部署准备与交接已提交评审，见[各 PR 和组合验证](phases/04-production/plan.md)。下一步核对存量备份、审批 [#33 校准预算](https://github.com/wanliqun/conflux-chain-analytics/pull/33)，验证全局计量和停机条件后才可采集。30 天覆盖、真实同窗、部署与两个真实 UTC 日切尚未验收。

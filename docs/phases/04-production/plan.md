@@ -4,11 +4,13 @@
 
 |任务|本地交付与验证|状态|
 |---|---|---|
-|A1 Cross Space|Token 回填与增量、CFX 发起人；验证同窗去重、缺证、恢复|启动|
-|A2 Meson|多资产持续同步；验证分段、历史单位与冲突|启动|
-|A3 OFT|Plasma 双向增量登记；验证相邻窗、错误锚点和重放|启动|
-|B 覆盖|盘点可复用段、按实测列预算及停止条件；批准后逐流补缺复算|启动|
-|C1 部署|Compose、角色、健康、进度、错误与恢复；隔离验证新库及旧 006|启动|
-|C2 Hub|核对六条 OpenAPI、口径与可运行示例|启动|
+|A1 Cross Space|Token 回填与增量、CFX 发起人；验证同窗去重、缺证、恢复|[#32](https://github.com/wanliqun/conflux-chain-analytics/pull/32) 27+1 通过，联合用户为合成同窗；[#36](https://github.com/wanliqun/conflux-chain-analytics/pull/36) CFX 自动登记 12/12|
+|A2 Meson|多资产持续同步；验证分段、历史单位与冲突|[#34](https://github.com/wanliqun/conflux-chain-analytics/pull/34) 65/65，23 段双资产，模拟前缀和追头通过|
+|A3 OFT|Plasma 双向增量登记；验证相邻窗、错误锚点和重放|[#35](https://github.com/wanliqun/conflux-chain-analytics/pull/35) 64/64，持久恢复、双向登记与 HTTP 通过|
+|B 覆盖|盘点可复用段、按实测列预算及停止条件；批准后逐流补缺复算|[#33](https://github.com/wanliqun/conflux-chain-analytics/pull/33) 校准申请待批，存量库未核对|
+|C1 部署|Compose、角色、健康、进度、错误与恢复|[#37](https://github.com/wanliqun/conflux-chain-analytics/pull/37) 八服务解析，空库和旧 006 升级、冲突拒绝、角色及 HTTP 探针通过|
+|C2 Hub|核对六条 OpenAPI、口径与可运行示例|[#31](https://github.com/wanliqun/conflux-chain-analytics/pull/31) Swagger Parser、路径及必填参数 6/6，未接 Hub|
+
+12/15 本地组合检查：从 `2ec153c` 导出临时目录，叠加 `08472df`、`38a904f`、`57e8732`、`292acc4` 相对 `865f43a` 的差异文件，无同路径覆盖。Dockerfile 构建含单测通过，镜像 ID `7c156181f811`。禁外网临时 PG17 以生产角色迁移并离线播种，Meson 到排他块 162160037，冲突 0，OFT 两方向到 162170426，HTTP 角色可查进度。检查各进程入口存在，未启动真实采集。没有合并分支，不是发布镜像。
 
 冲刺目标：12/18 前核心同步，12/24 前部署及主要覆盖，12/27 前运行验收，12/31 前交付。新增主网读取、生产写库、部署分别等授权；未授权不执行。真实日切和长期观测在部署后进行。
