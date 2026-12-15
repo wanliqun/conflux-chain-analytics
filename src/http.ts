@@ -2,12 +2,14 @@ import { buildApp } from './app.js';
 import { CfxAnalyticsService } from './analytics/cfx-service.js';
 import { CrossSpaceUserService, TokenAnalyticsService } from './crossspace/service.js';
 import { MesonAnalyticsService } from './meson/service.js';
+import { OftAnalyticsService } from './oft/service.js';
 import { createDatabasePool } from './database.js';
 
 const pool = createDatabasePool('cca-http');
 const app = buildApp(() => pool.query('SELECT 1'), {
   analytics: new CfxAnalyticsService(pool), meson: new MesonAnalyticsService(pool),
   tokens: new TokenAnalyticsService(pool), crossSpaceUsers: new CrossSpaceUserService(pool),
+  oft: new OftAnalyticsService(pool),
 });
 app.addHook('onClose', () => pool.end());
 pool.on('error', (error) => {
