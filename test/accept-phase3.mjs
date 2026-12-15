@@ -35,6 +35,9 @@ async function crossSpace() {
     await owner.query(`INSERT INTO analytics.${table} (${columns}) SELECT ${columns}
       FROM jsonb_populate_recordset(NULL::analytics.${table}, $1)`, [JSON.stringify(rows)]);
   }
+  const scanned = inventory();
+  assert.ok(scanned.allCompletedCfxEpochs.length > 0);
+  assert.equal(scanned.cfx.effectiveSeconds, 0);
   const load = name => JSON.parse(readFileSync(`${phase1}/05-vertical-slice-acceptance/${name}.json`, 'utf8'));
   await registerCfxVerification(owner, load('core-reconciliation').review, load('prepare-evidence').prepared.dataVersion, 'Phase 1 I05');
   const token = unpack(`${phase3}/core-token.jsonl.gz`);
@@ -126,13 +129,33 @@ async function checkHttp() {
   assert.equal(roles.combined.metrics, null);
 }
 
+function inventory() {
+  return JSON.parse(execFileSync(process.execPath, ['dist/src/analytics/run-inventory.js', '2026-12-15T00:00:00Z'],
+    {env: {...process.env, DATABASE_URL: connection('http')}}));
+}
+
 try {
   await writer.connect();
   for (const table of ['cfx_checkpoint', 'cfx_raw_event', 'token_window', 'meson_checkpoint', 'oft_window']) {
     assert.equal((await owner.query(`SELECT 1 FROM analytics.${table} LIMIT 1`)).rowCount, 0, 'requires an empty test database');
   }
+  const empty = inventory();
+  assert.deepEqual(empty.allCompletedCfxEpochs, []);
+  assert.equal(empty.cfx.missingOrigins, null);
+  assert.equal(empty.plasma.inbound.gapSeconds, 2592000);
   await crossSpace();
   await bridges();
+  const report = inventory();
+  assert.ok(report.allCompletedCfxEpochs.length > 0);
+  assert.equal(report.cfx.effectiveSeconds, 288);
+  assert.equal(report.cfx.missingOrigins, '1');
+  assert.equal(report.tokens.effectiveSeconds, 0);
+  assert.equal(report.combined.gapSeconds, 2592000);
+  for (const asset of Object.values(report.meson)) {
+    assert.equal(asset.effectiveSeconds, 604800);
+    assert.equal(asset.versions.length, 23);
+  }
+  for (const route of Object.values(report.plasma)) assert.equal(route.effectiveSeconds, 379);
   await checkHttp();
 } finally {
   await writer.end();

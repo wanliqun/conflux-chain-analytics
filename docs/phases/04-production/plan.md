@@ -1,9 +1,13 @@
 # 交付计划
 
-2026-12-15 从 `865f43a` 并行启动。每项独立评审，记录专项测试和未验范围。
+2026-12-15 从 `865f43a` 并行启动。#30–#37 已合入 `a722398`，含 #32、#36 的评审修正。每项独立评审，记录专项测试和未验范围。
 
 |任务|本地交付与验证|状态|
 |---|---|---|
+|B1 存量盘点|只读复用业务覆盖分段；验证缺口、方向、缺证和空库|[固定账本及临时库通过](coverage.md)，待实际副本|
+|B2 校准保护|验证跨流累计、限速、停机与重启；不启动主网|开发中|
+|C3 部署演练|隔离 Compose 分权播种、HTTP 和重启恢复|开发中|
+|C4 运行日志|验证 HTTP 异常可定位且不泄漏配置|开发中|
 |A1 Cross Space|Token 回填与增量、CFX 发起人；验证同窗去重、缺证、恢复|[#32](https://github.com/wanliqun/conflux-chain-analytics/pull/32) 27+1 通过，联合用户为合成同窗；[#36](https://github.com/wanliqun/conflux-chain-analytics/pull/36) CFX 自动登记 12/12|
 |A2 Meson|多资产持续同步；验证分段、历史单位与冲突|[#34](https://github.com/wanliqun/conflux-chain-analytics/pull/34) 65/65，23 段双资产，模拟前缀和追头通过|
 |A3 OFT|Plasma 双向增量登记；验证相邻窗、错误锚点和重放|[#35](https://github.com/wanliqun/conflux-chain-analytics/pull/35) 64/64，持久恢复、双向登记与 HTTP 通过|
