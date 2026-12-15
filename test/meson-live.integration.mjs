@@ -5,7 +5,7 @@ import { MESON_LOCK } from '../dist/src/meson/indexing.js';
 import { runMesonCycle } from '../dist/src/meson/live.js';
 import { MesonAnalyticsService } from '../dist/src/meson/service.js';
 import { MESON_ESPACE_MAINNET_PROXY as PROXY, MESON_COMPLETION_TOPICS } from '../dist/src/meson/decoder.js';
-import { ERC20_TRANSFER, hex, MESON_END_BLOCK as START, MESON_FROM, MESON_TO, POD } from '../dist/src/meson/window.js';
+import { ERC20_TRANSFER, hex, MESON_FIRST_BLOCK, MESON_END_BLOCK as START, MESON_FROM, MESON_TO, POD, USDT0, USDT0_IMPLEMENTATION } from '../dist/src/meson/window.js';
 const owner = new pg.Pool({connectionString: process.env.CCA_TEST_MESON_OWNER});
 const indexer = new pg.Pool({connectionString: process.env.CCA_TEST_MESON_INDEXER});
 const verifier = new pg.Pool({connectionString: process.env.CCA_TEST_MESON_VERIFIER});
@@ -68,6 +68,70 @@ const historical = async () => {
   assert.deepEqual(body.metrics.map(m => m.count), ['56', '99']);
   assert.equal(body.quality.verification.segments.length, 23);
 };
+
+async function prefix() {
+  const end = MESON_FIRST_BLOCK;
+  const start = end - 3n;
+  const config = {...cfg, start, prefixEnd: end, blocks: 2n, minBlocks: 2n, usdt0Units: true};
+  const midnight = BigInt(Date.parse(MESON_FROM) / 1000);
+  const blockHash = height => height === end ? '0x948af594f70fe306464be7a16e67829b86dbdc93e12a4092780f489c844dc3af' : hash(height);
+  const time = height => midnight + height - end + (height === end ? 2n : 0n);
+  const word = address => hash(BigInt(address));
+  const operations = [start, end - 1n].map(height => {
+    const tx = hash(height + 100n);
+    const encoded = (BigInt(release) & ~(255n << 24n)) | (2n << 24n);
+    const log = {...fixtures[0].log, blockNumber: hex(height), blockTimestamp: hex(time(height)), blockHash: blockHash(height),
+      transactionHash: tx, topics: [topics[0], hash(encoded)]};
+    const transfer = {...log, address: USDT0, logIndex: '0x0', transactionLogIndex: '0x0', data: hash(amount(0n) - 1n),
+      topics: [ERC20_TRANSFER, word(PROXY), hash(999n)]};
+    return {log, receipt: {...fixtures[0].receipt, blockHash: log.blockHash, blockNumber: log.blockNumber,
+      transactionHash: tx, logs: [transfer, log]}};
+  });
+  const scans = [];
+  const source = {async read(method, params) {
+    if (method === 'eth_getBlockByNumber') {
+      const height = params[0] === 'finalized' ? end : BigInt(params[0]);
+      return {number: hex(height), hash: blockHash(height), timestamp: hex(time(height)), parentHash: blockHash(height - 1n),
+        transactions: operations.filter(row => row.log.blockNumber === hex(height)).map(row => row.log.transactionHash)};
+    }
+    if (method === 'eth_getLogs') {
+      const lower = BigInt(params[0].fromBlock), upper = BigInt(params[0].toBlock);
+      scans.push([lower, upper]);
+      return operations.map(row => row.log).filter(log => BigInt(log.blockNumber) >= lower && BigInt(log.blockNumber) <= upper);
+    }
+    if (method === 'eth_getTransactionReceipt') return operations.find(row => row.log.transactionHash === params[0]).receipt;
+    if (method === 'eth_call') return params[0].to === PROXY ? word(USDT0) : hash(6n);
+    if (method === 'eth_getStorageAt') {
+      if (params[0] === PROXY) return word('0xb4e1a2f4622ae30e7b70b7bbc00467cde289b71b');
+      return params[2] === hex(start) ? word(USDT0_IMPLEMENTATION) : hash(1n);
+    }
+    throw new Error(method);
+  }};
+  const first = await runMesonCycle(db, registrar, source, config);
+  assert.equal(first.registered, true);
+  assert.deepEqual(first.unresolved, []);
+  await assert.rejects(runMesonCycle(db, registrar, source, {...config, start: start - 1n}), /stream start is fixed/);
+  await assert.rejects(runMesonCycle(db, denied, source, config), error => error.code === '42501');
+  const offline = {read() {throw Error('finished prefix must not poll or reacquire');}};
+  assert.equal((await runMesonCycle(db, registrar, offline, config)).state, 'registered_pending');
+  assert.deepEqual(await runMesonCycle(db, registrar, offline, config), {state: 'prefix_indexed', end: String(end)});
+  assert.deepEqual(scans, [[start, start + 1n], [end - 1n, end - 1n]]);
+  const queryStable = async (from, to) => {
+    const utc = seconds => new Date(Number(seconds) * 1000).toISOString();
+    const params = new URLSearchParams({from: utc(from), to: utc(to), asset: USDT0});
+    const response = await fetch(`${origin}/v1/cross-chain/meson/assets/summary?${params}`);
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const proved = await queryStable(time(start), midnight - 1n);
+  assert.equal(proved.status, 'complete');
+  assert.equal(proved.metrics[0].encodedGross.raw, String(amount(0n)));
+  const changed = await queryStable(midnight - 1n, midnight);
+  assert.equal(changed.status, 'partial');
+  assert.equal(changed.metrics[0].encodedGross, null);
+  assert.equal(changed.quality.resolution.unresolvedAmountCount, '1');
+  assert.equal((await db.query('SELECT to_time FROM analytics.meson_segment WHERE end_block=$1', [end])).rows[0].to_time, String(midnight));
+}
 try {
   assert.equal((await db.query('SELECT pg_try_advisory_lock($1) AS acquired',[MESON_LOCK])).rows[0].acquired,true);
   await historical();
@@ -102,6 +166,9 @@ try {
   assert.equal((await query(format(3),format(4))).status,'unavailable');
   assert.equal((await db.query('SELECT count(*) FROM analytics.meson_verification')).rows[0].count,'26');
   assert.equal(receiptReads,3);
+  await prefix();
+  await historical();
+  assert.equal((await runMesonCycle(db, registrar, rpc, cfg)).state, 'waiting_finality');
 
   const admin = await owner.connect();
   try {

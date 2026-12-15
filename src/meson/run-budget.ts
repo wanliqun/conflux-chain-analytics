@@ -1,7 +1,7 @@
 import { createDatabasePool } from '../database.js';
 import { MESON_LOCK } from './indexing.js';
 import { DurableMesonBudget, initializeMesonBudget } from './live-budget.js';
-import { readMesonLiveConfig } from './live.js';
+import { mesonBudgetConfig, readMesonLiveConfig } from './live.js';
 
 const config = readMesonLiveConfig(process.env);
 const file = process.env.CCA_MESON_BUDGET_FILE;
@@ -9,7 +9,7 @@ const [command, note, ...extra] = process.argv.slice(2);
 if (!file || extra.length || !((command === 'init' || command === 'status') && !note || command === 'ack' && note)) {
   throw new Error('Usage: CCA_MESON_BUDGET_FILE=/persistent/path node dist/src/meson/run-budget.js init|status|ack "review note"');
 }
-const budgetConfig = {startBlock: config.start.toString(), maxRequests: config.requests, runtimeMs: config.maxRuntimeMs};
+const budgetConfig = mesonBudgetConfig(config);
 if (command === 'init') initializeMesonBudget(file, budgetConfig);
 if (command === 'ack') {
   const pool = createDatabasePool('cca-meson-budget');

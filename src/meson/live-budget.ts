@@ -6,7 +6,7 @@ import { ESPACE_ARCHIVE, MesonRpcError, type ReadMethod } from './rpc.js';
 type Phase = 'catchup' | 'continuous';
 type Outcome = 'ok' | 'split' | 'transient' | 'rate_limit' | 'aborted' | 'fatal';
 type Attempt = {id: number; method: ReadMethod; phase: Phase; at: number};
-export type BudgetConfig = {startBlock: string; maxRequests: number; runtimeMs: number};
+export type BudgetConfig = {startBlock: string; maxRequests: number; runtimeMs: number; prefixEnd?: string; usdt0Implementation?: string};
 interface State {
   version: 1;
   endpoint: string;
@@ -33,7 +33,8 @@ function integer(value: unknown, minimum = 0): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum;
 }
 function sameConfig(a: BudgetConfig, b: BudgetConfig) {
-  return a.startBlock === b.startBlock && a.maxRequests === b.maxRequests && a.runtimeMs === b.runtimeMs;
+  return a.startBlock === b.startBlock && a.maxRequests === b.maxRequests && a.runtimeMs === b.runtimeMs &&
+    a.prefixEnd === b.prefixEnd && a.usdt0Implementation === b.usdt0Implementation;
 }
 
 function writeState(file: string, state: State, create = false) {
@@ -134,7 +135,7 @@ export class DurableMesonBudget {
     }
   }
 
-  stop(reason: 'signal' | 'budget' | 'transient' | 'rate_limit' | 'blocked' | 'fatal') {
+  stop(reason: 'signal' | 'budget' | 'transient' | 'rate_limit' | 'blocked' | 'fatal' | 'prefix_indexed') {
     this.commit({...this.state, block: reason === 'fatal' ? this.state.block ?? 'fatal' : this.state.block,
       stop: {reason, at: this.time()}});
   }
