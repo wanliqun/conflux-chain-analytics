@@ -29,7 +29,8 @@ const encode = (value: bigint) => `0x${value.toString(16)}`;
 
 type Failure = 'transient' | 'unknown' | 'cursor' | 'rate-limit' | 'permanent' | 'canonical';
 type CoreReadMethod = 'cfx_getStatus' | 'cfx_epochNumber' | 'cfx_getBlockByEpochNumber' |
-  'cfx_scanLogs' | 'cfx_getBlockByBlockNumber';
+  'cfx_scanLogs' | 'cfx_getBlockByBlockNumber' | 'cfx_getTransactionByHash' | 'cfx_getTransactionReceipt' |
+  'cfx_getLogs' | 'cfx_call' | 'eth_call' | 'eth_getBlockByNumber' | 'eth_chainId';
 
 export interface CoreRpcAttempt {
   method: string;
@@ -141,7 +142,7 @@ function rpcEnvelope(raw: string, method: string, id: number) {
     message: safeText(error.message, 512), data: safeData(error.data)}};
 }
 
-class CoreRpc {
+export class CoreRpc {
   private id = 0;
   private readonly endpoint: string;
   readonly sourceId: string;

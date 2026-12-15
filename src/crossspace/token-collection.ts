@@ -41,6 +41,8 @@ export function verifyTokenScan(input: TokenWindow) {
   if (seen.size !== inventory.size) throw new Error('token receipt inventory incomplete');
 }
 
+export class TokenWindowTooDense extends Error {}
+
 interface CoreReader {
   read<Result>(method: 'cfx_getStatus' | 'cfx_epochNumber' | 'cfx_getBlockByEpochNumber' | 'cfx_getLogs' | 'cfx_getTransactionReceipt',
     params: unknown[]): Promise<Result>;
@@ -78,7 +80,7 @@ export async function collectTokenWindow(reader: CoreReader, first: bigint, end:
     return logs;
   }
   const full = await scan(first, end);
-  if (full.length > 48) throw new Error('narrow token window to at most 48 events');
+  if (full.length > 48) throw new TokenWindowTooDense('narrow token window to at most 48 events');
   const middle = (first + end) / 2n;
   const split = middle === first ? await scan(first, end) : [...await scan(first, middle), ...await scan(middle, end)];
   if (!isDeepStrictEqual(full, split)) throw new Error('token split scan mismatch');

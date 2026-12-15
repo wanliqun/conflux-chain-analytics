@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {fillOrigins, syncToken} from '../dist/src/crossspace/sync.js';
 import {test} from 'node:test';
 import SwaggerParser from '@apidevtools/swagger-parser';
 import Ajv from 'ajv';
@@ -98,6 +100,17 @@ test('isolated PostgreSQL and real loopback HTTP: immutable review, partial over
   assert.equal((await summary('users')).cfx.metrics.unknownSourceEvents, '1');
   const wrong = {...origin, logIndex: '0x1'};
   await assert.rejects(registerOrigin(owner, wrong, prepareOrigin(wrong).dataVersion, reference), /does not match/);
+  const receipt = {...origin.receipt, index: '0x0', from: '0x' + '1'.repeat(40)};
+  const rpc = {async call(method, params) {
+    assert.deepEqual(params, [origin.transaction.hash]);
+    if (method === 'cfx_getTransactionByHash') return origin.transaction;
+    assert.equal(method, 'cfx_getTransactionReceipt');
+    return receipt;
+  }};
+  await assert.rejects(fillOrigins(owner, rpc, 99n, 101n), /disagree/);
+  receipt.from = origin.transaction.from;
+  assert.equal(await fillOrigins(owner, rpc, 99n, 101n), 1);
+  assert.equal(await fillOrigins(owner, {}, 99n, 101n), 0);
   for (let replay = 0; replay < 2; replay++) await registerOrigin(owner, origin, prepareOrigin(origin).dataVersion, reference);
   const users = await summary('users');
   assert.equal(users.cfx.metrics.unknownSourceEvents, '0');
@@ -136,4 +149,43 @@ test('isolated PostgreSQL and real loopback HTTP: immutable review, partial over
   assert.deepEqual(legacy.quality.verification, []);
   assert.equal(legacy.assets, null);
   assert.equal((await summary('users')).combined.metrics, null);
+  const entries = gunzipSync(readFileSync('docs/phases/03-delivery/core-token.jsonl.gz')).toString().trim().split('\n').map(JSON.parse);
+  const ledger = {async call(method, params) {
+    const entry = entries.find(item => item.method === method && JSON.stringify(params) === JSON.stringify(item.params));
+    assert.ok(entry, `unrecorded ${method}`);
+    return entry.result;
+  }};
+  const result = await syncToken(owner, ledger, {}, 70683492n, 70683493n);
+  assert.equal(result.count, 1);
+  assert.equal((await owner.query('SELECT facts FROM analytics.token_window WHERE data_version=$1', [result.dataVersion])).rows[0].facts[0].decimals, 6);
+  assert.equal(await syncToken(owner, {}, {}, 70683492n, 70683493n), null);
+  const second = {async call(method, params) {
+    assert.equal(method, 'cfx_getBlockByEpochNumber');
+    return {height: params[0], timestamp: '0x1'};
+  }};
+  assert.equal(await syncToken(owner, second, {}, 200n, 201n, true), null);
+  await assert.rejects(syncToken(owner, second, {}, 200n, 201n), /complete second/);
+  for (const [first, follow] of [[300, false], [400, true]]) {
+    const scans = [];
+    let denseEpoch = first;
+    const dense = {async call(method, params) {
+      if (method === 'cfx_getLogs') {
+        const {fromEpoch, toEpoch} = params[0];
+        scans.push([Number(fromEpoch), Number(toEpoch) + 1]);
+        return Number(fromEpoch) <= denseEpoch && denseEpoch <= Number(toEpoch)
+          ? Array(49).fill({epochNumber: String(denseEpoch)}) : [];
+      }
+      if (method === 'cfx_getBlockByEpochNumber' && params[0] !== '0x0') {
+        const epoch = Number(params[0]);
+        const time = epoch >= first && epoch < first + 3 ? first : epoch;
+        return {...pivot(epoch), height: params[0], timestamp: pivot(time).timestamp};
+      }
+      return ledger.call(method, params);
+    }};
+    const sync = () => syncToken(owner, dense, {}, BigInt(first), BigInt(first + 4), follow);
+    await assert.rejects(sync(), /event limit exceeded within one second/);
+    assert.deepEqual(scans, [[first, first + 4], [first, first + 3]]);
+    denseEpoch = first + 3;
+    assert.equal((await sync()).end, String(first + 3));
+  }
 });
