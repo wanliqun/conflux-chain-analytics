@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
 import { readSnapshot } from '../dist/src/analytics/snapshot.js';
 import { CfxAnalyticsService } from '../dist/src/analytics/cfx-service.js';
+import { verifyCfxSegment } from '../dist/src/analytics/cfx-auto-review.js';
 import {
   prepareCfxVerification, registerCfxVerification, snapshotCfxVerification, stableCfxReviewKind,
 } from '../dist/src/analytics/cfx-verification.js';
@@ -130,6 +131,34 @@ async function simulated() {
 test('I04-T01 Analytics and controlled verification on PostgreSQL', {timeout: 30000}, async t => {
   const {rows: [env]} = await reader.query('SHOW server_version');
   t.diagnostic(`PostgreSQL ${env.server_version}, Node ${process.version}`);
+
+  await t.test('automatic stable review recomputes I03 from raw events and skips completed segments', async () => {
+    await reset();
+    const first = BigInt(historical.lower.at.epoch);
+    const end = BigInt(historical.upper.at.epoch);
+    const anchors = [...Object.values(historical.lower), ...Object.values(historical.upper)];
+    const core = {finalizedEpoch: end, async pivotAt(epoch) {
+      const value = anchors.find(item => BigInt(item.epoch) === epoch);
+      assert.ok(value);
+      return {...value, epoch, timestamp: BigInt(value.timestamp)};
+    }};
+    assert.equal(await verifyCfxSegment(migrator, core, first), null);
+    await assert.rejects(verifyCfxSegment(migrator, core, first, end), /completed checkpoints/);
+    await fixed();
+    await assert.rejects(verifyCfxSegment(migrator, core, first, end + 1n), /not finalized/);
+    await migrator.query(`UPDATE analytics.cfx_checkpoint SET next_cursor = jsonb_set(next_cursor, '{lastEvent}', '"missing:9"')`);
+    await assert.rejects(verifyCfxSegment(migrator, core, first, end), /terminal event/);
+    await migrator.query('UPDATE analytics.cfx_checkpoint SET next_cursor = $1', [fixture.checkpoints[0].next_cursor]);
+    await migrator.query('UPDATE analytics.cfx_fact SET amount_drip = amount_drip + 1');
+    await assert.rejects(verifyCfxSegment(migrator, core, first, end), /independent CFX calculation/);
+    assert.equal((await analytics.summary(historicalQuery)).status, 'unavailable');
+    await migrator.query('UPDATE analytics.cfx_fact SET amount_drip = amount_drip - 1');
+    const result = await verifyCfxSegment(migrator, core, first, end);
+    assert.deepEqual(result.resolution, {resolved: 2, rawOnly: 39, unresolved: 0});
+    assert.equal((await analytics.summary(historicalQuery)).status, 'complete');
+    assert.equal(await verifyCfxSegment(migrator, {finalizedEpoch: end}, first, end), null);
+    assert.equal((await reader.query('SELECT count(*) FROM analytics.cfx_verification')).rows[0].count, '1');
+  });
 
   await t.test('I01/I03 facts produce exact negative net, pivot day and traceable samples only after verification', async () => {
     await reset();

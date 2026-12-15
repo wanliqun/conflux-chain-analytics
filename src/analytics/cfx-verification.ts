@@ -198,7 +198,8 @@ async function review(db: DbReader, input: CfxReviewInput, kind: ReviewEvidence[
   const {rows} = await db.query<{
     block_hash: string; log_index: string; epoch: string; tx_hash: string; tx_log_index: string;
     physical_timestamp: string | null; raw_log: unknown; parse_status: string; parse_error: string | null;
-    fact: {event_timestamp: string; pivot_hash: string} | null;
+    fact: {event_timestamp: string; pivot_hash: string; event_name: string; amount_drip: string;
+      source_address: string; destination_address: string} | null;
   }>(`
     SELECT e.*, CASE WHEN f.block_hash IS NOT NULL THEN
       to_jsonb(f) || jsonb_build_object('event_timestamp', f.event_timestamp::text, 'amount_drip', f.amount_drip::text)
