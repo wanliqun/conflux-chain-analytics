@@ -4,6 +4,7 @@
 
 |任务|本地交付与验证|状态|
 |---|---|---|
+|B6 非空同窗|复用 #44 Token 段，续采 CFX、补发起人、独立核算金额和地址|`7632dfb` [隔离库实测](coverage.md)：4 小时真实 HTTP 3/3 complete，SQL 一致；不代表 3 天或生产验收|
 |B4 校准|#38–#42 已合并。修正 VirtioFS 计数单位；[统一预算](meter.md)内测量 12/14 缺段|[#43](https://github.com/wanliqun/conflux-chain-analytics/pull/43) 78/78；[首小时](coverage.md) 783 次零失败，暂停续跑、SQL 和 HTTP 6/6 通过，仅空窗。|
 |B1 存量盘点|只读复用业务覆盖分段；验证缺口、方向、缺证和空库|[#39](https://github.com/wanliqun/conflux-chain-analytics/pull/39) [固定账本及临时库通过](coverage.md)，待实际副本|
 |B2 校准保护|验证跨流累计、限速、停机与重启；不启动主网|[#41](https://github.com/wanliqun/conflux-chain-analytics/pull/41) 72/72，含排他锚点跨午夜拒绝|
