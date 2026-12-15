@@ -148,6 +148,10 @@ test('I04-T01 Analytics and controlled verification on PostgreSQL', {timeout: 30
     await assert.rejects(verifyCfxSegment(migrator, core, first, end + 1n), /not finalized/);
     await migrator.query(`UPDATE analytics.cfx_checkpoint SET next_cursor = jsonb_set(next_cursor, '{lastEvent}', '"missing:9"')`);
     await assert.rejects(verifyCfxSegment(migrator, core, first, end), /terminal event/);
+    for (const [start, stop] of [[first + 1n, end], [first, end - 1n], [first + 1n, end - 1n]]) {
+      await assert.rejects(verifyCfxSegment(migrator, core, start, stop), /terminal event/);
+    }
+    assert.equal((await reader.query('SELECT count(*) FROM analytics.cfx_verification')).rows[0].count, '0');
     await migrator.query('UPDATE analytics.cfx_checkpoint SET next_cursor = $1', [fixture.checkpoints[0].next_cursor]);
     await migrator.query('UPDATE analytics.cfx_fact SET amount_drip = amount_drip + 1');
     await assert.rejects(verifyCfxSegment(migrator, core, first, end), /independent CFX calculation/);

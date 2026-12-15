@@ -99,7 +99,7 @@ async function reviewGap(pool: pg.Pool, start: bigint, target: bigint) {
     }
     const {rows: missing} = await client.query(`
       SELECT 1 FROM analytics.cfx_checkpoint c
-      WHERE c.scan_completed AND c.first_epoch >= $1 AND c.last_epoch < $2
+      WHERE c.scan_completed AND c.last_epoch >= $1 AND c.first_epoch < $2 AND $1 < $2
         AND c.next_cursor->>'lastEvent' IS NOT NULL AND NOT EXISTS (
           SELECT 1 FROM analytics.cfx_raw_event e
           WHERE e.block_hash = split_part(c.next_cursor->>'lastEvent', ':', 1)
