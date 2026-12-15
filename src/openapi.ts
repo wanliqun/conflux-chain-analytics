@@ -1,5 +1,6 @@
 import { mesonAssetPath, mesonPath, mesonSchemas } from './meson/openapi.js';
 import { crossSpacePaths, crossSpaceSchemas } from './crossspace/openapi.js';
+import { oftPath, oftSchemas } from './oft/openapi.js';
 
 const unsigned = {type: 'string', pattern: '^(0|[1-9][0-9]*)$'};
 const hash = {type: 'string', pattern: '^0x[0-9a-f]{64}$'};
@@ -22,6 +23,7 @@ export const openApiDocument = {
   },
   paths: {
     ...crossSpacePaths,
+    '/v1/cross-chain/usdt0/summary': oftPath,
     '/v1/cross-chain/meson/summary': mesonPath,
     '/v1/cross-chain/meson/assets/summary': mesonAssetPath,
     '/v1/cross-space/cfx/summary': {
@@ -46,6 +48,7 @@ export const openApiDocument = {
     schemas: {
       ...mesonSchemas,
       ...crossSpaceSchemas,
+      ...oftSchemas,
       Error: {
         type: 'object', additionalProperties: false, required: ['error'], properties: {
           error: {

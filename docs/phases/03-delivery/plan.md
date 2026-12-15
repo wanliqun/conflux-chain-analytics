@@ -4,12 +4,30 @@
 
 | 工作流 | 顺序与检查 | 状态 |
 | --- | --- | --- |
-| A · 006 | A1 四事件、历史精度及重放 → A2 Token 汇总与用户去重，检查跨日与跨空间 | 固定与隔离验证通过，待评审、主网补证 |
+| A · 006 | A1 四事件、历史精度及重放 → A2 Token 汇总与用户去重，检查跨日与跨空间 | [#24](https://github.com/wanliqun/conflux-chain-analytics/pull/24) 已合并，Core 六位样本通过，不代表其他方向 |
 | B · 无新迁移 | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | [B1 #22](https://github.com/wanliqun/conflux-chain-analytics/pull/22) → [B2 #23](https://github.com/wanliqun/conflux-chain-analytics/pull/23) 已合入 `7726a1d`，USDT0 金额待主网补证 |
-| C · 008（如需） | C1 核实部署和路线 → C2 本地事件与查询，逐方向核对回执、金额及重复日志 | 研究中 |
-| 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | 进行中 |
+| C · 007 | [USDT0 本地收发](usdt0.md) 按方向检查 peer、回执、金额及重复日志 | 合成窗口联测通过，尚无主网核验路线 |
+| 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | #25 同步 main 后隔离联测通过，主网第 16 次停读 |
 
 目标：12 月 19 日前完成 A/B 核心，22 日前综合交付。30 天生产覆盖单独验收。见 [设计](design.md)。
+
+## 12 月 15 日联合检查
+
+禁外网 Node 24.23.0 构建与测试 63/63；同一空 PostgreSQL 17 按序应用 001–007。`test/cross-space.integration.mjs`、`test/oft.integration.mjs` 使用合成窗口验证受控登记、幂等、冲突失效及回环 HTTP；`test/meson-delivery.integration.mjs` 对照 I07 主网历史账本。运行 `dist/src/http.js`，六个 GET 均通过真实 HTTP 和 OpenAPI 响应检查。固定 12 月 3–10 日查询中 PoD 完整、Meson USDT0 金额缺证；隔离库的 Cross Space 和 OFT 没有该窗覆盖，按预期不可用。不等于六路均有真实主网业务数据。
+
+## 主网小窗
+
+2026-12-15 已授权。仅 `https://main.confluxrpc.com`（Core）及 `https://evm.confluxrpc.com`（eSpace）。总计不超过 630 次、30 分钟，串行、请求起点间隔至少 1.05 秒，单次超时 8 秒，不批量。含链身份、finalized、失败与重试，重启沿用累计预算；限流、来源或证据冲突即停。只读公开链数据，本地账本与隔离库核验，不操作生产。
+
+- A 最多 300 次：Core 固定样本与最多 2,048 epoch 小窗，日志、区块、交易、回执、历史合约和单位；eSpace 单位须证明对应区块，不以最新值替代。
+- B 最多 230 次：仅补查 54 笔既有 USDT0 的规范区块、精度与代理实现，不重扫七日。
+- C 最多 100 次：eSpace 候选日志、部署版本、peer、单位和交易回执；每个取证窗最多 500 块、8 条完成事件。只发布通过核验的方向。
+
+12 月 15 日首轮 A/B/C 用量 9/7/0。A：Core `[70683492,70683493)`，固定六位样本回执第 5 条日志与历史精度复算 `2000000 / 10^6 = 2`，两个跨空间地址。空 PostgreSQL 17 重复登记两次，真实 HTTP Token 与 User 分项一致；没有同期 CFX 覆盖，联合用户不可用。仅单 epoch，不作多段完整性证明。本地 A 账本 SHA256 `317864cb2cdd40f9a71239f537beb35d1ff2bf30f2c1ab500cf125b42c327616`。
+
+B：eSpace 块 161983335 规范哈希、精度 6 与 Meson 实现匹配，但 USDT0 的 EIP-1967 实现为 `0xe7cd86e13ac4309349f30b3435a9d337750fc82d`，不是候选 `0x2346d88699182f7c15cbfaa6e8824995eafab67a`。本地 B 账本 SHA256 `e7a142fa456d2b65063c3c2bb87c971668f07dbdeb3b718206fbc159bcc8a0d8`。按冲突即停规则中止，不替换白名单，不发布金额；须独立确认历史实现及有效区间。C 未启动。
+
+生产 30 天按各流已核验截止点向前分段回填，增量从相同边界续接。部署前确认归档保留、限流、分角色权限、实际缺口、两次 UTC 日切和恢复；先用小窗实测估算回填工期。生产配置、部署与回填均未授权。
 
 ## A · Cross Space Token 与用户
 
