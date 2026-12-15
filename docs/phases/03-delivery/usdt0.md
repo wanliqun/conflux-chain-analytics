@@ -10,6 +10,10 @@
 
 ## 小窗与查询
 
+用 `node dist/src/oft/replay.js LEDGER.jsonl FIRST_BLOCK END_EXCLUSIVE --proof` 离线核对，不连接数据库。除事件重放外，账本需含首块、末块及每个事件块的 Token/OFT 代理和实现代码、实现槽、`token()`、`endpoint()`、`eid()`、`oftVersion()`、本地和共享精度、转换率，以及各对端 `peers(eid)`。按 [#26 固定账本](oft-window.jsonl.gz) 锁定部署，缺证或不符则失败。仅核对这些块，不推断连续部署期。
+
+解压上述账本，传入 `162386980 162387480 --proof` 应返回 `no_sample`。有事件时只返回 `candidate_only` 及分方向样本，仍须独立确认对端 chain ID、EID、peer 和有效区间，不自动登记。
+
 `collectOftWindow` 仅接受注入的只读来源。单次最多 500 个 block、8 个候选事件；校验主网身份、finalized、UTC 整秒边界、日志分段、交易和回执。`storeOftWindow` 保存候选并返回 SHA-256。索引和 HTTP 角色均不能写 `oft_review`。核验者按窗口版本、方向、对端 EID 登记，附本地样本交易及独立证据包 SHA-256。该包须保留上述部署、历史状态、原始调用、对端映射和复算过程。同范围不同版本阻断原登记。只有至少一个同路线同单位的登记窗口实际包含指定样本，才允许统计该方向。
 
 `GET /v1/cross-chain/usdt0/summary?from=2026-12-03T00:00:00Z&to=2026-12-04T00:00:00Z`。`complete` 只针对列出的路线方向。没有已核验路线时返回 `unavailable` 和 `no_verified_route`。已有 Phase 2 Meson 七日账本没有 OFT 完成事件，不能作为发布样本。
