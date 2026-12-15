@@ -8,6 +8,21 @@ Node 24 标准构建 79/79。静态 PG17 校准库截止 12/15 UTC 00:00，续�
 
 随后复用 #33 账本，Core 排他锚点高度与哈希一致，Token 新增 12/14 UTC `[01:00,04:00)` 六段。累计 1067 次，`cfx_epochNumber` 一次失败后恢复。日志计数与 SQL 汇总 `token_window.facts` 均为 49 条，八段 `[162265694,162280918)`。再次盘点 3 天：Token 有效 14400 秒、缺 244800 秒、缺历史单位 0；共同覆盖仍 3600 秒。尚未完成非空同窗联合用户复算。
 
+## B6 · Cross Space 非空同窗复算
+
+12/15 UTC 10:22–10:31，沿用 #33 账本、隔离 PostgreSQL 17 和 #43 采集镜像。复用 #44 的 8 个 Token 段及 CFX 首小时，按 `cfx → verify → origin` 续采 `[162269447,162280918)`，批长上限 1024。新增 12 个完成检查点、12 个核验段，resolved 58、rawOnly 587、unresolved 0。三步分别新增 177、157、126 次请求，无新增失败。全局累计 1527 次，含此前 Token 失败 1 次，无 pending 或 stopped。
+
+停写后使用 `7632dfb` 对应的 #44 构建和只读角色，实际请求 `/v1/cross-space/{cfx,tokens,users}/summary`，`from=2026-12-14T00:00:00Z&to=2026-12-14T04:00:00Z`。三路均 200 complete。该隔离库的 Cross Space 事实仅含此窗 `[162265694,162280918)`。独立 SQL 按 `cfx_fact` 正值 Call、Withdraw 和 `token_window.facts` 展开后按资产、方向、精度分组，计数与原始金额均与 HTTP 一致。
+
+|资产|Core → eSpace 次数 / 原始量|eSpace → Core 次数 / 原始量|
+|---|---:|---:|
+|CFX（Drip）|55 / 8149833602239394942487|3 / 1001811268189780100137|
+|`core:0x8b8689c7f3014a4d86e4d1d0daaf74a47f5e0f27`（18 位）|2 / 14055722085513565342|47 / 175286359815390859877|
+
+按块哈希和日志序号关联 `cfx_call_origin`，55/55 Call 有发起人。Call 取 Core 发起人和 eSpace 目的地址，Withdraw 取 eSpace 来源和 Core 目的地址，保留空间前缀。与 Token 端点 `UNION ALL` 后分别对来源、目的及两者并集计 distinct，三组与 users 指标一致：CFX 11/11/21，Token 2/2/2，联合 12/12/21。两类地址有重叠，不能相加；未知来源与目的事件均为 0。
+
+`run-inventory.js 2026-12-15T00:00:00Z 3`：CFX、Token、共同覆盖均为 partial，有效 14400 秒，缺 244800 秒；缺发起人和缺历史单位均为 0。未验证本窗之外的业务、生产环境或持续运行。
+
 ## 原 30 天测算（仅存档）
 
 截止点 T 为授权的 UTC 整秒且两链均已 finalized。对 `[T−30天,T)` 与各流有效段取差集，按边界补证。先恢复持久库与账本副本，核对链、合约、块哈希、版本、冲突及缺口。旧库是否留存尚未知；不能从报告直接扣减请求。以 [Phase 2 成本](../02-core-analytics-mvp/acceptance.md)、[Phase 3 固定范围](../03-delivery/acceptance.md)及[账本记录](../03-delivery/plan.md)为依据。
