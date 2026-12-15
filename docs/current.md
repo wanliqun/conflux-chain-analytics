@@ -1,7 +1,7 @@
 # Current
 
 - Phase: [03 · Q4 Delivery](phases/03-delivery/spec.md)
-- Activity: Cross Space、Meson、USDT0 并行实施 · [设计](phases/03-delivery/design.md) · [计划](phases/03-delivery/plan.md)
+- Activity: [综合验收与生产覆盖准备](phases/03-delivery/acceptance.md) · [计划](phases/03-delivery/plan.md)
 
 ## Context
 
@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-Phase 2 已按修订范围验收并合并。[验收记录](phases/02-core-analytics-mvp/acceptance.md)。Phase 3 #22–#26 已合并。Core 六位样本及 [Meson 历史实现补证](phases/03-delivery/plan.md#恢复核验)通过。按 [#27](https://github.com/wanliqun/conflux-chain-analytics/pull/27) → [Plasma 双向小窗](phases/03-delivery/usdt0.md#plasma-双向小窗) 人工验收；未执行生产登记。
+Phase 2 已按修订范围验收并合并。[验收记录](phases/02-core-analytics-mvp/acceptance.md)。Phase 3 #22–#28 已合并。基于 `3136ded` 的运行镜像同库验收通过，待人工确认[阶段交付范围和 30 天方案](phases/03-delivery/acceptance.md)。未执行生产操作。
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-LayerZero 仅核验 Plasma 两个方向的 126 块，不能外推 30 天。CFX 固定窗后段缺证，仍返回 `partial`／`unavailable`；两个真实 UTC 日切及生产契约、权限、预算留给发布验收。[遗留事项](phases/02-core-analytics-mvp/acceptance.md#遗留事项与建议)
+生产覆盖尚未建立。优先补齐 CFX 与 Token 同窗、发起人证据及按方向分段的 OFT 取证；生产资源、部署和两个真实 UTC 日切另行验收。[遗留事项](phases/02-core-analytics-mvp/acceptance.md#遗留事项与建议)

@@ -1,6 +1,6 @@
 # CC-03 · USDT0 本地收发
 
-2026-12-15：仅 [Plasma 双向小窗](#plasma-双向小窗) 已通过主网样本和隔离验证，待人工验收。其余方向未核验。
+2026-12-15：仅 [Plasma 双向小窗](#plasma-双向小窗) 已通过主网样本和隔离验证，已合入 [#28](https://github.com/wanliqun/conflux-chain-analytics/pull/28)。其余方向未核验。
 
 [LayerZero](https://docs.layerzero.network/v2/deployments/chains/conflux) 和 [USDT0](https://docs.usdt0.to/technical-documentation/deployments) 列出 Conflux eSpace 主网 chain ID 1030、EID 30212。[部署审计](https://raw.githubusercontent.com/GuardianAudits/Audits/main/USDT0/2025-11-10_USDT0_CNHT0_Conflux_Deployment.pdf) 的候选 Token 为 `0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff`，OFT 为 `0xc57efa1c7113d98bda6f9f249471704ece5dd84a`。仅后者的 [IOFT](https://github.com/LayerZero-Labs/devtools/blob/4973ba8bef7b0fdf7268469abea3ea50dbd4bbd8/packages/oft-evm/contracts/interfaces/IOFT.sol) 完成事件为候选。
 

@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | A · 006 | A1 四事件、历史精度及重放 → A2 Token 汇总与用户去重，检查跨日与跨空间 | [#24](https://github.com/wanliqun/conflux-chain-analytics/pull/24) 已合并，Core 六位样本通过，不代表其他方向 |
 | B · 无新迁移 | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | #22、#23、[历史金额补证 #26](https://github.com/wanliqun/conflux-chain-analytics/pull/26) 已验收合并 |
-| C · 007 | [USDT0 本地收发](usdt0.md) 按方向检查 peer、回执、金额及重复日志 | #25 已合并；[#27](https://github.com/wanliqun/conflux-chain-analytics/pull/27) → [Plasma 双向小窗](usdt0.md#plasma-双向小窗) 待验收 |
-| 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | 隔离联测通过，主网累计 310/630 |
+| C · 007 | [USDT0 本地收发](usdt0.md) 按方向检查 peer、回执、金额及重复日志 | #25、[#27](https://github.com/wanliqun/conflux-chain-analytics/pull/27)、[Plasma 双向 #28](https://github.com/wanliqun/conflux-chain-analytics/pull/28) 已合入 `3136ded` |
+| 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | [同库验收](acceptance.md) 12/12 通过，主网累计 310/630，待阶段验收 |
 
 目标：12 月 19 日前完成 A/B 核心，22 日前综合交付。30 天生产覆盖单独验收。见 [设计](design.md)。
 
