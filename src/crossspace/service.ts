@@ -76,12 +76,20 @@ interface WindowRow {
 }
 
 async function readTokens(client: pg.PoolClient, request: Interval) {
+  const uncontested = `NOT EXISTS (
+    SELECT 1 FROM analytics.token_window AS disputed WHERE disputed.status = 'conflict' AND (
+      int8range(disputed.first_epoch, disputed.end_epoch) && int8range(candidate.first_epoch, candidate.end_epoch)
+      OR int8range(disputed.utc_from, disputed.utc_to) && int8range(candidate.utc_from, candidate.utc_to)
+    )
+  )`;
   const {rows} = await client.query<WindowRow>(`
-    SELECT utc_from, utc_to, status, reference, data_version, facts FROM analytics.token_window
-    WHERE utc_to > $1 AND utc_from < $2 ORDER BY utc_from, data_version
+    SELECT utc_from, utc_to, status, reference, data_version, facts FROM analytics.token_window AS candidate
+    WHERE utc_to > $1 AND utc_from < $2 AND (status <> 'verified' OR ${uncontested})
+    ORDER BY utc_from, data_version
   `, [(request.from / NS).toString(), ceilSeconds(request.to)]);
   const {rows: [latest]} = await client.query<{utc_to: string; end_epoch: string}>(`
-    SELECT utc_to, end_epoch FROM analytics.token_window WHERE status = 'verified' ORDER BY utc_to DESC LIMIT 1
+    SELECT utc_to, end_epoch FROM analytics.token_window AS candidate
+    WHERE status = 'verified' AND ${uncontested} ORDER BY utc_to DESC LIMIT 1
   `);
   const covered: {interval: Interval}[] = [];
   const invalidated: {interval: Interval; reason: 'verification_invalidated' | 'canonical_conflict'}[] = [];

@@ -15,9 +15,9 @@
 
 禁外网 Node 24.23.0 构建与测试 63/63；同一空 PostgreSQL 17 按序应用 001–007。`test/cross-space.integration.mjs`、`test/oft.integration.mjs` 使用合成窗口验证受控登记、幂等、冲突失效及回环 HTTP；`test/meson-delivery.integration.mjs` 对照 I07 主网历史账本。运行 `dist/src/http.js`，六个 GET 均通过真实 HTTP 和 OpenAPI 响应检查。固定 12 月 3–10 日查询中 PoD 完整、Meson USDT0 金额缺证；隔离库的 Cross Space 和 OFT 没有该窗覆盖，按预期不可用。不等于六路均有真实主网业务数据。
 
-## 主网小窗待授权
+## 主网小窗
 
-仅 `https://main.confluxrpc.com`（Core）及 `https://evm.confluxrpc.com`（eSpace）。建议总计不超过 630 次、30 分钟，串行、请求起点间隔至少 1.05 秒，单次超时 8 秒，不批量。含链身份、finalized、失败与重试，重启沿用累计预算；限流、来源或证据冲突即停。只读公开链数据，本地账本与隔离库核验，不操作生产。
+2026-12-15 已授权。仅 `https://main.confluxrpc.com`（Core）及 `https://evm.confluxrpc.com`（eSpace）。总计不超过 630 次、30 分钟，串行、请求起点间隔至少 1.05 秒，单次超时 8 秒，不批量。含链身份、finalized、失败与重试，重启沿用累计预算；限流、来源或证据冲突即停。只读公开链数据，本地账本与隔离库核验，不操作生产。
 
 - A 最多 300 次：Core 固定样本与最多 2,048 epoch 小窗，日志、区块、交易、回执、历史合约和单位；eSpace 单位须证明对应区块，不以最新值替代。
 - B 最多 230 次：仅补查 54 笔既有 USDT0 的规范区块、精度与代理实现，不重扫七日。
@@ -32,6 +32,8 @@
 `collectTokenWindow` 接受受限只读来源和历史单位取证函数。固定 finalized 上界，按完整 UTC 秒选择最多 2,048 个 epoch、48 条完成日志；同源整窗与拆分对照，逐笔核对回执及 pivot。缺单位保留计数。`node dist/src/crossspace/review.js prepare tokens FORM.json` 输出待核对事实和版本，核对原始账本、部署区间、单位来源和独立业务复算后，由授权核验者以 `register tokens FORM.json DATA_VERSION REFERENCE` 登记。`origin` 使用同样流程登记 CFX 交易与回执。表单结构见 [TokenWindow](../../../src/crossspace/token.ts) 和 [OriginEvidence](../../../src/crossspace/token-store.ts)。登记不证明手工提供的外部材料真实，不替代采集。
 
 2026-12-15，Node 24.23.0 单测 58/58。两类历史 Token 回执与旧预期对照；另两类事件、历史精度和采集边界用模拟验证。全新 PostgreSQL 17 应用 001–006，`node --test test/cross-space.integration.mjs` 用合成窗口及真实回环 HTTP 验证权限、重放、冲突失效、跨日、共同覆盖和 OpenAPI。未新增主网读取，真实路线及历史单位未验收。
+
+2026-12-15，[PR #24](https://github.com/wanliqun/conflux-chain-analytics/pull/24) P1：在 `97c7fdd` 复现冲突后扩大窗口仍可登记。006 现在拒绝与冲突窗口按 epoch 或 UTC 重叠的新版本；查询将此类历史重叠窗口整体排除，不计入事实、验证记录或最新覆盖。隔离环境重新构建，单测 58/58、集成 1/1 通过，覆盖包含、部分重叠、相邻及旧数据共存。仅验证新建库；已执行旧 006 的库不会自动更新触发器函数。
 
 ## B1 · Meson PoD 用户与趋势
 

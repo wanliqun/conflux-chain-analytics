@@ -14,6 +14,6 @@
 
 `GET /v1/cross-chain/usdt0/summary?from=2026-12-03T00:00:00Z&to=2026-12-04T00:00:00Z`。`complete` 只针对列出的路线方向。没有已核验路线时返回 `unavailable` 和 `no_verified_route`。已有 Phase 2 Meson 七日账本没有 OFT 完成事件，不能作为发布样本。
 
-离线复算：`node dist/src/oft/replay.js LEDGER.jsonl FIRST_BLOCK END_EXCLUSIVE`。账本每行含 `method`、`params`、`result`。命令核对事件和交易，输出窗口及版本，默认不连接数据库。使用隔离 Indexer 连接并追加预期版本参数才会保存候选；不会写核验登记。读取上限见 [统一申请](plan.md#主网小窗待授权)。无样本方向保持关闭，不自动扩窗。
+离线复算：`node dist/src/oft/replay.js LEDGER.jsonl FIRST_BLOCK END_EXCLUSIVE`。账本每行含 `method`、`params`、`result`。命令核对事件和交易，输出窗口及版本，默认不连接数据库。使用隔离 Indexer 连接并追加预期版本参数才会保存候选；不会写核验登记。读取上限见 [统一授权](plan.md#主网小窗)。无样本方向保持关闭，不自动扩窗。
 
 固定回归：`npm run build && node --test dist/test/oft.test.js dist/test/app.test.js`。`test/oft.integration.mjs` 仅用于已迁移的隔离空库，使用本地 HTTP、Indexer 和核验者连接变量 `DATABASE_URL`、`CCA_INDEXER_DATABASE_URL`、`CCA_OFT_VERIFIER_DATABASE_URL`。合成记录不构成主网证据。
