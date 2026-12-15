@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-12/15：#38–#42 已合入 `fdffd68`，用户已单独批准 [#33 校准预算及边界探测](phases/04-production/coverage.md)。[预检](phases/04-production/meter.md)通过，09:44:51 UTC 启动唯一六小时账本。恢复前核对[计划](phases/04-production/plan.md)和实际账本，不重新初始化。生产写入、部署和扩窗不在本次授权内。
+12/15：#38–#42 已合入 `fdffd68`，#33 校准与边界探测已批准。[首小时实测及资源申请](phases/04-production/coverage.md)见 #43，六接口同窗完整但无事件。下一步核对存量版本、非空补证成本及回填资源。唯一账本从 09:44:51 UTC 起六小时，不重新初始化。30 天回填、生产写入与部署未授权。
