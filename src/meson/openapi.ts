@@ -23,6 +23,11 @@ export const mesonSchemas = {
     status: {type: 'string', enum: ['complete', 'partial', 'unavailable']},
     // OpenAPI 3.0 cannot make a $ref nullable, so this uses a nullable array directly.
     metrics: {...array(shape({direction, ...measures, counterparties: array(shape({chain, ...measures}))})), nullable: true},
+    users: {...shape({recipients: raw, payers: raw, participants: raw, unknownRecipientOperations: raw,
+      unknownPayerOperations: raw}, true), description: 'Distinct local eSpace transfer recipients (inbound), payers (outbound), and their union over the effective period. Unknown operations are counted separately. These are addresses, not people.'},
+    daily: {...array(shape({day: {type: 'string', format: 'date'}, effective: array(ref('Interval')),
+      inbound: shape(measures), outbound: shape(measures)})), nullable: true,
+      description: 'UTC days with verified coverage. Only the listed half-open intervals contribute; no coverage returns null.'},
     samples: array(shape({blockNumber: raw, blockHash: hash, transactionHash: hash, logIndex: raw,
       timestamp, direction, counterpartyChain: chain, encodedGross: ref('MesonEncodedGross')})),
     quality: shape({coverage: shape({effective: array(ref('Interval')),

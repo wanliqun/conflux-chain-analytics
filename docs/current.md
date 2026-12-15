@@ -1,7 +1,7 @@
 # Current
 
-- Phase: [02 · Core Analytics & MVP](phases/02-core-analytics-mvp/spec.md)
-- Activity: Phase 2 按修订范围人工验收通过，待合并 · [验收报告](phases/02-core-analytics-mvp/acceptance.md) · [Spec](phases/02-core-analytics-mvp/spec.md) · [Plan](phases/02-core-analytics-mvp/plan.md)
+- Phase: [03 · Q4 Delivery](phases/03-delivery/spec.md)
+- Activity: Cross Space、Meson、USDT0 并行实施 · [设计](phases/03-delivery/design.md) · [计划](phases/03-delivery/plan.md)
 
 ## Context
 
@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-主网长任务已停止。按 [#15](https://github.com/wanliqun/conflux-chain-analytics/pull/15) → [#21](https://github.com/wanliqun/conflux-chain-analytics/pull/21) 由人工合并。之后从 [Roadmap 的 Phase 3 实施入口](roadmap.md#phase-3-实施入口) 开始，不以本报告代替 Phase 3 规划授权。[运行指南](phases/02-core-analytics-mvp/iterations/08-mvp-acceptance/runbook.md)
+Phase 2 已按修订范围验收并合并。[验收记录](phases/02-core-analytics-mvp/acceptance.md)。[B1 PoD 用户与趋势](phases/03-delivery/plan.md#b1--meson-pod-用户与趋势) 待评审，继续 Cross Space、Meson 第二资产与 USDT0 路线取证。
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 
@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-未发现阻塞修订 MVP 范围的技术问题。CFX 固定窗后段缺证，仍返回 `partial`／`unavailable`；两个真实 UTC 日切及生产契约、权限、预算留给发布验收。未启动 Phase 3，不重启主网验收任务。[遗留事项](phases/02-core-analytics-mvp/acceptance.md#遗留事项与建议)
+新增主网小窗待集中授权，不沿用 Phase 2 预算。CFX 固定窗后段缺证，仍返回 `partial`／`unavailable`；两个真实 UTC 日切及生产契约、权限、预算留给发布验收。[遗留事项](phases/02-core-analytics-mvp/acceptance.md#遗留事项与建议)
