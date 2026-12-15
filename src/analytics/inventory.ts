@@ -8,10 +8,11 @@ import {DAY, isoUtc, NS, parseUtc} from './time.js';
 
 type Span = {from: string; to: string};
 
-export function inventoryWindow(to: string) {
+export function inventoryWindow(to: string, days = '30') {
+  if (!['3', '5', '7', '30'].includes(days)) throw new RangeError('expected 3, 5, 7 or 30 days');
   const end = parseUtc(to);
   if (end % NS !== 0n) throw new RangeError('expected a whole UTC second');
-  return {from: isoUtc(end - 30n * DAY), to: isoUtc(end)};
+  return {from: isoUtc(end - BigInt(days) * DAY), to: isoUtc(end)};
 }
 
 export function inventoryRow(request: Span, status: string, coverage: {effective: Span[]; gaps: Span[]}) {
@@ -30,8 +31,8 @@ export function inventoryRow(request: Span, status: string, coverage: {effective
     gaps: coverage.gaps};
 }
 
-export async function inventory(pool: pg.Pool, to: string) {
-  const requested = inventoryWindow(to);
+export async function inventory(pool: pg.Pool, to: string, days?: string) {
+  const requested = inventoryWindow(to, days);
   const {rows: completedEpochs} = await pool.query(`
     SELECT lower(span) AS first, upper(span) AS "endExclusive" FROM (
       SELECT unnest(range_agg(int8range(first_epoch, last_epoch, '[]'))) AS span

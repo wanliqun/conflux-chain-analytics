@@ -13,7 +13,7 @@
 | [01 · Foundation & Vertical Slice](phases/01-foundation-vertical-slice/phase.md) | 近期 finalized 主网窄窗内打通原生 CFX 的索引、PostgreSQL、分析和 HTTP。 | CrossSpaceCall 完成证据、目标 Confura 分页契约和独立链上来源。 | 双向金额、次数、净量和日趋势可通过实际 HTTP 查验。固定回归、同窗独立对账、增量和恢复满足阶段验收。 |
 | [02 · Core Analytics & MVP](phases/02-core-analytics-mvp/spec.md) | 交付 Cross Space CFX 与 Meson PoD 的真实 HTTP、实际可信统计与增量同步。 | Phase 1 的闭环，eSpace 数据源，Meson 本地完成事件、资产映射及历史换算证据。 | 真实 HTTP、缺口披露、固定回归、事件完整性、独立业务复算、真实增量及已有恢复和跨日测试。汇总已发生的实际成本，不要求 CFX 七天全量独立核验。[验收候选](phases/02-core-analytics-mvp/acceptance.md) |
 | 03 · Capability Expansion | 交付 Cross Space Token、User，Meson 多资产、User、Trend，推进 USDT0 已核验路线和最近 30 天覆盖。纳入 ShuttleFlow 历史可行性研究。 | 已核验的 Token 完成事件及历史精度、Meson 活跃资产及地址角色证据、USDT0 各方向协议与数据证据、Phase 2 实测。ShuttleFlow 依赖可用历史数据和 TL 的优先级确认。 | CS-01–03、CC-01–02 的候选能力具备业务回归和覆盖证据，组合场景核对外链流入与跨空间流转的边界。按 CC-03 核验 USDT0 候选方向。形成 30 天回填与核验方案及候选覆盖证据。ShuttleFlow 形成历史可行性结论，按 CC-04 决定实施范围。 |
-| 04 · Production Delivery | 在目标环境发布并验收 Q4 核心能力、最近 30 天生产覆盖及持续运行。 | 已核验的发布候选，目标 PostgreSQL、持久化与恢复、HTTP 权限及查询预算，实际发布授权。 | 按 Q4 Delivery 在目标环境以真实 HTTP 验收，复核 30 天覆盖、恢复及适用的 USDT0 证据。补做连续两个真实 UTC 日切和 finalized 后的双路核对。按 OPS-02 核查实际成本、同步延迟、HTTP 成功率和 p95，确认时效目标和 SLA。 |
+| 04 · Production Delivery | 在目标环境发布并验收 Q4 核心能力、验证窗口覆盖及持续运行。 | 已核验的发布候选，目标 PostgreSQL、持久化与恢复、HTTP 权限及查询预算，实际发布授权。 | 按[修订要求](requirements.md)先验 3 天，证据不足可选 5 或 7 天。以真实 HTTP 复核覆盖、恢复及适用的 USDT0 证据。补做连续两个真实 UTC 日切和 finalized 后的双路核对。按 OPS-02 核查实际成本、同步延迟、HTTP 成功率和 p95，确认时效目标和 SLA。 |
 
 ### Phase 3 实施入口
 
