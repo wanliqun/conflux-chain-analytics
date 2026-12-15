@@ -9,6 +9,8 @@ const samples = {
   outbound: '0xd71a265748d291943f1538e72e6cdc4e7e993c211661ac3f4aad09cd20ecb1af',
 };
 
+export const plasma = {version, evidence, samples, peer, eid: 30383};
+
 export async function registerPlasmaReview(client: pg.Client | pg.PoolClient, direction: OftEvent['direction'], approvedEvidence: string) {
   if (approvedEvidence !== evidence || !Object.hasOwn(samples, direction)) throw new Error('unrecognized Plasma review');
   const params = [version, direction, peer, samples[direction], evidence];

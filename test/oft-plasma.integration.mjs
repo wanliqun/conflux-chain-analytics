@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {gunzipSync} from 'node:zlib';
+import {gunzipSync, gzipSync} from 'node:zlib';
 import SwaggerParser from '@apidevtools/swagger-parser';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
@@ -13,6 +13,9 @@ import {OFT, USDT0} from '../dist/src/oft/decoder.js';
 import {OftAnalyticsService, storeOftWindow} from '../dist/src/oft/service.js';
 import {registerPlasmaReview} from '../dist/src/oft/plasma.js';
 import {canonicalJson, digest} from '../dist/src/oft/window.js';
+import {collectSegment, replaySegment} from '../dist/src/oft/segment.js';
+import {nextGap, publishSegment, requireSeed} from '../dist/src/oft/checkpoint.js';
+import {replayWitness} from '../dist/src/meson/live-rpc.js';
 
 const read = name => gunzipSync(readFileSync(new URL(`../docs/phases/03-delivery/${name}.gz`, import.meta.url))).toString();
 const ledger = read('plasma-rpc.jsonl');
@@ -35,6 +38,40 @@ try {
 assert.equal(replay.version, version);
 assert.equal(replay.proof.status, 'candidate_only');
 const rows = ledger.trim().split('\n').map(JSON.parse);
+const fixed = await collectSegment(replayWitness(rows), 162170300n, 162170426n);
+assert.equal((await replaySegment(fixed)).version, version);
+for (const change of ['peer', 'upgrade', 'amount']) {
+  const damaged = structuredClone(fixed);
+  for (const record of damaged.records) {
+    const {method, params, result} = record;
+    if (change === 'upgrade' && method === 'eth_getLogs' && params[0].address === USDT0) result.push({});
+    if (change === 'peer' && method === 'eth_call' && params[0].data.startsWith('0xbb')) {
+      record.result = `0x${'1'.repeat(64)}`;
+    }
+    if (change === 'amount' && method === 'eth_getTransactionReceipt') {
+      result.logs.find(log => log.address === USDT0).data = `0x${'0'.repeat(64)}`;
+    }
+  }
+  await assert.rejects(replaySegment(damaged), /missing|upgrade/);
+}
+
+async function adjacent(broken = false) {
+  const previous = rows.find(row => row.params[0] === '0x9aa8639').result;
+  const first = structuredClone(rows.find(row => row.params[0] === '0x9aa863a').result);
+  if (broken) first.hash = `0x${'1'.repeat(64)}`;
+  const next = {...first, number: '0x9aa863b', parentHash: first.hash, hash: `0x${'2'.repeat(64)}`, timestamp: '0x6b1a6e52'};
+  const sameSecond = {...next, number: '0x9aa863c', parentHash: next.hash, hash: `0x${'3'.repeat(64)}`};
+  const source = replayWitness(rows);
+  return collectSegment({async read(method, params) {
+    if (method === 'eth_getLogs') return [];
+    if (method === 'eth_getBlockByNumber') {
+      const block = [previous, first, next, sameSecond].find(item => item.number === params[0]);
+      if (block) return block;
+    }
+    if (params.at(-1) === first.number) return source.read(method, [params[0], ...params.slice(1, -1), previous.number]);
+    return source.read(method, params);
+  }}, 162170426n, 162170428n);
+}
 for (const address of [OFT, USDT0]) {
   const changes = rows.find(row => row.method === 'eth_getLogs' && row.params[0].address === address &&
     row.params[0].topics[0][0] === '0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b');
@@ -76,7 +113,8 @@ function local(key, role) {
 }
 const http = new pg.Pool(local('DATABASE_URL', 'analytics_http'));
 const writer = new pg.Client(local('CCA_INDEXER_DATABASE_URL', 'analytics_indexer'));
-const reviewer = new pg.Client(local('CCA_OFT_VERIFIER_DATABASE_URL', 'analytics_migrator'));
+const reviewer = new pg.Client(local('CCA_OFT_VERIFIER_DATABASE_URL',
+  process.env.CCA_OFT_TEST_REVIEW_ROLE === 'analytics_oft_review' ? 'analytics_oft_review' : 'analytics_migrator'));
 const app = buildApp(() => http.query('SELECT 1'), {oft: new OftAnalyticsService(http)});
 try {
   await writer.connect();
@@ -96,6 +134,7 @@ try {
   }
   await assert.rejects(registerPlasmaReview(reviewer, 'inbound', evidence), /missing or overlapping/);
   assert.equal(await storeOftWindow(writer, replay.window), version);
+  await assert.rejects(requireSeed(reviewer), /missing/);
   await assert.rejects(registerPlasmaReview(reviewer, 'inbound', '0'.repeat(64)), /unrecognized/);
   assert.equal((await query()).reason, 'no_verified_route');
   for (const sample of samples) {
@@ -105,6 +144,9 @@ try {
   }
   assert.equal(await storeOftWindow(writer, replay.window), version);
   const result = await query();
+  const seeded = JSON.parse(execFileSync(process.execPath, ['dist/src/oft/seed.js', 'docs/phases/03-delivery'],
+    {env: {DATABASE_URL: process.env.CCA_INDEXER_DATABASE_URL, CCA_OFT_VERIFIER_DATABASE_URL: process.env.CCA_OFT_VERIFIER_DATABASE_URL}, encoding: 'utf8'}));
+  assert.deepEqual(seeded, {version, evidence});
   assert.equal(result.status, 'complete');
   assert.equal(result.routes.length, 2);
   for (const sample of samples) {
@@ -122,6 +164,34 @@ try {
   const outside = await query(to, '2026-12-10T09:18:10Z');
   assert.equal(outside.status, 'unavailable');
   assert.ok(outside.routes.every(route => route.metrics === null));
+  await requireSeed(reviewer);
+  assert.deepEqual(await nextGap(reviewer, 162170299n), {first: 162170299n, limit: 162170300n});
+  assert.equal((await nextGap(reviewer, 162170300n)).first, 162170426n);
+  await assert.rejects(publishSegment(writer, reviewer, await adjacent(true)), /disconnected/);
+  const segment = await adjacent();
+  assert.equal(segment.end, '162170427');
+  const verified = await replaySegment(segment);
+  assert.notEqual(verified.evidence, evidence);
+  await storeOftWindow(writer, verified.window);
+  await assert.rejects(nextGap(reviewer, 162170300n), /unreviewed/);
+  const state = mkdtempSync(join(tmpdir(), 'oft-restart-'));
+  try {
+    const archive = gzipSync(canonicalJson(segment));
+    writeFileSync(join(state, `${verified.evidence}.json.gz`), archive);
+    writeFileSync(join(state, 'pending.json.gz'), archive);
+    const env = {DATABASE_URL: process.env.CCA_INDEXER_DATABASE_URL, CCA_OFT_VERIFIER_DATABASE_URL: process.env.CCA_OFT_VERIFIER_DATABASE_URL,
+      CCA_OFT_START_BLOCK: '162170300', CCA_OFT_END_BLOCK: segment.end, CCA_OFT_DIRECTORY: state,
+      CCA_OFT_MAX_REQUESTS: '1', CCA_OFT_RUNTIME_MS: '5000'};
+    const sync = mode => execFileSync(process.execPath, ['dist/src/oft/sync.js', mode], {env, encoding: 'utf8'});
+    sync('init');
+    assert.equal(JSON.parse(sync('run')).requests, 0);
+    assert.equal(sync('run'), '');
+  } finally { rmSync(state, {recursive: true, force: true}); }
+  await publishSegment(writer, reviewer, segment);
+  assert.equal((await nextGap(reviewer, 162170300n)).first, 162170427n);
+  const extended = await query(from, '2026-12-10T09:18:10Z');
+  assert.equal(extended.status, 'complete');
+  assert.ok(extended.routes.every(route => route.metrics.count === '1' && route.quality.verification.length === 2));
   await storeOftWindow(writer, {...replay.window, events: []});
   await assert.rejects(registerPlasmaReview(reviewer, 'outbound', evidence), /overlapping/);
   assert.equal((await query()).status, 'unavailable');

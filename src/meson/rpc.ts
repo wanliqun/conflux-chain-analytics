@@ -4,7 +4,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 export const ESPACE_ARCHIVE = 'https://evm.confluxrpc.com';
 const MAX_RESPONSE = 4 * 1024 * 1024;
 export type ReadMethod = 'eth_chainId' | 'eth_getBlockByNumber' | 'eth_getLogs' |
-  'eth_getTransactionReceipt' | 'eth_call' | 'eth_getStorageAt' | 'eth_getCode' | 'trace_transaction';
+  'eth_getTransactionReceipt' | 'eth_getTransactionByHash' | 'eth_call' | 'eth_getStorageAt' | 'eth_getCode' | 'trace_transaction';
 
 export class MesonRpcError extends Error {
   constructor(readonly method: string, readonly code: number, message: string) {
