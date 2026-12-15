@@ -1,5 +1,6 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {CoreRpc, FinalizedCore} from '../confura/core.js';
+import {ReviewRequired} from '../calibration.js';
 import {createDatabasePool} from '../database.js';
 import {fillOrigins, syncToken} from './sync.js';
 
@@ -40,6 +41,7 @@ try {
     }
   }
 } catch (error) {
+  if (error instanceof ReviewRequired) throw error;
   if (!signal.aborted) {
     console.error(`Cross Space ${mode} stopped: ${error instanceof Error ? error.message : 'unknown failure'}`);
     process.exitCode = 1;

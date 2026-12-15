@@ -1,4 +1,5 @@
 import pg from 'pg';
+import {calibration, ReviewRequired} from '../calibration.js';
 import { createDatabasePool } from '../database.js';
 import { MESON_LOCK } from './indexing.js';
 import { DurableMesonBudget, MesonBudgetExhausted, MesonBudgetPaused, transientMesonError } from './live-budget.js';
@@ -8,6 +9,7 @@ import { mesonBudgetConfig, readMesonLiveConfig, runMesonCycle } from './live.js
 import { checkMesonNetwork } from './window.js';
 
 const config = readMesonLiveConfig(process.env);
+if (calibration) config.calibrationEnd = BigInt(process.env.CCA_MESON_END_BLOCK!);
 const verifierUrl = process.env.CCA_MESON_VERIFIER_DATABASE_URL;
 const file = process.env.CCA_MESON_BUDGET_FILE;
 if (!verifierUrl || !file) throw new Error('CCA_MESON_VERIFIER_DATABASE_URL and CCA_MESON_BUDGET_FILE are required');
@@ -51,6 +53,7 @@ try {
           const result = await runMesonCycle(db, registrar, rpc, config);
           if (result.state === 'indexed') budget.observeCheckpoint(BigInt(result.end));
           console.info(JSON.stringify({meson: result, rpc: rpc.snapshot(), budget: budget.status()}));
+          if (result.state === 'calibrated') break;
           if (result.state === 'prefix_indexed') {
             budget.stop(result.state);
             break;
@@ -58,12 +61,15 @@ try {
           if (result.state === 'waiting_finality') await rpc.waitForFinality(config.pollMs);
         }
       } catch (error) {
+        if (error instanceof ReviewRequired) throw error;
         if (databaseFailure) {
           budget.stop('fatal');
           throw databaseFailure;
         }
-        if (error instanceof MesonBudgetExhausted || error instanceof MesonRunLimit) budget.stop('budget');
-        else if (error instanceof MesonRpcError && (error.code === 429 || error.code === -32005)) {
+        if (error instanceof MesonBudgetExhausted || error instanceof MesonRunLimit) {
+          budget.stop('budget');
+          if (calibration) throw error;
+        } else if (error instanceof MesonRpcError && (error.code === 429 || error.code === -32005)) {
           budget.stop('rate_limit'); process.exitCode = 75;
         } else if (error instanceof MesonBudgetPaused) {
           // An ambiguous prior request or a previous limit stays persisted for operator reconciliation.

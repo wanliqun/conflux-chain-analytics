@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
+import { calibration } from '../calibration.js';
 import { CoreRpcError, CoreUnavailable, FinalizedCore, FinalizedPivotConflict, sameScanContract,
   type CoreRpcOptions, type ScanCursor } from '../confura/core.js';
 import { CfxPagePreparer, type PreparedCfxPage } from './prepare-page.js';
@@ -13,6 +14,7 @@ export interface CfxIndexConfig {
   batch: bigint;
   limit: number;
   pollMs: number;
+  end?: bigint;
 }
 
 function integer(text: string, name: string, min: number, max: number): number {
@@ -35,7 +37,7 @@ export function readIndexConfig(env: NodeJS.ProcessEnv): CfxIndexConfig | null {
     throw new Error('CCA_CFX_START_EPOCH is outside the supported post-CIP-175 range');
   }
   return {
-    endpoint, start: epoch,
+    endpoint, start: epoch, ...(calibration && {end: BigInt(env.CCA_CROSS_END_EPOCH!)}),
     batch: BigInt(integer(env.CCA_CFX_BATCH_EPOCHS ?? '256', 'CCA_CFX_BATCH_EPOCHS', 1, MAX_BATCH_EPOCHS)),
     limit: integer(env.CCA_CFX_PAGE_SIZE ?? '100', 'CCA_CFX_PAGE_SIZE', 1, 1000),
     pollMs: integer(env.CCA_CFX_POLL_MS ?? '5000', 'CCA_CFX_POLL_MS', 100, 3_600_000),
@@ -191,6 +193,8 @@ export async function runCfxIndex(store: CfxStore, config: CfxIndexConfig, signa
   while (!signal.aborted) {
     try {
       const { first, previous, pending } = position(await store.checkpoints(), config.start);
+      if (config.end && (first > config.end || pending && pending.last >= config.end)) throw new Error('CFX checkpoint exceeds calibration end');
+      if (first === config.end) return;
       if (await store.hasConflict(config.start, pending?.last ?? first)) {
         throw new Error('CFX indexing blocked by unresolved canonical conflict');
       }
@@ -205,7 +209,8 @@ export async function runCfxIndex(store: CfxStore, config: CfxIndexConfig, signa
               failure.category === 'cursor' ? 'check_saved_cursor' : 'pause'}));
         },
       });
-      const tentative = first + config.batch - 1n;
+      if (config.end && config.end > core.finalizedEpoch) throw new Error('CFX calibration end not finalized');
+      const tentative = config.end && first + config.batch > config.end ? config.end - 1n : first + config.batch - 1n;
       const last = pending?.last ?? (tentative < core.finalizedEpoch ? tentative : core.finalizedEpoch);
       if (await store.hasConflict(config.start, last < first ? first : last)) {
         throw new Error('CFX indexing blocked by unresolved canonical conflict');
@@ -230,7 +235,7 @@ export async function runCfxIndex(store: CfxStore, config: CfxIndexConfig, signa
         continue;
       }
     } catch (error) {
-      if (!(error instanceof CoreUnavailable)) throw error;
+      if (calibration || !(error instanceof CoreUnavailable)) throw error;
       console.warn(`Indexer waiting after temporary RPC failure: ${error.message}`);
     }
     await delay(config.pollMs, undefined, { signal });
