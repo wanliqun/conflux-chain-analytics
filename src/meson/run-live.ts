@@ -4,7 +4,7 @@ import { MESON_LOCK } from './indexing.js';
 import { DurableMesonBudget, MesonBudgetExhausted, MesonBudgetPaused, transientMesonError } from './live-budget.js';
 import { LiveMesonRpc, MesonRequestTimeout, MesonRunLimit } from './live-rpc.js';
 import { MesonRpcError } from './rpc.js';
-import { readMesonLiveConfig, runMesonCycle } from './live.js';
+import { mesonBudgetConfig, readMesonLiveConfig, runMesonCycle } from './live.js';
 import { checkMesonNetwork } from './window.js';
 
 const config = readMesonLiveConfig(process.env);
@@ -36,8 +36,7 @@ try {
       if (JSON.stringify(indexIdentity.rows) !== JSON.stringify(verifierIdentity.rows)) {
         throw new Error('Meson indexer and registrar must use the same database');
       }
-      const budget = new DurableMesonBudget(file, {startBlock: config.start.toString(), maxRequests: config.requests,
-        runtimeMs: config.maxRuntimeMs});
+      const budget = new DurableMesonBudget(file, mesonBudgetConfig(config));
       const rpc = new LiveMesonRpc({requests: config.requests, maxRuntimeMs: config.maxRuntimeMs, timeoutMs: 8000, intervalMs: 1050},
         stop.signal, undefined, budget);
       try {
@@ -52,6 +51,10 @@ try {
           const result = await runMesonCycle(db, registrar, rpc, config);
           if (result.state === 'indexed') budget.observeCheckpoint(BigInt(result.end));
           console.info(JSON.stringify({meson: result, rpc: rpc.snapshot(), budget: budget.status()}));
+          if (result.state === 'prefix_indexed') {
+            budget.stop(result.state);
+            break;
+          }
           if (result.state === 'waiting_finality') await rpc.waitForFinality(config.pollMs);
         }
       } catch (error) {

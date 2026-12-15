@@ -8,9 +8,26 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { DurableMesonBudget, initializeMesonBudget, MesonBudgetExhausted, MesonBudgetPaused } from '../src/meson/live-budget.js';
 import { LiveMesonRpc } from '../src/meson/live-rpc.js';
+import { mesonBudgetConfig, readMesonLiveConfig } from '../src/meson/live.js';
+import { MESON_FIRST_BLOCK, USDT0_IMPLEMENTATION } from '../src/meson/window.js';
 
 const limits = {requests: 6, maxRuntimeMs: 60_000, timeoutMs: 1500, intervalMs: 1};
 const config = {startBlock: '162160037', maxRequests: 6, runtimeMs: 60_000};
+
+test('a prefix budget cannot start tail polling or silently disable historical checks', context => {
+  const file = workspace(context);
+  const env = {CCA_MESON_START_BLOCK: String(MESON_FIRST_BLOCK - 1n), CCA_MESON_MAX_REQUESTS: '80',
+    CCA_MESON_MAX_RUNTIME_MS: '60000', CCA_MESON_USDT0_IMPLEMENTATION: USDT0_IMPLEMENTATION,
+    CCA_MESON_PREFIX_END_BLOCK: String(MESON_FIRST_BLOCK)};
+  const settings = mesonBudgetConfig(readMesonLiveConfig(env));
+  initializeMesonBudget(file, settings);
+  assert.equal(new DurableMesonBudget(file, settings).status().config.prefixEnd, String(MESON_FIRST_BLOCK));
+  assert.throws(() => new DurableMesonBudget(file, {...settings, prefixEnd: undefined}), /approved run/);
+  assert.throws(() => new DurableMesonBudget(file, {...settings, usdt0Implementation: undefined}), /approved run/);
+  assert.throws(() => readMesonLiveConfig({...env, CCA_MESON_USDT0_IMPLEMENTATION: ''}), /multi-asset/);
+  assert.throws(() => readMesonLiveConfig({...env, CCA_MESON_START_BLOCK: String(MESON_FIRST_BLOCK)}), /multi-asset/);
+  assert.throws(() => readMesonLiveConfig({...env, CCA_MESON_PREFIX_END_BLOCK: String(MESON_FIRST_BLOCK + 1n)}), /multi-asset/);
+});
 
 function workspace(t: {after: (fn: () => void) => void}) {
   const dir = mkdtempSync(join(tmpdir(), 'meson-budget-'));
