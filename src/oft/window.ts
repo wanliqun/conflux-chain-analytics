@@ -32,6 +32,8 @@ function checkReceipt(receipt: Receipt, log: OftLog) {
     amountLD: BigInt(`0x${words.subarray(32, 64).toString('hex')}`).toString()};
 }
 
+export class OftWindowLimit extends Error {}
+
 export async function collectOftWindow(reader: OftReader, first: bigint, end: bigint) {
   if (first <= 0n || end <= first || end - first > 500n) throw new Error('expected 1–500 OFT blocks');
   const blocks = new Map<bigint, Block>();
@@ -50,6 +52,7 @@ export async function collectOftWindow(reader: OftReader, first: bigint, end: bi
   const finalized = await reader.read<Block>('eth_getBlockByNumber', ['finalized', false]);
   if (!hash.test(finalized.hash) || BigInt(finalized.number) < end) throw new Error('unfinalized OFT boundary');
   const previous = await block(first - 1n), start = await block(first), last = await block(end - 1n), stop = await block(end);
+  if (BigInt(finalized.number) === end && finalized.hash !== stop.hash) throw new Error('OFT finalized boundary hash mismatch');
   if (start.parentHash !== previous.hash || stop.parentHash !== last.hash || BigInt(previous.timestamp) >= BigInt(start.timestamp) ||
       BigInt(last.timestamp) >= BigInt(stop.timestamp) || BigInt(start.timestamp) > BigInt(last.timestamp)) {
     throw new Error('OFT boundaries do not isolate complete UTC seconds');
@@ -63,7 +66,7 @@ export async function collectOftWindow(reader: OftReader, first: bigint, end: bi
     return uniqueOftLogs(logs);
   }
   const logs = await scan(first, end);
-  if (logs.length > 8) throw new Error('reduce OFT window to eight or fewer events');
+  if (logs.length > 8) throw new OftWindowLimit('reduce OFT window to eight or fewer events');
   if (end - first > 1n) {
     const middle = (end + first) / 2n;
     const split = [...await scan(first, middle), ...await scan(middle, end)];

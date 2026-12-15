@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {decodeOft, hash, OFT, USDT0} from './decoder.js';
+import {decodeOft, hash, OFT, USDT0, type OftEvent} from './decoder.js';
 import type {OftWindow} from './window.js';
 
 const endpoint = '0x1a44076050125825900e736c501f859c50fe728c';
@@ -12,24 +12,30 @@ const deployments = [
     '07a3fcf37796c03feb971ed13cd0f9f2ec719cf60666dd149c5df20488a54e36'],
 ];
 
-export function checkOftProof(window: OftWindow, lookup: (method: string, params: unknown[]) => unknown) {
+type Query = [method: 'eth_call' | 'eth_getStorageAt' | 'eth_getCode', params: Array<string | object>];
+
+type Proof = {status: string; checkedBlocks: string[]; localDecimals: number; sharedDecimals: number;
+  samples: (OftEvent & {peer?: string})[]};
+
+function* verify(window: OftWindow, required?: {eid: number; peer: string}): Generator<Query, Proof, unknown> {
   const events = window.events.map(({log}) => decodeOft(log)!);
   const blocks = new Set([window.first, String(BigInt(window.end) - 1n), ...events.map(event => event.blockNumber)]);
   const peers = new Map<number, string>();
-  const eids = new Set(events.map(event => event.counterpartyEid));
+  const eids = new Set(required ? [required.eid] : events.map(event => event.counterpartyEid));
+  if (required) peers.set(required.eid, required.peer);
   for (const block of blocks) {
     const tag = `0x${BigInt(block).toString(16)}`;
-    const call = (to: string, data: string) => lookup('eth_call', [{to, data}, tag]);
-    if (call(OFT, '0xfc0c546a') !== word(USDT0) || call(OFT, '0x5e280f11') !== word(endpoint) ||
-        call(endpoint, '0x416ecebf') !== word('0x7604') || call(OFT, '0x156a0d0f') !== `0x02e49c2c${'0'.repeat(119)}1`) {
+    const call = (to: string, data: string): Query => ['eth_call', [{to, data}, tag]];
+    if ((yield call(OFT, '0xfc0c546a')) !== word(USDT0) || (yield call(OFT, '0x5e280f11')) !== word(endpoint) ||
+        (yield call(endpoint, '0x416ecebf')) !== word('0x7604') || (yield call(OFT, '0x156a0d0f')) !== `0x02e49c2c${'0'.repeat(119)}1`) {
       throw new Error(`unexpected OFT deployment at ${tag}`);
     }
-    if (call(USDT0, '0x313ce567') !== word('0x6') || call(OFT, '0x857749b0') !== word('0x6') ||
-        call(OFT, '0x963efcaa') !== word('0x1')) throw new Error(`unexpected OFT units at ${tag}`);
+    if ((yield call(USDT0, '0x313ce567')) !== word('0x6') || (yield call(OFT, '0x857749b0')) !== word('0x6') ||
+        (yield call(OFT, '0x963efcaa')) !== word('0x1')) throw new Error(`unexpected OFT units at ${tag}`);
     for (const [proxy, implementation, proxyHash, implementationHash] of deployments) {
-      if (lookup('eth_getStorageAt', [proxy, slot, tag]) !== word(implementation)) throw new Error(`unexpected OFT slot at ${tag}`);
+      if ((yield ['eth_getStorageAt', [proxy, slot, tag]] as Query) !== word(implementation)) throw new Error(`unexpected OFT slot at ${tag}`);
       for (const [address, expected] of [[proxy, proxyHash], [implementation, implementationHash]]) {
-        const bytes = lookup('eth_getCode', [address, tag]);
+        const bytes: unknown = yield ['eth_getCode', [address, tag]] as Query;
         if (typeof bytes !== 'string' || !/^0x(?:[0-9a-f]{2})+$/.test(bytes) ||
             createHash('sha256').update(Buffer.from(bytes.slice(2), 'hex')).digest('hex') !== expected) {
           throw new Error(`unexpected OFT code for ${address} at ${tag}`);
@@ -37,7 +43,7 @@ export function checkOftProof(window: OftWindow, lookup: (method: string, params
       }
     }
     for (const eid of eids) {
-      const peer = call(OFT, `0xbb0b6a53${eid.toString(16).padStart(64, '0')}`);
+      const peer: unknown = yield call(OFT, `0xbb0b6a53${eid.toString(16).padStart(64, '0')}`);
       if (typeof peer !== 'string' || !hash.test(peer) || !BigInt(peer) || (peers.has(eid) && peers.get(eid) !== peer)) {
         throw new Error(`missing or inconsistent OFT peer ${eid} at ${tag}`);
       }
@@ -46,4 +52,17 @@ export function checkOftProof(window: OftWindow, lookup: (method: string, params
   }
   return {status: events.length ? 'candidate_only' : 'no_sample', checkedBlocks: [...blocks], localDecimals: 6, sharedDecimals: 6,
     samples: events.map(event => ({...event, peer: peers.get(event.counterpartyEid)}))};
+}
+
+export function checkOftProof(window: OftWindow, lookup: (method: string, params: unknown[]) => unknown) {
+  const proof = verify(window);
+  let step = proof.next();
+  while (!step.done) step = proof.next(lookup(...step.value));
+  return step.value;
+}
+
+export async function checkRouteProof(window: OftWindow, required: {eid: number; peer: string}, read: (...args: Query) => Promise<unknown>) {
+  const proof = verify(window, required);
+  let step = proof.next();
+  while (!step.done) step = proof.next(await read(...step.value));
 }
