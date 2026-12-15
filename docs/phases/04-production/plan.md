@@ -4,6 +4,7 @@
 
 |任务|本地交付与验证|状态|
 |---|---|---|
+|B4 校准|#38–#42 已合并。修正 VirtioFS 计数单位；[统一预算](meter.md)内测量 12/14 缺段|预检通过，12/15 09:44:51 UTC 起六小时，不重置。I06–I08 本地存量最晚至 12/11，首窗取 12/14 UTC 00:00–01:00。|
 |B1 存量盘点|只读复用业务覆盖分段；验证缺口、方向、缺证和空库|[#39](https://github.com/wanliqun/conflux-chain-analytics/pull/39) [固定账本及临时库通过](coverage.md)，待实际副本|
 |B2 校准保护|验证跨流累计、限速、停机与重启；不启动主网|[#41](https://github.com/wanliqun/conflux-chain-analytics/pull/41) 72/72，含排他锚点跨午夜拒绝|
 |B3 校准定位|完整秒 UTC 映射 Core 和 eSpace；复用 B2 计量|[#42](https://github.com/wanliqun/conflux-chain-analytics/pull/42) 依赖 #41，先合 #41，再核对目标分支及差异。模拟边界和禁网失败重启不追加请求通过|

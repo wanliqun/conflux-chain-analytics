@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-12/15：#30–#37 已合入 `a722398`，#38–#42 [隔离组合验证通过，待评审](phases/04-production/plan.md)。下一步提供存量副本或确认无额外存量，单独批准[校准预算及边界探测](phases/04-production/coverage.md)，确认 PG、WAL 与账本共用受限持久卷后启动。合并预算文档不是主网授权。30 天覆盖、真实同窗、部署与两个真实 UTC 日切尚未验收。
+12/15：#38–#42 已合入 `fdffd68`，用户已单独批准 [#33 校准预算及边界探测](phases/04-production/coverage.md)。[预检](phases/04-production/meter.md)通过，09:44:51 UTC 启动唯一六小时账本。恢复前核对[计划](phases/04-production/plan.md)和实际账本，不重新初始化。生产写入、部署和扩窗不在本次授权内。

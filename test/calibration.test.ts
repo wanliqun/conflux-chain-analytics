@@ -7,13 +7,22 @@ import {syncBuiltinESMExports} from 'node:module';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test, {type TestContext} from 'node:test';
-import {calibrationStatus, checkCalibrationDate, initCalibration, ReviewRequired, withCalibration} from '../src/calibration.js';
+import {calibrationStatus, checkCalibrationDate, checkCapacity, initCalibration, ReviewRequired, withCalibration} from '../src/calibration.js';
 import {CoreRpc} from '../src/confura/core.js';
 import {LiveMesonRpc} from '../src/meson/live-rpc.js';
 
 const core = 'https://main.confluxrpc.com';
 const evm = 'https://evm.confluxrpc.com';
 const local = () => {};
+
+test('volume limits use allocation fragments, not the VirtioFS preferred transfer size', () => {
+  const volume = {blocks: 1144822n, bavail: 1139665n, bsize: 2097152n, frsize: 4096n};
+  checkCapacity(volume);
+  checkCapacity({...volume, blocks: 1310720n, bavail: 16384n});
+  assert.throws(() => checkCapacity({...volume, blocks: 1310721n}), /5 GiB/);
+  assert.throws(() => checkCapacity({...volume, bavail: 16383n}), /64 MiB/);
+  assert.throws(() => checkCapacity({...volume, frsize: 0n}), /5 GiB/);
+});
 
 test('exclusive calibration anchor may reach midnight but never cross it or split a second', async () => {
   const midnight = BigInt(Date.parse('2026-12-15T00:00:00Z') / 1000);
