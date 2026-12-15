@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | A · 006 | A1 四事件、历史精度及重放 → A2 Token 汇总与用户去重，检查跨日与跨空间 | [#24](https://github.com/wanliqun/conflux-chain-analytics/pull/24) 已合并，Core 六位样本通过，不代表其他方向 |
 | B · 无新迁移 | B1 本地用户、日趋势 → B2 多资产，检查角色、映射及分项守恒 | #22、#23、[历史金额补证 #26](https://github.com/wanliqun/conflux-chain-analytics/pull/26) 已验收合并 |
-| C · 007 | [USDT0 本地收发](usdt0.md) 按方向检查 peer、回执、金额及重复日志 | [#25](https://github.com/wanliqun/conflux-chain-analytics/pull/25) 已合并，主网单窗无样本，未发布路线 |
-| 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | 隔离联测通过，主网累计 266/630 |
+| C · 007 | [USDT0 本地收发](usdt0.md) 按方向检查 peer、回执、金额及重复日志 | #25 已合并；[#27](https://github.com/wanliqun/conflux-chain-analytics/pull/27) → [Plasma 双向小窗](usdt0.md#plasma-双向小窗) 待验收 |
+| 集成 | 核对迁移顺序、数据库权限、HTTP 与 OpenAPI，按 [Spec](spec.md) 区分固定和主网证据 | 隔离联测通过，主网累计 310/630 |
 
 目标：12 月 19 日前完成 A/B 核心，22 日前综合交付。30 天生产覆盖单独验收。见 [设计](design.md)。
 
@@ -30,6 +30,8 @@ B：eSpace 块 161983335 规范哈希、精度 6 与 Meson 实现匹配，但 US
 生产 30 天按各流已核验截止点向前分段回填，增量从相同边界续接。部署前确认归档保留、限流、分角色权限、实际缺口、两次 UTC 日切和恢复；先用小窗实测估算回填工期。生产配置、部署与回填均未授权。
 
 ## 恢复核验
+
+12 月 15 日再次获批用公开 Scan 定位成交，在 C 剩余 64 次内另开 30 分钟。LayerZero Scan 两次公开查询；第 267–310 次 RPC 仅查 eSpace 定向窗，首末起点相差 296.279 秒，最小间隔 1.099 秒。A/B/C 累计 9/221/80，已停止读取。Node 24.23.0 构建、隔离 PostgreSQL 17 迁移 001–007、真实回环 HTTP 与 OpenAPI 通过。按方向登记、重复登记、错误摘要拒绝、覆盖缺口、冲突失效均通过。未启用生产路线。
 
 12 月 15 日 #26 合并后，CC-03 新增离线 `--proof` 核对。禁外网 Node 24 构建、OFT 定向测试 6/6 通过。真实窗口部署和精度匹配，结果 `no_sample`；双向金额和 peer 变化仅为模拟回归。无新增 RPC。
 
