@@ -2,6 +2,8 @@
 
 **已确认 · 2026-12-08**
 
+**2026-12-15 修订，优先于下文原基线**：[验证窗口决策](decisions.md#2026-12-15--q4-验证窗口修订)替代 DATA-04、OPS-02 和 Q4 Delivery 中固定 7/30 天回填与测量要求。按实际选定的 3、5 或 7 天窗口记录覆盖、实测成本与缺口，不要求 30 天回填。
+
 2026 年 Q4 的目标是在目标环境交付 Cross Space 和 Cross Chain 核心统计，整体产品以 Conflux MCP Hub 为目标调用方。先用真实主网的 Cross Space 双向 CFX 打通到本项目 HTTP API 的链路，再逐步扩展统计、数据覆盖和协议支持。交付分为 [Vertical Slice、MVP 和 Q4 Delivery](#q4-交付范围与验收)。[Q4 评审决策](decisions.md#q4-01-functional-scope)
 
 ## 产品边界

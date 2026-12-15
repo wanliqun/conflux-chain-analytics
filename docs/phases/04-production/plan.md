@@ -13,7 +13,7 @@
 |A1 Cross Space|Token 回填与增量、CFX 发起人；验证同窗去重、缺证、恢复|[#32](https://github.com/wanliqun/conflux-chain-analytics/pull/32) 27+1 通过，联合用户为合成同窗；[#36](https://github.com/wanliqun/conflux-chain-analytics/pull/36) CFX 自动登记 12/12|
 |A2 Meson|多资产持续同步；验证分段、历史单位与冲突|[#34](https://github.com/wanliqun/conflux-chain-analytics/pull/34) 65/65，23 段双资产，模拟前缀和追头通过|
 |A3 OFT|Plasma 双向增量登记；验证相邻窗、错误锚点和重放|[#35](https://github.com/wanliqun/conflux-chain-analytics/pull/35) 64/64，持久恢复、双向登记与 HTTP 通过|
-|B 覆盖|盘点可复用段、按实测列预算及停止条件；批准后逐流补缺复算|[#33](https://github.com/wanliqun/conflux-chain-analytics/pull/33) 校准已批，存量版本待核，30 天预算另批|
+|B5 验证窗口|按 3、5、7 天盘点，只补验证所需缺段|[专项结果](coverage.md)：Node 24 标准构建 79/79，隔离 PG17 三窗盘点和 Token 续采通过；3 天未全覆盖。#33 校准约束不变。|
 |C1 部署|Compose、角色、健康、进度、错误与恢复|[#37](https://github.com/wanliqun/conflux-chain-analytics/pull/37) 八服务解析，空库和旧 006 升级、冲突拒绝、角色及 HTTP 探针通过|
 |C2 Hub|核对六条 OpenAPI、口径与可运行示例|[#31](https://github.com/wanliqun/conflux-chain-analytics/pull/31) Swagger Parser、路径及必填参数 6/6，未接 Hub|
 
