@@ -10,6 +10,7 @@
 |B1 存量盘点|只读复用业务覆盖分段；验证缺口、方向、缺证和空库|[#39](https://github.com/wanliqun/conflux-chain-analytics/pull/39) [固定账本及临时库通过](coverage.md)，待实际副本|
 |B2 校准保护|验证跨流累计、限速、停机与重启；不启动主网|[#41](https://github.com/wanliqun/conflux-chain-analytics/pull/41) 72/72，含排他锚点跨午夜拒绝|
 |B3 校准定位|完整秒 UTC 映射 Core 和 eSpace；复用 B2 计量|[#42](https://github.com/wanliqun/conflux-chain-analytics/pull/42) 依赖 #41，先合 #41，再核对目标分支及差异。模拟边界和禁网失败重启不追加请求通过|
+|C5 备份恢复|停写副本整库恢复、进度排序、盘点对比、HTTP 与归档复算|[PG17 离线实测](rehearsal.md)：进度与盘点逐字节相同，四小时 HTTP 6/6 complete；未切流|
 |C3 部署演练|隔离 Compose 分权播种、HTTP 和重启恢复|[#40](https://github.com/wanliqun/conflux-chain-analytics/pull/40) 重启前后各 6/6 符合预期|
 |C4 运行日志|验证 HTTP 异常可定位且不泄漏配置|[#38](https://github.com/wanliqun/conflux-chain-analytics/pull/38) 4 类 5xx 各一条脱敏记录，200/400 静默|
 |A1 Cross Space|Token 回填与增量、CFX 发起人；验证同窗去重、缺证、恢复|[#32](https://github.com/wanliqun/conflux-chain-analytics/pull/32) 27+1 通过，联合用户为合成同窗；[#36](https://github.com/wanliqun/conflux-chain-analytics/pull/36) CFX 自动登记 12/12|
