@@ -1,7 +1,7 @@
 # Current
 
-- Phase: [03 · Q4 Delivery](phases/03-delivery/spec.md)
-- Activity: [综合验收与生产覆盖准备](phases/03-delivery/acceptance.md) · [计划](phases/03-delivery/plan.md)
+- Phase: [04 · Q4 Production Delivery](phases/04-production/spec.md)
+- Activity: [持续索引、覆盖预算与部署准备](phases/04-production/plan.md) · [设计](phases/04-production/design.md)
 
 ## Context
 
@@ -15,7 +15,7 @@ Phase 1 可信 Vertical Slice 于 2026-12-10 人工有条件整体验收通过�
 
 ## Next Action
 
-Phase 2 已按修订范围验收并合并。[验收记录](phases/02-core-analytics-mvp/acceptance.md)。Phase 3 #22–#28 已合并。基于 `3136ded` 的运行镜像同库验收通过，待人工确认[阶段交付范围和 30 天方案](phases/03-delivery/acceptance.md)。未执行生产操作。
+2026-12-15，#22–#29 已合并至 `865f43a`。人工认可 [Phase 3 固定证据综合技术验收](phases/03-delivery/acceptance.md)，关闭功能开发。并行推进 Phase 4 本地实现，集中申请资源；不代表生产验收。
 
 Iteration 04 已通过人工整体验收并合入 `main`（`e83ecbb`）。[整体验收报告](phases/01-foundation-vertical-slice/iterations/04-analytics-http/acceptance.md) · [PR #8](https://github.com/wanliqun/conflux-chain-analytics/pull/8)
 

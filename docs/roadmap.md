@@ -1,6 +1,8 @@
 # Conflux Chain Analytics Product Roadmap
 
-**2026 Q4 · 修订已确认 · 2026-12-08**
+**2026 Q4 · 2026-12-15 · [Phase 4 实施中](phases/04-production/plan.md)**
+
+#27、#28、#29 已合并，Phase 3 功能开发关闭。人工认可[固定证据六接口验收](phases/03-delivery/acceptance.md)，不含连续覆盖或真实同窗联合用户。以下保留原目标，ShuttleFlow 不进入本次冲刺。生产核验按 A-06，不默认全量双源复扫。
 
 先交付可查证的双向 CFX，再扩展到两域核心统计、持续运行和目标环境发布。交付层级与质量要求以已确认文档为准。[Blueprint v1.0](blueprint.md) · [Q4 交付范围与验收](requirements.md#q4-交付范围与验收) · [Product Architecture](architecture.md)
 
