@@ -4,6 +4,7 @@
 
 |任务|本地交付与验证|状态|
 |---|---|---|
+|B8 OFT 续段与六接口|延长校准窗口复用唯一原分账，核对归档和同窗真实 HTTP|[实测](oft.md)：81/81，新增 23 段，31 段重放一致，四小时 HTTP 6/6 complete；OFT 零事件|
 |B7 Meson 续段|复核 I07/I08 存量，续采并独立复算回执、金额、地址与 UTC 日桶|[四小时实测](meson.md)：60 段无冲突，USDT0 4 笔，PoD 0 笔；Node 24 单测 79/79，非空检查通过，空窗负例按预期拒绝|
 |B6 非空同窗|复用 #44 Token 段，续采 CFX、补发起人、独立核算金额和地址|`7632dfb` [隔离库实测](coverage.md)：4 小时真实 HTTP 3/3 complete，SQL 一致；不代表 3 天或生产验收|
 |B4 校准|#38–#42 已合并。修正 VirtioFS 计数单位；[统一预算](meter.md)内测量 12/14 缺段|[#43](https://github.com/wanliqun/conflux-chain-analytics/pull/43) 78/78；[首小时](coverage.md) 783 次零失败，暂停续跑、SQL 和 HTTP 6/6 通过，仅空窗。|

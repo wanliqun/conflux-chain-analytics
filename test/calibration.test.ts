@@ -10,6 +10,43 @@ import test, {type TestContext} from 'node:test';
 import {calibrationStatus, checkCalibrationDate, checkCapacity, initCalibration, ReviewRequired, withCalibration} from '../src/calibration.js';
 import {CoreRpc} from '../src/confura/core.js';
 import {LiveMesonRpc} from '../src/meson/live-rpc.js';
+import {DurableMesonBudget, initializeMesonBudget} from '../src/meson/live-budget.js';
+import {calibrationBudgetPath} from '../src/oft/calibration-budget.js';
+
+test('OFT calibration refuses direct runs and a second init with an extended end', context => {
+  const directory = mkdtempSync(join(tmpdir(), 'oft-init-'));
+  context.after(() => rmSync(directory, {recursive: true, force: true}));
+  const sync = (mode: string, end: string) => execFileSync(process.execPath, ['dist/src/oft/sync.js', mode], {
+    stdio: 'pipe', env: {CCA_OFT_DIRECTORY: directory, CCA_CALIBRATION_DIRECTORY: directory,
+      CCA_OFT_START_BLOCK: '100', CCA_OFT_END_BLOCK: end, CCA_OFT_MAX_REQUESTS: '10', CCA_OFT_RUNTIME_MS: '60000'},
+  });
+  sync('init', '200');
+  assert.throws(() => sync('init', '300'), /do not reinitialize/);
+  assert.throws(() => sync('run', '300'), /use run-calibration/);
+});
+
+test('extending OFT calibration preserves the original deadline, usage and pending reservation', context => {
+  const directory = mkdtempSync(join(tmpdir(), 'oft-budget-'));
+  context.after(() => rmSync(directory, {recursive: true, force: true}));
+  const config = {startBlock: '100', maxRequests: 10, runtimeMs: 60000};
+  const resume = () => calibrationBudgetPath(directory, config, 300n);
+  assert.throws(resume, /original bounded/);
+  const original = calibrationBudgetPath(directory, config, 200n, true);
+  initializeMesonBudget(original, config);
+  const budget = new DurableMesonBudget(original, config);
+  budget.finish(budget.reserve('eth_chainId', 10000), 'ok');
+  assert.equal(resume(), original);
+  const resumed = new DurableMesonBudget(resume(), config);
+  assert.equal(resumed.status().totalUsed, 1);
+  assert.equal(resumed.status().deadline, budget.status().deadline);
+  assert.throws(() => calibrationBudgetPath(directory, config, 300n, true), /reinitialize/);
+  assert.throws(() => calibrationBudgetPath(directory, config, 199n), /original bounded/);
+  assert.throws(() => calibrationBudgetPath(directory, {...config, maxRequests: 11}, 300n), /differs/);
+  resumed.reserve('eth_chainId', 10000);
+  assert.throws(resume, /paused/);
+  initializeMesonBudget(join(directory, 'oft-300.budget.json'), config);
+  assert.throws(resume, /original bounded/);
+});
 
 const core = 'https://main.confluxrpc.com';
 const evm = 'https://evm.confluxrpc.com';

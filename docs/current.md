@@ -25,4 +25,4 @@ Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 
 
 ## Blockers
 
-12/15：#45 已合入 `f8fa3c5`。[Cross Space](phases/04-production/coverage.md) 和 [Meson](phases/04-production/meson.md) 已核对同一 4 小时，Meson USDT0 非空、PoD 为空。3 天仍为部分覆盖。下一步核对 OFT 在原预算下的续段与同窗缺口，不按新终点重置分流账本。#33 唯一账本从 09:44:51 UTC 起六小时。生产写入与部署未授权。
+12/15：#46 已合入 `2974e33`。[四小时联合验证](phases/04-production/oft.md)六路 complete，Cross Space 和 Meson USDT0 非空，PoD 和 OFT 为空。三天盘点均 partial。#33 唯一账本自 09:44:51 UTC 起六小时，累计 2841 次，不重置。下一步核对目标环境发布条件与验证数据恢复路径，不要求 30 天回填。生产写入与部署未授权。

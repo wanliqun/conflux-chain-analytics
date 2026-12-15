@@ -21,6 +21,8 @@ Meson 和 OFT 原有分流本地预算仍须分别初始化一次，仅初始化
 
 进程异常退出遗留 `calibration.lock`、`pending` 或 `stopped` 时停止所有任务，保留原目录，核对存活进程、最后请求、检查点与存储；不得删除账本、换目录、重置预算或自行解除。正常退出重启复用原账本。
 
+OFT 校准首次 `init` 时同时设置 `CCA_CALIBRATION_DIRECTORY` 和 `CCA_OFT_DIRECTORY`，同指唯一计量目录。分账文件名中的块号是**首次**排他终点。延长同一获批日期内的校准窗口时，只更新 `CCA_OFT_END_BLOCK`，仍执行 `node dist/src/run-calibration.js oft`，不改起点、额度、时长，不再 `init`。预检前要求唯一、有效且未暂停的原分账；不能用 `follow`、软链接或多个分账。指定校准目录后禁止直连 `sync.js run`。普通非校准同步的命名方式不变。
+
 ## 验证
 
 12/15 实际预检：Docker Desktop VirtioFS 返回 `bsize=2097152`、`frsize=4096`、`blocks=1144822`。`df -k` 为 4,579,288 KiB，与 `blocks × frsize` 相符。按文件系统计数单位复核总量和可用量，不使用首选传输大小。Node 24 标准构建 78/78 通过，覆盖恰好 5 GiB、超一块、恰好剩 64 MiB、少一块及无效单位。校准库和 `pg_wal`、账本、业务日志共用该限额卷，未改变上限。

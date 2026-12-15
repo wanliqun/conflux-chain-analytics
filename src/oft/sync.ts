@@ -3,11 +3,13 @@ import {closeSync, existsSync, fsyncSync, linkSync, openSync, readFileSync, unli
 import {isAbsolute, join} from 'node:path';
 import {gunzipSync, gzipSync} from 'node:zlib';
 import pg from 'pg';
+import {calibration} from '../calibration.js';
 import {DurableMesonBudget, initializeMesonBudget} from '../meson/live-budget.js';
 import {LiveMesonRpc} from '../meson/live-rpc.js';
 import {nextGap, publishSegment, requireSeed} from './checkpoint.js';
 import {collectSegment, replaySegment, type Segment} from './segment.js';
 import {canonicalJson} from './window.js';
+import {calibrationBudgetPath} from './calibration-budget.js';
 
 const directory = process.env.CCA_OFT_DIRECTORY;
 const startBlock = process.env.CCA_OFT_START_BLOCK ?? '';
@@ -19,7 +21,12 @@ if (!directory || !isAbsolute(directory) || !/^[1-9]\d*$/.test(startBlock) ||
     (endBlock !== undefined && (!/^[1-9]\d*$/.test(endBlock) || BigInt(endBlock) <= BigInt(startBlock))) ||
     !['init', 'run'].includes(mode) || process.argv.length !== 3) throw new Error('invalid OFT sync settings');
 const config = {startBlock, maxRequests, runtimeMs};
-const budgetPath = join(directory, `oft-${endBlock ?? 'follow'}.budget.json`);
+const calibrating = process.env.CCA_CALIBRATION_DIRECTORY !== undefined;
+if (calibrating && (process.env.CCA_CALIBRATION_DIRECTORY !== directory || !endBlock || (mode === 'run' && !calibration))) {
+  throw new Error('use run-calibration.js oft with a shared directory and bounded range');
+}
+const budgetPath = calibrating && endBlock ? calibrationBudgetPath(directory, config, BigInt(endBlock), mode === 'init')
+  : join(directory, `oft-${endBlock ?? 'follow'}.budget.json`);
 const pending = join(directory, 'pending.json.gz');
 const stop = new AbortController();
 process.once('SIGINT', () => stop.abort());
