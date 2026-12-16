@@ -23,6 +23,10 @@ Iteration 03 已由用户有条件整体验收通过，PR #7 已合入 `main`。
 
 Iteration 02 已通过人工验收并合入 `main`，Iteration 03 以 `9de9092` 的有条件验收提交为基线。[PR #6](https://github.com/wanliqun/conflux-chain-analytics/pull/6)
 
+## 部署验证
+
+12/15 [C5 停写校准库离线还原](phases/04-production/rehearsal.md)：进度与三天盘点一致，四小时 HTTP 六路完整；目标实例、凭据及恢复点仍需部署前核对。未切流。
+
 ## Blockers
 
 12/15：#46 已合入 `2974e33`。[四小时联合验证](phases/04-production/oft.md)六路 complete，Cross Space 和 Meson USDT0 非空，PoD 和 OFT 为空。三天盘点均 partial。#33 唯一账本自 09:44:51 UTC 起六小时，累计 2841 次，不重置。下一步核对目标环境发布条件与验证数据恢复路径，不要求 30 天回填。生产写入与部署未授权。
