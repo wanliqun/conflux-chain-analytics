@@ -3,6 +3,7 @@ import {calibrationStatus, checkCalibrationDate, checkVolume, initCalibration, w
 import {FinalizedCore} from './confura/core.js';
 import {createDatabasePool} from './database.js';
 import {LiveMesonRpc} from './meson/live-rpc.js';
+import {calibrationBudgetPath} from './oft/calibration-budget.js';
 import {checkMesonNetwork, readBlock, readUsdt0Units} from './meson/window.js';
 
 const directory = process.env.CCA_CALIBRATION_DIRECTORY;
@@ -33,6 +34,8 @@ if (command === 'init') {
       if (meson && (env.CCA_MESON_PREFIX_END_BLOCK !== undefined || !readUsdt0Units(env) ||
           env.CCA_MESON_BUDGET_FILE !== join(directory, 'meson.json'))) throw new Error('expected multi-asset Meson and local budget');
       if (!meson && env.CCA_OFT_DIRECTORY !== directory) throw new Error('OFT evidence must use calibration directory');
+      if (!meson) calibrationBudgetPath(directory, {startBlock: String(first), maxRequests: Number(env.CCA_OFT_MAX_REQUESTS),
+        runtimeMs: Number(env.CCA_OFT_RUNTIME_MS)}, end);
       if (meson) {
         const pool = createDatabasePool('cca-calibration-preflight');
         try {
